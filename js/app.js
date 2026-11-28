@@ -10,7 +10,7 @@ import {
 import { coachInsights, dayBrief, weeklyReport } from './engine/coach.js';
 import { runPhases, runAmrap, runEngine, startRest, stopRest, sound } from './ui/timer.js';
 import { lineChart, barChart, ring } from './ui/charts.js';
-import { putSong, getSong, delSong, playSong, stopSong, parseLink, prepareLink, unlockBundled } from './ui/intro.js';
+import { putSong, getSong, delSong, playSong, stopSong, parseLink, prepareLink, unlockBundled, tryAutoplay, songPlaying } from './ui/intro.js';
 import { RACES, LEVEL_NAMES, raceById } from './data/races.js';
 import { newRun, bestTime, raceTime, CHALLENGES, CHALLENGE_DAYS, challengeDays, DOPA_RULES, MILESTONES, nofapDays, nextMilestone, dopaClean, dopaStreak, dopaBest, dayShort } from './engine/challenges.js';
 import { openRace } from './ui/race.js';
@@ -34,6 +34,8 @@ const I = {
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   chev: '<svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>',
   play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>',
+  sndOn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg>',
+  sndOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>',
   chal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>',
 };
 
@@ -60,7 +62,7 @@ function shell(inner) {
   return `
   <header class="top">
     <div class="brand"><img src="assets/mark.svg" alt=""><b>AQUILA</b></div>
-    <div class="row"><span class="wk">Săptămâna ${w}${isTestWeek(st) ? ' · test' : isDeload(st) ? ' · descărcare' : ''}</span><button class="iconbtn" data-a="settings" aria-label="Setări">${I.gear}</button></div>
+    <div class="row"><span class="wk">Săptămâna ${w}${isTestWeek(st) ? ' · test' : isDeload(st) ? ' · descărcare' : ''}</span><button class="iconbtn" data-a="songToggle" aria-label="${st.settings.introOn !== false ? 'Oprește melodia' : 'Pornește melodia'}" aria-pressed="${st.settings.introOn !== false}">${st.settings.introOn !== false ? I.sndOn : I.sndOff}</button><button class="iconbtn" data-a="settings" aria-label="Setări">${I.gear}</button></div>
   </header>
   ${inner}`;
 }
@@ -1233,9 +1235,14 @@ const actions = {
     const code = (readRow('#songCode') || '').trim(); if (!code) { toast('Scrie codul melodiei.'); return; }
     el.disabled = true; el.textContent = 'Se activează…';
     unlockBundled(code).then((name) => {
-      ui.songName = name; st.settings.introUrl = ''; st.settings.introOn = true; persist(); settingsSheet();
+      ui.songName = name; st.settings.introUrl = ''; st.settings.introOn = true; st.settings.introStart = 56.8; st.settings.introDur = 24; persist(); settingsSheet();
       toast('Melodia e activă. Pornește când atingi ecranul de deschidere.');
     }).catch((e) => { el.disabled = false; el.textContent = 'Activează'; toast(/rețea/.test(e?.message) ? 'Nu am putut descărca melodia. Verifică internetul.' : 'Cod greșit. Verifică literele și cifrele.'); });
+  },
+  songToggle: () => {
+    st.settings.introOn = st.settings.introOn === false; persist();
+    if (!st.settings.introOn) stopSong(); else getSong().then((r) => { if (r) playSong(r, st.settings.introStart ?? 56.8, st.settings.introDur || 24); });
+    toast(st.settings.introOn ? 'Melodia pornită.' : 'Melodia oprită.'); render();
   },
   songTest: () => { getSong().then((r) => { if (r) playSong(r, st.settings.introStart || 0, Math.min(10, st.settings.introDur || 25)); }); },
   songDel: () => { delSong().then(() => { ui.songName = null; stopSong(true); settingsSheet(); toast('Melodia a fost ștearsă.'); }); },
@@ -1355,9 +1362,17 @@ render();
     return;
   }
   if (rec && on) {
+    const start = st.settings.introStart ?? 0; const dur = st.settings.introDur || 25;
+    // momentul de impact: la piesa AQUILA, drop-ul vine la ~60,8 s; deschiderea se rupe exact atunci
+    const hit = rec.name === 'Câștig fiecare secundă.mp3' && start < 60.8 && start > 50 ? (60.8 - start) * 1000 : 900;
+    const reveal = () => { splash.classList.add('hit'); setTimeout(() => splash.classList.add('out'), 380); };
+    const auto = await tryAutoplay(rec, start, dur);
+    if (auto) { splash.classList.add('playing-a'); const t = setTimeout(reveal, hit); splash.addEventListener('click', () => { clearTimeout(t); reveal(); }, { once: true }); return; }
     splash.classList.add('tap'); splash.querySelector('.tapmsg').hidden = false; splash.removeAttribute('aria-hidden');
-    const enter = () => { playSong(rec, st.settings.introStart || 0, st.settings.introDur || 25); splash.classList.add('out'); };
-    splash.addEventListener('click', enter, { once: true });
+    splash.addEventListener('click', () => {
+      playSong(rec, start, dur); splash.classList.add('playing-a'); splash.querySelector('.tapmsg').hidden = true;
+      const t = setTimeout(reveal, hit); splash.addEventListener('click', () => { clearTimeout(t); reveal(); }, { once: true });
+    }, { once: true });
   } else setTimeout(() => splash.classList.add('out'), 1300);
 })();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});

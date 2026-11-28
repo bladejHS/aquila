@@ -63,6 +63,7 @@ export function playSong(rec, start = 0, dur = 25) {
 function fadeOut(me, ms) {
   clearTimeout(me.t);
   const end = () => { try { me.a.pause(); } catch { /* */ } URL.revokeObjectURL(me.url); try { me.ctx?.close(); } catch { /* */ } };
+  if (!me.ctx) return fadeOutVol(me, ms);
   if (me.gain && me.ctx) {
     const t = me.ctx.currentTime;
     me.gain.gain.cancelScheduledValues(t); me.gain.gain.setValueAtTime(me.gain.gain.value, t);
@@ -167,3 +168,31 @@ export async function unlockBundled(code) {
   await putSong(file);
   return file.name;
 }
+
+/* ───────── pornire automată la deschidere (fără atingere) ─────────
+   Browserele permit sunet fără atingere doar uneori (ex. aplicație instalată pe Android). Pe iPhone e blocat mereu,
+   așa că, dacă nu merge, întoarcem null și deschiderea cere o atingere. Fără Web Audio aici: un AudioContext pornit fără
+   gest rămâne suspendat și ar tăia sunetul. */
+export function tryAutoplay(rec, start = 0, dur = 25) {
+  return new Promise((resolve) => {
+    stopSong(true);
+    const url = URL.createObjectURL(rec.blob);
+    const a = new Audio(url); a.preload = 'auto'; a.playsInline = true;
+    let settled = false;
+    const done = (ok) => { if (settled) return; settled = true; if (!ok) { try { a.pause(); } catch { /* */ } URL.revokeObjectURL(url); resolve(null); return; } 
+      const me = { a, ctx: null, gain: null, url, t: setTimeout(() => fadeOutVol(me, 2500), Math.max(1, dur - 2.5) * 1000) };
+      cur = me; resolve(me); };
+    a.addEventListener('loadedmetadata', () => {
+      try { a.currentTime = Math.min(start, Math.max(0, a.duration - 1)); } catch { /* */ }
+      a.play().then(() => done(true)).catch(() => done(false));
+    }, { once: true });
+    a.addEventListener('error', () => done(false), { once: true });
+    setTimeout(() => done(false), 2500);
+  });
+}
+function fadeOutVol(me, ms) {
+  clearTimeout(me.t);
+  const steps = 25; let i = 0; const v0 = me.a.volume;
+  const iv = setInterval(() => { i++; try { me.a.volume = Math.max(0, v0 * (1 - i / steps)); } catch { /* */ } if (i >= steps) { clearInterval(iv); try { me.a.pause(); } catch { /* */ } URL.revokeObjectURL(me.url); } }, ms / steps);
+}
+export const songPlaying = () => !!cur && !cur.a.paused;
