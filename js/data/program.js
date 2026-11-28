@@ -74,6 +74,13 @@ export const EX = {
     cue: 'Tălpile pe sol, urci vertebră cu vertebră, fără să tragi de gât.' },
   plank:      { name: 'Plank', kind: 'hold', muscle: 'core', bw: true,
     cue: 'Linie dreaptă cap–călcâie, fesierii strânși, coastele trase în jos. Secunde, nu minute de agonie.' },
+  // McGill Big 3 (Stuart McGill): ținute de 8–10 s în piramidă descendentă, fără grabă
+  mcCurl:     { name: 'McGill Curl-up', kind: 'bw', muscle: 'abdomen', bw: true, pyr: [6, 4, 2],
+    cue: 'Întins pe spate, un genunchi îndoit, mâinile sub zona lombară. Ridică doar capul și umerii câțiva cm, gâtul neutru; ține 8–10 s, respiră normal.' },
+  mcSide:     { name: 'McGill Side Plank', kind: 'bw', muscle: 'core lateral', bw: true, pyr: [6, 4, 2], side: true,
+    cue: 'Pe antebraț și genunchi (sau tălpi), corpul în linie dreaptă. Ține 8–10 s pe fiecare parte; între ținute treci prin plank frontal.' },
+  mcBird:     { name: 'McGill Bird Dog', kind: 'bw', muscle: 'core spate', bw: true, pyr: [6, 4, 2], side: true,
+    cue: 'În patru labe, întinde brațul și piciorul opus fără să rotești bazinul. Ține 8–10 s, strânge pumnul și împinge călcâiul; alternează părțile.' },
   squatBw:    { name: 'Squats', kind: 'bw', muscle: 'picioare', bw: true,
     cue: 'Air squat: coboară sub paralelă dacă genunchii permit, călcâiele pe sol.' },
   pushup:     { name: 'Push-ups', kind: 'bw', muscle: 'piept', bw: true,
@@ -96,7 +103,7 @@ export const DAYS = {
       L('bench', 4, 6, 8), L('pullLat', 4, 6, 10), L('inclineDb', 3, 8, 10), L('csRow', 3, 8, 10),
       L('latRaise', 3, 12, 15), L('triPush', 3, 10, 12), L('biCurl', 3, 10, 12),
     ] },
-    core: { label: 'Abdomen', list: [L('hlr', 3, 0, 0), L('plank', 3, 0, 0)] },
+    core: { label: 'Abdomen', list: [L('hlr', 2, 0, 0), L('plank', 2, 0, 0)] },
     points: ['Alergarea rămâne UȘOARĂ — stai în Zona 2.', 'Tempo controlat și amplitudine completă la ridicări.', 'Construiești elan pentru săptămână, nu oboseală.'],
     progression: ['+5–10 min la alergare în fiecare săptămână.', 'Ridicări: întâi repetări, apoi greutate.'],
   },
@@ -126,7 +133,7 @@ export const DAYS = {
       L('hackSquat', 4, 4, 6), L('rdl', 4, 6, 8), L('legExt', 3, 8, 10), L('hipThrust', 3, 8, 10),
       L('legPress', 3, 10, 12), L('hamCurl', 3, 10, 12), L('calf', 3, 12, 15),
     ] },
-    core: { label: 'Abdomen', list: [L('situp', 3, 0, 0), L('plank', 3, 0, 0)] },
+    core: { label: 'McGill Big 3', list: [L('mcCurl', 3, 0, 0), L('mcSide', 3, 0, 0), L('mcBird', 3, 0, 0)] },
     points: ['Alergarea e ușoară — e o sesiune de „flush”, nu un antrenament.', 'Forță și calitate la ridicări, nu volum.', 'Lasă 1–2 repetări în rezervă la exercițiile compuse.', 'Mișcă-te bine, ridică puternic, recuperează inteligent.'],
     progression: ['+5 min la alergarea ușoară, sau păstrează și mergi mai relaxat.', 'Greutate în plus când toate seriile/repetările sunt atinse.', 'Calitatea mișcării crește săptămânal.'],
   },
@@ -138,7 +145,7 @@ export const DAYS = {
       L('pushPress', 4, 3, 5), L('cgBench', 3, 8, 10), L('bbCurl', 3, 8, 10), L('triOh', 3, 10, 12),
     ] },
     finisher: { label: 'Power Finisher', emom: 10, odd: '6 Med Ball Chest Throws', even: '8 Plyo Push-ups' },
-    core: { label: 'Abdomen', list: [L('hlr', 3, 0, 0), L('situp', 3, 0, 0)] },
+    core: { label: 'Abdomen', list: [L('hlr', 2, 0, 0), L('situp', 2, 0, 0)] },
     points: ['Intenție grea și explozivă la ridicările principale.', 'Amplitudine completă la fiecare repetare.', 'Odihnește-te corect și ridică cu scop.', 'Calitate > cantitate.', 'Mănâncă bine, antrenează-te tare.'],
     progression: ['Greutate în plus la ridicările principale, săptămânal.', 'Bate seria de top de săptămâna trecută.', 'Viteză mai bună a barei la mișcările de putere.', 'Urmărește forța și țintește PR-uri pe parcursul blocului.'],
   },
@@ -229,4 +236,11 @@ export const TEST_DAYS = {
   thu: { n: 4, name: 'Joi', title: 'Test · Forță lower + abdomen', tone: 'test', focus: 'Picioare și core', warm: '10 min ușor, serii progresive la Hack Squat', tests: ['hackSquat', 'squatBw', 'situp', 'hlr'] },
   fri: { n: 5, name: 'Vineri', title: 'Test · Motor', tone: 'test', focus: 'Putere aerobă pe aparat', warm: '10 min progresiv pe același aparat', tests: ['engine'] },
   sat: { n: 6, name: 'Sâmbătă', title: 'Test · Eficiență aerobă', tone: 'test', focus: 'Ritmul la puls fix', warm: '10 min foarte ușor', tests: ['z2'] },
+};
+
+// abdomen: progresie săptămânală fixă (alegerea utilizatorului, 2026-11-28)
+export const CORE_WEEKLY = {
+  situp: { base: 15, step: 5, unit: 'rep' },
+  hlr: { base: 5, step: 2, unit: 'rep' },
+  plank: { base: 45, step: 10, unit: 's' },
 };

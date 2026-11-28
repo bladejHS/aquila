@@ -59,18 +59,18 @@ test('lift: red readiness drops a set and 10%', () => {
   assert.equal(t.sets, 3); assert.equal(t.w, 72.5);
 });
 
-test('reps: test mode then 60% then +1 when hit', () => {
-  const s = mk();
-  assert.equal(repTarget(s, 'hlr').mode, 'test');
-  s.tests.push({ date: ago(10), ex: 'hlr', value: 10 });
-  const a = repTarget(s, 'hlr'); assert.equal(a.per, 6);
-  s.sessions.push({ id: 'c', date: ago(3), day: 'mon', done: true, core: { hlr: { t: 6, sets: [6, 6, 7].map((r) => ({ r, done: true })) } } });
-  assert.equal(repTarget(s, 'hlr').per, 7);
+test('core weekly: sit-ups 15 +5, HLR 5 +2, plank 45 +10 s', () => {
+  const s = mk(); s.profile.start = ago(15);
+  assert.equal(repTarget(s, 'situp', 2).per, 15); assert.equal(repTarget(s, 'hlr', 2).per, 5); assert.equal(repTarget(s, 'plank', 2).per, 45);
+  s.sessions.push({ id: 'c1', date: ago(14), day: 'fri', done: true, core: { situp: { sets: [{ r: 15, done: true }] }, hlr: { sets: [{ r: 5, done: true }] } } });
+  s.sessions.push({ id: 'c2', date: ago(7), day: 'fri', done: true, core: { situp: { sets: [{ r: 20, done: true }] } } });
+  assert.equal(repTarget(s, 'situp', 2).per, 25); assert.equal(repTarget(s, 'hlr', 2).per, 7); assert.equal(repTarget(s, 'plank', 2).per, 45);
 });
 
-test('plank holds step by 5 s', () => {
-  const s = mk(); s.tests.push({ date: ago(10), ex: 'plank', value: 60 });
-  assert.equal(repTarget(s, 'plank').per, 35);
+test('McGill Big 3 on Thursday, other ab days 2 sets', () => {
+  assert.deepEqual(DAYS.thu.core.list.map((x) => x.id), ['mcCurl', 'mcSide', 'mcBird']);
+  assert.ok(DAYS.mon.core.list.every((x) => x.sets === 2) && DAYS.fri.core.list.every((x) => x.sets === 2));
+  assert.deepEqual(repTarget(mk(), 'mcCurl', 3).pyr, [6, 4, 2]);
 });
 
 test('run: +5 min after easy week, capped', () => {

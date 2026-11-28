@@ -1,5 +1,5 @@
 // Motorul de progresie AQUILA — aplică regulile Hybrid365 sesiune cu sesiune.
-import { EX, DAYS, TEST_DAYS, TESTS, THRESHOLD_LADDER, ENGINE_LADDER, AMRAP_STATIONS } from '../data/program.js';
+import { EX, DAYS, TEST_DAYS, TESTS, THRESHOLD_LADDER, ENGINE_LADDER, AMRAP_STATIONS, CORE_WEEKLY } from '../data/program.js';
 import { roundTo, e1rm, clamp, daysBetween, iso, parseIso, mondayOf, zones, hrMaxFromAge } from './util.js';
 import { startMonday } from './store.js';
 
@@ -318,6 +318,18 @@ export function maxFor(st, exId) {
 /* ───────── repetări maxime (abdomen + greutatea corpului) ───────── */
 export function repTarget(st, exId, sets = 3, opts = {}) {
   const ex = EX[exId];
+  // McGill Big 3: piramidă fixă de ținute de 10 s
+  if (ex.pyr) return { mode: 'train', per: null, pyr: ex.pyr.slice(0, sets), sets, note: `Ținute de 8–10 s: ${ex.pyr.join(' · ')}${ex.side ? ' pe fiecare parte' : ''}, 20–30 s pauză între serii. Calitate, nu oboseală.` };
+  // sit-ups, hanging leg raises, plank: +pas în fiecare săptămână în care ai lucrat exercițiul
+  const W = CORE_WEEKLY[exId];
+  if (W) {
+    const now = weekIndex(st);
+    const weeks = new Set(st.sessions.filter((s) => s.done && s.core?.[exId]?.sets?.some((x) => x.done)).map((s) => weekIndex(st, s.date)).filter((w) => w < now));
+    let per = W.base + W.step * weeks.size;
+    let note = weeks.size ? `Săptămâna ${weeks.size + 1}: ${per}${W.unit === 's' ? ' s' : ' rep'} pe serie (+${W.step}${W.unit === 's' ? ' s' : ''} față de săptămâna trecută).` : `Start: ${per}${W.unit === 's' ? ' s' : ' rep'} pe serie. Săptămâna viitoare +${W.step}${W.unit === 's' ? ' s' : ''}.`;
+    if (opts.ready?.zone === 'red') { per = Math.max(W.base, per - W.step); note = 'Readiness roșu: un pas mai jos azi, formă perfectă.'; }
+    return { mode: 'train', per, sets, note, weekly: true };
+  }
   const hold = ex.kind === 'hold';
   const step = hold ? 5 : 1;
   const floor = hold ? 15 : 3;
