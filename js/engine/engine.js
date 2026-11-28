@@ -1,0 +1,334 @@
+// Motorul de progresie AQUILA — aplică regulile Hybrid365 sesiune cu sesiune.
+import { EX, DAYS, THRESHOLD_LADDER, ENGINE_LADDER, AMRAP_STATIONS } from '../data/program.js';
+import { roundTo, e1rm, clamp, daysBetween, iso, parseIso, mondayOf, zones, hrMaxFromAge } from './util.js';
+import { startMonday } from './store.js';
+
+/* ───────── utilitare istoric ───────── */
+const doneSessions = (st) => st.sessions.filter((s) => s.done).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+
+export function weekIndex(st, date = iso()) {
+  return Math.max(0, Math.floor(daysBetween(startMonday(st), iso(mondayOf(parseIso(date)))) / 7));
+}
+export const isDeload = (st, date = iso()) => st.deload.includes(weekIndex(st, date));
+
+const stepFor = (kind, w) => {
+  if (kind === 'db') return w >= 10 ? 2 : 1;
+  if (kind === 'bb') return 2.5;
+  if (kind === 'mc') return 5;
+  return 2.5;
+};
+export const roundLoad = (kind, w) => +roundTo(w, kind === 'mc' ? 2.5 : stepFor(kind, Math.abs(w))).toFixed(2);
+
+/* ───────── readiness ───────── */
+export function readiness(r) {
+  if (!r) return null;
+  const v = ((r.sleep - 1) + (r.energy - 1) + (5 - r.sore) + (5 - r.stress)) / 16 * 100 - (r.pain ? 15 : 0);
+  const score = Math.round(clamp(v, 0, 100));
+  const zone = score >= 70 ? 'green' : score >= 45 ? 'amber' : 'red';
+  const verdict = {
+    green: 'Verde. Corpul e pregătit — atacă planul și caută PR-uri.',
+    amber: 'Galben. Faci planul, dar fără salturi de greutate și cu 2 repetări în rezervă.',
+    red: 'Roșu. Azi construim, nu demonstrăm: volum redus, intensitate scăzută.',
+  }[zone];
+  return { score, zone, verdict, pain: !!r.pain };
+}
+
+/* ───────── ridicări: progresie dublă (repetări → greutate) ───────── */
+function liftHistory(st, day, exId) {
+  const out = [];
+  for (const s of doneSessions(st)) {
+    if (s.day !== day) continue;
+    const e = s.lifts?.[exId];
+    if (!e) continue;
+    const sets = e.sets.filter((x) => x.done && x.r > 0 && x.w != null && x.w !== '');
+    if (sets.length) out.push({ date: s.date, sets, plan: e.plan });
+  }
+  return out;
+}
+
+export function bestE1rm(st, exId) {
+  const bw = latestBodyweight(st) || st.profile?.weight || 0;
+  let best = 0;
+  for (const s of st.sessions) {
+    const e = s.lifts?.[exId];
+    if (!e) continue;
+    for (const x of e.sets) if (x.done) best = Math.max(best, e1rm(EX[exId].kind === 'wbw' ? bw + (+x.w) : +x.w, +x.r));
+  }
+  return best;
+}
+
+export function liftTarget(st, day, slot, opts = {}) {
+  const ex = EX[slot.id];
+  const hist = liftHistory(st, day, slot.id);
+  const deload = opts.deload;
+  const sets = deload ? Math.max(2, Math.ceil(slot.sets * 0.6)) : slot.sets;
+  const flat = (r) => Array.from({ length: sets }, () => r);
+  let t;
+
+  if (!hist.length) {
+    // Fără istoric pe acest slot: estimăm din e1RM-ul aceluiași exercițiu din altă zi.
+    const best = bestE1rm(st, slot.id);
+    if (best > 0) {
+      const bw = latestBodyweight(st) || st.profile?.weight || 0;
+      const raw = best / (1 + slot.max / 30) * 0.95;
+      const w = roundLoad(ex.kind, ex.kind === 'wbw' ? raw - bw : raw);
+      t = { w, reps: flat(slot.min), action: 'start', note: `Estimat din forța ta de la ${ex.name}. Țintește ${slot.min}–${slot.max} repetări cu 2 în rezervă.` };
+    } else {
+      t = { w: null, reps: flat(slot.min), action: 'start', note: `Prima sesiune: alege o greutate pe care o poți face de ~${slot.max + 2} ori. Aplicația preia de aici.` };
+    }
+  } else {
+    const last = hist[0];
+    const top = Math.max(...last.sets.map((x) => +x.w));
+    const complete = last.sets.length >= slot.sets;
+    const reps = last.sets.map((x) => +x.r);
+    const rpes = last.sets.map((x) => +x.rpe).filter(Boolean);
+    const grind = rpes.length && Math.max(...rpes) >= 10;
+    const allTop = complete && reps.every((r) => r >= slot.max) && !grind;
+    const allMin = reps.every((r) => r >= slot.min);
+    const inc = ex.inc ?? stepFor(ex.kind, top);
+
+    if (allTop) {
+      t = { w: roundLoad(ex.kind, top + inc), reps: flat(slot.min), action: 'load', note: `Ai închis intervalul (${slot.max} × ${last.sets.length}). Urcă la ${fmt(top + inc, ex)} și pornește de la ${slot.min}.` };
+    } else if (allMin) {
+      const next = flat(slot.min).map((_, i) => clamp((reps[i] ?? reps[reps.length - 1]) + 1, slot.min, slot.max));
+      t = { w: top, reps: next, action: 'reps', note: `Aceeași greutate, +1 repetare pe serie. Întâi repetări, apoi greutate.` };
+    } else {
+      const fails = hist.slice(0, 2).filter((h) => h.sets.some((x) => +x.r < slot.min)).length;
+      if (fails >= 2) {
+        const w = roundLoad(ex.kind, top - Math.max(inc, Math.abs(top) * 0.1));
+        t = { w, reps: flat(slot.min), action: 'reset', note: `Două sesiuni sub ${slot.min} repetări. Scădem la ${fmt(w, ex)} și reconstruim mai puternic.` };
+      } else {
+        t = { w: top, reps: flat(slot.min), action: 'hold', note: `Repetă greutatea și atinge minim ${slot.min} pe fiecare serie.` };
+      }
+    }
+  }
+
+  // Ajustări de context: descărcare și readiness
+  if (deload && t.w != null) {
+    t.w = roundLoad(ex.kind, t.w > 0 ? t.w * 0.9 : t.w - 2.5);
+    t.note = 'Săptămână de descărcare: ~60% din serii, 90% din greutate. Bară rapidă, zero grind.';
+    t.action = 'deload';
+  }
+  if (opts.ready?.zone === 'red' && t.w != null) {
+    t.reps = t.reps.slice(0, Math.max(2, t.reps.length - 1));
+    t.w = roundLoad(ex.kind, t.w > 0 ? t.w * 0.9 : t.w - 2.5);
+    t.note = 'Readiness roșu: o serie mai puțin, −10% greutate, 3 repetări în rezervă.';
+    t.action = 'ease';
+  } else if (opts.ready?.zone === 'amber' && t.action === 'load') {
+    t.w = hist[0] ? Math.max(...hist[0].sets.map((x) => +x.w)) : t.w;
+    t.reps = t.reps.map(() => slot.max);
+    t.note = 'Readiness galben: amânăm saltul de greutate. Confirmă intervalul de sus încă o dată.';
+    t.action = 'hold';
+  }
+  t.sets = t.reps.length;
+  return t;
+}
+
+const fmt = (w, ex) => {
+  if (ex.kind === 'wbw') return w > 0 ? `+${w} kg lest` : w < 0 ? `${Math.abs(w)} kg asistență` : 'greutatea corpului';
+  return `${w} kg${ex.kind === 'db' ? '/mână' : ''}`;
+};
+export const fmtLoad = (w, exId) => (w == null || w === '' ? '—' : fmt(+w, EX[exId]));
+
+/* ───────── greutate corporală & teste ───────── */
+export function latestBodyweight(st) {
+  const b = [...st.body].sort((a, b) => (a.date < b.date ? 1 : -1))[0];
+  return b?.kg ?? null;
+}
+
+export function maxFor(st, exId) {
+  // Maxim: ultimul test sau cea mai bună serie înregistrată după el
+  const tests = st.tests.filter((t) => t.ex === exId).sort((a, b) => (a.date < b.date ? 1 : -1));
+  const test = tests[0];
+  let best = test?.value ?? 0;
+  for (const s of st.sessions) {
+    if (test && s.date < test.date) continue;
+    const e = s.core?.[exId];
+    if (e) for (const x of e.sets) if (x.done) best = Math.max(best, +x.r || 0);
+  }
+  return { value: best || null, testDate: test?.date ?? null };
+}
+
+/* ───────── repetări maxime (abdomen + greutatea corpului) ───────── */
+export function repTarget(st, exId, sets = 3, opts = {}) {
+  const ex = EX[exId];
+  const hold = ex.kind === 'hold';
+  const step = hold ? 5 : 1;
+  const floor = hold ? 15 : 3;
+  const { value: max, testDate } = maxFor(st, exId);
+  const hist = [];
+  for (const s of doneSessions(st)) {
+    const e = s.core?.[exId];
+    if (e && e.sets.some((x) => x.done)) hist.push(e);
+  }
+  if (!max && !hist.length) {
+    return { mode: 'test', per: null, sets, note: hold ? 'Seria 1: ține cât de mult poți, curat. Restul le calculează aplicația.' : 'Seria 1: maxim de repetări curate. Restul le calculează aplicația.' };
+  }
+  let per;
+  let note;
+  const base = Math.max(floor, roundTo((max || 0) * 0.6, step));
+  const last = hist[0];
+  if (!last || last.t == null) { per = base; note = `Pornim de la ~60% din maximul tău (${max}${hold ? ' s' : ''}).`; }
+  else {
+    const done = last.sets.filter((x) => x.done).map((x) => +x.r || 0);
+    const hit = done.length >= sets && done.every((r) => r >= last.t);
+    const prev = hist[1];
+    const prevMiss = prev && prev.t != null && prev.sets.filter((x) => x.done).some((x) => (+x.r || 0) < prev.t);
+    if (hit) { per = last.t + step; note = `Ai bifat ${last.t}${hold ? ' s' : ''} pe toate seriile → +${step}${hold ? ' s' : ''}.`; }
+    else if (prevMiss) { per = Math.max(floor, last.t - step); note = 'Două sesiuni ratate: un pas înapoi, apoi atacăm din nou.'; }
+    else { per = last.t; note = `Repetă ${last.t}${hold ? ' s' : ''} pe serie până le bifezi pe toate.`; }
+  }
+  if (opts.ready?.zone === 'red') { per = Math.max(floor, per - step * 2); note = 'Readiness roșu: țintă redusă, calitate maximă.'; }
+  const retest = max && per >= Math.round(max * 0.85);
+  const since = testDate ? daysBetween(testDate, iso()) : 999;
+  return { mode: 'train', per, sets, max, note, retest: retest || since >= 28 };
+}
+
+/* ───────── alergare ───────── */
+function lastRun(st, day) {
+  for (const s of doneSessions(st)) if (s.day === day && s.run?.done && s.run.min) return s;
+  return null;
+}
+
+export function runTarget(st, day, opts = {}) {
+  const r = DAYS[day].run;
+  const prev = lastRun(st, day);
+  const hrMax = st.profile?.hrMax || hrMaxFromAge(st.profile?.age || 30);
+  const z = zones(hrMax, st.profile?.hrRest);
+  let min;
+  let note;
+  if (!prev) { min = r.min; note = `Începem cu ${r.min} min. Ritm conversațional, puls ${z.z2[0]}–${z.z2[1]}.`; }
+  else {
+    const p = prev.run;
+    const hot = (p.hr && p.hr > z.z2[1] + 3) || (p.rpe && p.rpe >= 7);
+    const easy = !p.rpe || p.rpe <= 4;
+    const fresh = daysBetween(prev.date, iso()) >= 5;
+    const step = r.type === 'long' ? (easy ? 10 : 5) : 5;
+    if (hot) { min = p.min; note = `Data trecută ai ieșit din Zona 2${p.hr ? ` (puls ${p.hr})` : ''}. Aceeași durată, mai încet.`; }
+    else if (p.min >= r.max) { min = r.max; note = `Ai ajuns la ${r.max} min. Menține durata și urmărește ritmul la același puls — asta e progresul acum.`; }
+    else if (fresh) { min = Math.min(r.max, p.min + step); note = `+${min - p.min} min față de data trecută. Intensitatea rămâne aceeași.`; }
+    else { min = p.min; note = 'Mai puțin de o săptămână de la ultima: păstrăm durata.'; }
+  }
+  if (opts.deload) { min = Math.round(min * 0.7 / 5) * 5; note = 'Descărcare: −30% durată, aceeași Zonă 2.'; }
+  if (opts.ready?.zone === 'red') { min = Math.max(20, Math.round(min * 0.75 / 5) * 5); note = 'Readiness roșu: −25% durată, ritm foarte relaxat.'; }
+  const mode = opts.ready?.pain ? 'bike' : st.settings.lowImpact ? 'runwalk' : 'run';
+  const modeNote = {
+    run: null,
+    runwalk: 'Mod impact redus: alternează 4 min alergare / 1 min mers, mereu în Zona 2.',
+    bike: 'Ai semnalat dureri articulare: înlocuiește alergarea cu bicicletă sau ramat în Zona 2, aceeași durată.',
+  }[mode];
+  return { min, note, mode, modeNote, z2: z.z2, structure: r.structure };
+}
+
+/* ───────── prag (marți) ───────── */
+export function thresholdTarget(st, opts = {}) {
+  let level = 0;
+  let note = 'Start: 4 × 6 min la ritm de prag, 90 s jogging între repetări.';
+  for (const s of doneSessions(st)) {
+    if (s.day !== 'tue' || !s.thr?.done) continue;
+    const t = s.thr;
+    const lv = t.level ?? 0;
+    if (t.easySwap) { level = lv; note = 'Data trecută ai făcut varianta ușoară. Reluăm același nivel.'; break; }
+    if (t.allReps === false || (t.rpe && t.rpe >= 9)) { level = Math.max(0, lv - 1); note = 'Prea greu data trecută: un pas înapoi, split-uri egale.'; }
+    else if ((t.rpe ?? 7) <= 7 && t.even !== false) { level = Math.min(THRESHOLD_LADDER.length - 1, lv + 1); note = lv + 1 >= THRESHOLD_LADDER.length ? 'Ai urcat toată scara. Acum crește ritmul cu 2–3 s/km la aceeași structură.' : 'Controlat și egal data trecută → următoarea treaptă.'; }
+    else { level = lv; note = 'Aproape. Repetă structura și caută split-uri egale.'; }
+    break;
+  }
+  if (opts.deload) level = Math.max(0, level - 2);
+  const L = THRESHOLD_LADDER[level];
+  const hrMax = st.profile?.hrMax || hrMaxFromAge(st.profile?.age || 30);
+  const z = zones(hrMax, st.profile?.hrRest);
+  if (opts.ready?.zone === 'red') return { level, ...L, easy: true, thr: z.thr, note: 'Readiness roșu: azi nu faci prag. 30–40 min ușor în Zona 2, reluăm marțea viitoare.' };
+  return { level, ...L, thr: z.thr, note };
+}
+
+/* ───────── condiție (miercuri) ───────── */
+export function conditioningPick(st, date = iso()) {
+  const m = st.settings.condMode;
+  if (m && m !== 'auto') return m;
+  return ['A2', 'B', 'A1'][weekIndex(st, date) % 3];
+}
+
+export function engineTarget(st) {
+  let level = 0;
+  let note = '8 runde × 250 m, 45 s pauză. Notează timpul total.';
+  for (const s of doneSessions(st)) {
+    if (s.cond?.opt !== 'A1' || !s.cond.done) continue;
+    const c = s.cond;
+    const lv = c.level ?? 0;
+    if ((c.rpe ?? 8) <= 8 && c.even !== false) { level = Math.min(ENGINE_LADDER.length - 1, lv + 1); note = 'Ai ținut split-urile: mai multă densitate.'; }
+    else { level = lv; note = 'Repetă structura și bate timpul total.'; }
+    if (c.timeSec) note += ` Ultimul timp: ${Math.floor(c.timeSec / 60)}:${String(c.timeSec % 60).padStart(2, '0')}.`;
+    break;
+  }
+  return { level, ...ENGINE_LADDER[level], note };
+}
+
+export function norwegianTarget(st) {
+  const hrMax = st.profile?.hrMax || hrMaxFromAge(st.profile?.age || 30);
+  const z = zones(hrMax, st.profile?.hrRest);
+  let note = `Încălzire 10 min, apoi 4 × 4 min la ${z.nor[0]}–${z.nor[1]} bpm, 3 min recuperare activă (${z.norRec[0]}–${z.norRec[1]}). Revenire 5 min.`;
+  let target = null;
+  for (const s of doneSessions(st)) {
+    if (s.cond?.opt !== 'A2' || !s.cond.done) continue;
+    const c = s.cond;
+    const outs = (c.outputs || []).map(Number).filter(Boolean);
+    const avg = outs.length ? outs.reduce((a, b) => a + b, 0) / outs.length : null;
+    if (c.hrLast && c.hrLast < z.nor[0]) { note = `Ultimul interval a fost la ${c.hrLast} bpm — sub zonă. Crește ritmul/wattii cu ~3%.`; target = avg ? +(avg * 1.03).toFixed(1) : null; }
+    else if (c.hrLast && c.hrLast > z.nor[1] || (c.rpe && c.rpe >= 10)) { note = 'Ai depășit zona sau n-ai terminat curat. Același output, ține-l constant pe toate 4.'; target = avg ? +avg.toFixed(1) : null; }
+    else { note = 'Ai stat în zonă: +2% output pe fiecare interval (viteză, watti sau înclinare).'; target = avg ? +(avg * 1.02).toFixed(1) : null; }
+    break;
+  }
+  return { note, target, nor: z.nor, rec: z.norRec };
+}
+
+export function amrapTarget(st) {
+  let target = null;
+  let note = 'AMRAP 10 min: câte 10 repetări pe stație. Notează rundele + repetările.';
+  for (const s of doneSessions(st)) {
+    if (s.cond?.opt !== 'B' || !s.cond.done) continue;
+    const per = s.cond.per || 10;
+    const score = (s.cond.rounds || 0) * per * 4 + (s.cond.reps || 0);
+    target = score + Math.max(3, Math.ceil(score * 0.05));
+    note = `Ultima dată: ${score} repetări. Țintă azi: ${target} (+${target - score}). Tranziții rapide, ritm constant.`;
+    break;
+  }
+  const pull = maxFor(st, 'pullup').value;
+  const scaling = pull != null && pull < 10
+    ? `Pull-ups: maximul tău e ${pull}. Fă ${Math.max(2, Math.floor(pull / 2))} pe rundă sau completează cu negative de 3–5 s.`
+    : null;
+  return { target, note, scaling, stations: AMRAP_STATIONS };
+}
+
+/* ───────── PR-uri pe sesiune ───────── */
+export function sessionPrs(st, sess) {
+  const prs = [];
+  const prior = { ...st, sessions: st.sessions.filter((s) => s.id !== sess.id && s.date <= sess.date) };
+  for (const [id, e] of Object.entries(sess.lifts || {})) {
+    const before = bestE1rm(prior, id);
+    const bw = latestBodyweight(st) || st.profile?.weight || 0;
+    const now = Math.max(0, ...e.sets.filter((x) => x.done).map((x) => e1rm(EX[id].kind === 'wbw' ? bw + (+x.w) : +x.w, +x.r)));
+    if (now > before + 0.01 && before > 0) prs.push({ id, text: `${EX[id].name}: e1RM ${Math.round(now)} kg` });
+  }
+  for (const [id, e] of Object.entries(sess.core || {})) {
+    const before = maxFor(prior, id).value || 0;
+    const now = Math.max(0, ...e.sets.filter((x) => x.done).map((x) => +x.r || 0));
+    if (now > before && before > 0) prs.push({ id, text: `${EX[id].name}: ${now}${EX[id].kind === 'hold' ? ' s' : ' rep'}` });
+  }
+  return prs;
+}
+
+/* ───────── statistici ───────── */
+export function weekStats(st, wIdx) {
+  const start = parseIso(startMonday(st));
+  start.setDate(start.getDate() + wIdx * 7);
+  const a = iso(start); const end = new Date(start); end.setDate(end.getDate() + 6); const b = iso(end);
+  const ss = st.sessions.filter((s) => s.done && s.date >= a && s.date <= b);
+  let runMin = 0, tonnage = 0, sets = 0;
+  for (const s of ss) {
+    if (s.run?.done) runMin += +s.run.min || 0;
+    if (s.thr?.done) runMin += s.thr.totalMin || 0;
+    for (const e of Object.values(s.lifts || {})) for (const x of e.sets) if (x.done) { sets++; tonnage += Math.max(0, +x.w || 0) * (+x.r || 0); }
+  }
+  return { from: a, to: b, sessions: ss.length, days: new Set(ss.map((s) => s.day)), runMin, tonnage, sets };
+}

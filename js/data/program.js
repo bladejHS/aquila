@@ -1,0 +1,197 @@
+// AQUILA — programul de bază (cadrul Hybrid365, run-focused), cu modificările cerute:
+//  • Back Squat → Hack Squat • Walking Lunge → Leg Extension
+//  • Abdomen: Hanging Leg Raise, Sit-ups, Plank (luni, joi, vineri)
+//  • Miercuri Opțiunea A: Engine Builder SAU Norvegianul 4×4
+//  • Miercuri Opțiunea B: AMRAP 10 min — Squats, Push-ups, Sit-ups, Pull-ups
+
+// kind: 'bb' (bară), 'db' (gantere, kg/mână), 'mc' (aparat), 'cb' (cablu),
+//       'wbw' (greutate corporală + încărcare: + lestat / − asistat), 'bw' (repetări), 'hold' (secunde)
+export const EX = {
+  bench:      { name: 'Bench Press', kind: 'bb', inc: 2.5, main: true, muscle: 'piept',
+    cue: 'Omoplații strânși, picioarele înfipte. Bara coboară controlat pe stern, împinge exploziv.' },
+  pullLat:    { name: 'Pull Up / Lat Pulldown', kind: 'wbw', inc: 2.5, muscle: 'spate', alt: ['Lat Pulldown', 'Pull Up asistat'],
+    cue: 'Pornește din atârnare completă, trage coatele spre buzunare, pieptul spre bară.' },
+  inclineDb:  { name: 'Incline Dumbbell Press', kind: 'db', inc: 2, muscle: 'piept sus',
+    cue: 'Banca la 30°. Coboară până simți întinderea pieptului, fără să pierzi tensiunea.' },
+  csRow:      { name: 'Chest Supported Row', kind: 'db', inc: 2, muscle: 'spate', alt: ['Seated Cable Row', 'TRX Row'],
+    cue: 'Pieptul lipit de bancă. Trage cu coatele, pauză 1 s sus, fără balans.' },
+  latRaise:   { name: 'Lateral Raise', kind: 'db', inc: 1, muscle: 'umeri',
+    cue: 'Ridică „în lateral și ușor în față”, până la nivelul umerilor. Fără impuls.' },
+  triPush:    { name: 'Tricep Pushdown', kind: 'cb', inc: 2.5, muscle: 'triceps',
+    cue: 'Coatele lipite de corp, extensie completă, revenire lentă.' },
+  biCurl:     { name: 'Bicep Curl', kind: 'db', inc: 1, muscle: 'biceps',
+    cue: 'Coatele fixe, supinație sus, coborâre în 2–3 secunde.' },
+
+  wPull:      { name: 'Weighted Pull Up', kind: 'wbw', inc: 2.5, main: true, muscle: 'spate', alt: ['Lat Pulldown greu', 'Pull Up asistat'],
+    cue: 'Încărcare pozitivă = lest. Negativă = asistență (bandă/aparat). Bărbia peste bară, coborâre completă.' },
+  flatDb:     { name: 'Flat Dumbbell Press', kind: 'db', inc: 2, muscle: 'piept',
+    cue: 'Ganterele coboară la nivelul pieptului, coatele la ~45°.' },
+  seatedOhp:  { name: 'Seated Overhead Press', kind: 'db', inc: 2, muscle: 'umeri',
+    cue: 'Spătarul aproape vertical, abdomenul strâns, împinge pe verticală.' },
+  facePull:   { name: 'Cable Face Pull', kind: 'cb', inc: 2.5, muscle: 'umeri spate',
+    cue: 'Frânghia spre frunte, coatele sus, rotație externă la final.' },
+  dbLat:      { name: 'Dumbbell Lateral Raise', kind: 'db', inc: 1, muscle: 'umeri',
+    cue: 'Control total, fără să ridici umerii spre urechi.' },
+  triRope:    { name: 'Tricep Rope Pushdown', kind: 'cb', inc: 2.5, muscle: 'triceps',
+    cue: 'Desfă frânghia jos, blochează 1 s.' },
+  altCurl:    { name: 'Alternating Dumbbell Curl', kind: 'db', inc: 1, muscle: 'biceps',
+    cue: 'Un braț pe rând, fără balans din trunchi.' },
+
+  hackSquat:  { name: 'Hack Squat', kind: 'mc', inc: 5, main: true, muscle: 'cvadricepși',
+    cue: 'Picioarele la lățimea umerilor, genunchii pe direcția vârfurilor. Coboară adânc, controlat; spatele lipit de spătar.' },
+  rdl:        { name: 'Romanian Deadlift', kind: 'bb', inc: 5, main: true, muscle: 'femurali fesieri',
+    cue: 'Șoldurile pleacă în spate, bara aproape de picioare, spatele neutru. Urcă strângând fesierii.' },
+  legExt:     { name: 'Leg Extension', kind: 'mc', inc: 5, muscle: 'cvadricepși',
+    cue: 'Extensie completă, pauză 1 s sus, coborâre în 2–3 s. Fără smucituri.' },
+  hipThrust:  { name: 'Hip Thrust', kind: 'bb', inc: 5, muscle: 'fesieri',
+    cue: 'Bărbia în piept, bazinul retrovertit sus, pauză 1 s.' },
+  legPress:   { name: 'Leg Press', kind: 'mc', inc: 10, muscle: 'picioare',
+    cue: 'Nu lăsa bazinul să se ridice de pe spătar jos. Nu bloca genunchii sus.' },
+  hamCurl:    { name: 'Hamstring Curl', kind: 'mc', inc: 2.5, muscle: 'femurali',
+    cue: 'Fără să ridici șoldurile, coborâre lentă.' },
+  calf:       { name: 'Calf Raise', kind: 'mc', inc: 5, muscle: 'gambe',
+    cue: 'Amplitudine completă, pauză 1 s jos în întindere.' },
+
+  pushPress:  { name: 'Push Press', kind: 'bb', inc: 2.5, main: true, muscle: 'umeri putere',
+    cue: 'Mic dip din genunchi, extensie explozivă, bara deasupra mijlocului tălpii.' },
+  cgBench:    { name: 'Close Grip Bench Press', kind: 'bb', inc: 2.5, muscle: 'triceps piept',
+    cue: 'Priza la lățimea umerilor, coatele aproape de corp.' },
+  bbCurl:     { name: 'Barbell Curl', kind: 'bb', inc: 2.5, muscle: 'biceps',
+    cue: 'Fără leagăn din spate, coborâre controlată.' },
+  triOh:      { name: 'Tricep Overhead Extension', kind: 'cb', inc: 2.5, muscle: 'triceps',
+    cue: 'Coatele spre tavan, întindere completă în spatele capului.' },
+
+  // Abdomen și greutate corporală — progresie pe repetări
+  hlr:        { name: 'Hanging Leg Raise', kind: 'bw', muscle: 'abdomen', bw: true,
+    cue: 'Fără balans: scapulele active, ridică picioarele cu bazinul rulat. Scalare: genunchii la piept.' },
+  situp:      { name: 'Sit-ups', kind: 'bw', muscle: 'abdomen', bw: true,
+    cue: 'Tălpile pe sol, urci vertebră cu vertebră, fără să tragi de gât.' },
+  plank:      { name: 'Plank', kind: 'hold', muscle: 'core', bw: true,
+    cue: 'Linie dreaptă cap–călcâie, fesierii strânși, coastele trase în jos. Secunde, nu minute de agonie.' },
+  squatBw:    { name: 'Squats', kind: 'bw', muscle: 'picioare', bw: true,
+    cue: 'Air squat: coboară sub paralelă dacă genunchii permit, călcâiele pe sol.' },
+  pushup:     { name: 'Push-ups', kind: 'bw', muscle: 'piept', bw: true,
+    cue: 'Corp rigid, pieptul atinge solul, coatele la ~45°.' },
+  pullup:     { name: 'Pull-ups', kind: 'bw', muscle: 'spate', bw: true,
+    cue: 'Din atârnare completă, bărbia peste bară. Scalare: bandă elastică sau negative de 3–5 s.' },
+};
+
+// rep-max: exercițiile cu progresie spre „cât mai multe repetări”
+export const REPMAX = ['pullup', 'pushup', 'squatBw', 'situp', 'hlr', 'plank'];
+
+const L = (id, sets, min, max, extra = {}) => ({ id, sets, min, max, ...extra });
+
+export const DAYS = {
+  mon: {
+    n: 1, name: 'Luni', title: 'Easy Run + Upper', short: 'Ușor + Upper',
+    tone: 'mix', focus: 'Bază aerobă + forță pentru partea superioară',
+    run: { type: 'easy', min: 30, max: 45, label: 'Alergare ușoară (Zona 2)', goal: 'Bază aerobă, anduranță și recuperare' },
+    lifts: { label: 'Upper Body (forță)', rest: 90, list: [
+      L('bench', 4, 6, 8), L('pullLat', 4, 6, 10), L('inclineDb', 3, 8, 10), L('csRow', 3, 8, 10),
+      L('latRaise', 3, 12, 15), L('triPush', 3, 10, 12), L('biCurl', 3, 10, 12),
+    ] },
+    core: { label: 'Abdomen', list: [L('hlr', 3, 0, 0), L('plank', 3, 0, 0)] },
+    points: ['Alergarea rămâne UȘOARĂ — stai în Zona 2.', 'Tempo controlat și amplitudine completă la ridicări.', 'Construiești elan pentru săptămână, nu oboseală.'],
+    progression: ['+5–10 min la alergare în fiecare săptămână.', 'Ridicări: întâi repetări, apoi greutate.'],
+  },
+  tue: {
+    n: 2, name: 'Marți', title: 'Threshold Run', short: 'Prag',
+    tone: 'run', focus: 'Pragul lactic și performanța la alergare',
+    threshold: true,
+    points: ['Aceasta este sesiunea-cheie de performanță.', 'Ține un ritm controlat și puternic pe fiecare repetare.', 'Rămâi relaxat. Nu forța efortul.', 'Urmărește split-uri egale.', 'Calitate peste cantitate.'],
+    progression: ['Adaugă o repetare (până la 5–6).', 'Prelungește repetările la 7–8 min.', 'Sau scade pauza la 60 s.'],
+  },
+  wed: {
+    n: 3, name: 'Miercuri', title: 'Upper + Conditioning', short: 'Upper + Motor',
+    tone: 'mix', focus: 'Forță upper + condiție hibridă',
+    lifts: { label: 'Upper Body (forță)', rest: 90, list: [
+      L('wPull', 4, 5, 8), L('flatDb', 4, 6, 8), L('csRow', 4, 8, 10), L('seatedOhp', 3, 8, 10),
+      L('facePull', 3, 12, 15), L('dbLat', 3, 12, 15), L('triRope', 3, 10, 12), L('altCurl', 3, 10, 12),
+    ] },
+    conditioning: true,
+    points: ['Ridică greu, cu intenție — lasă 1–2 repetări în rezervă la exercițiile principale.', 'Repetări de calitate, amplitudine completă.', 'Condiția trebuie să fie provocatoare, nu maximală.', 'Construiești forță și capacitate de lucru.'],
+    progression: ['Repetări sau greutate în plus la exercițiile principale, săptămânal.', 'Densitate mai mare la condiție (pauză mai scurtă sau mai multe runde).', 'Notează timpii și bate-i.'],
+  },
+  thu: {
+    n: 4, name: 'Joi', title: 'Easy Run + Lower', short: 'Ușor + Lower',
+    tone: 'mix', focus: 'Recuperare aerobă + forță picioare',
+    run: { type: 'easy2', min: 30, max: 40, label: 'Alergare ușoară (Zona 2)', goal: 'Recuperare, bază aerobă, pregătire pentru picioare' },
+    lifts: { label: 'Lower Body (forță)', rest: 90, list: [
+      L('hackSquat', 4, 4, 6), L('rdl', 4, 6, 8), L('legExt', 3, 8, 10), L('hipThrust', 3, 8, 10),
+      L('legPress', 3, 10, 12), L('hamCurl', 3, 10, 12), L('calf', 3, 12, 15),
+    ] },
+    core: { label: 'Abdomen', list: [L('situp', 3, 0, 0), L('plank', 3, 0, 0)] },
+    points: ['Alergarea e ușoară — e o sesiune de „flush”, nu un antrenament.', 'Forță și calitate la ridicări, nu volum.', 'Lasă 1–2 repetări în rezervă la exercițiile compuse.', 'Mișcă-te bine, ridică puternic, recuperează inteligent.'],
+    progression: ['+5 min la alergarea ușoară, sau păstrează și mergi mai relaxat.', 'Greutate în plus când toate seriile/repetările sunt atinse.', 'Calitatea mișcării crește săptămânal.'],
+  },
+  fri: {
+    n: 5, name: 'Vineri', title: 'Upper Strength + Power', short: 'Forță + Putere',
+    tone: 'lift', focus: 'Forță maximă + putere explozivă',
+    lifts: { label: 'Upper Body (forță + putere)', rest: 90, list: [
+      L('bench', 5, 3, 5), L('wPull', 4, 4, 6), L('inclineDb', 4, 6, 8), L('csRow', 4, 6, 8),
+      L('pushPress', 4, 3, 5), L('cgBench', 3, 8, 10), L('bbCurl', 3, 8, 10), L('triOh', 3, 10, 12),
+    ] },
+    finisher: { label: 'Power Finisher', emom: 10, odd: '6 Med Ball Chest Throws', even: '8 Plyo Push-ups' },
+    core: { label: 'Abdomen', list: [L('hlr', 3, 0, 0), L('situp', 3, 0, 0)] },
+    points: ['Intenție grea și explozivă la ridicările principale.', 'Amplitudine completă la fiecare repetare.', 'Odihnește-te corect și ridică cu scop.', 'Calitate > cantitate.', 'Mănâncă bine, antrenează-te tare.'],
+    progression: ['Greutate în plus la ridicările principale, săptămânal.', 'Bate seria de top de săptămâna trecută.', 'Viteză mai bună a barei la mișcările de putere.', 'Urmărește forța și țintește PR-uri pe parcursul blocului.'],
+  },
+  sat: {
+    n: 6, name: 'Sâmbătă', title: 'Long Run', short: 'Lungă',
+    tone: 'run', focus: 'Anduranță + motor aerob',
+    run: { type: 'long', min: 60, max: 90, label: 'Alergare lungă (Zona 2)', goal: 'Capacitate aerobă, rezistență, recuperare',
+      structure: ['10–15 min încălzire ușoară', '45–60 min ritm constant (conversațional, Zona 2)', '5–10 min revenire'] },
+    points: ['Pulsul rămâne în Zona 2.', 'Respirație relaxată, ritm fluid.', 'Fii constant, nu urmări viteza.', 'Hidratează-te înainte și după.', 'Termină simțindu-te mai bine decât la început.'],
+    progression: ['+5–10 min pe săptămână, pe măsură ce crește rezistența.', 'Intensitatea rămâne constantă — nu o transforma în tempo.', 'Notează distanța/timpul și bate-le.', 'Rezistență mentală prin constanță.'],
+  },
+  sun: {
+    n: 7, name: 'Duminică', title: 'Recovery & Mobility', short: 'Recuperare',
+    tone: 'rest', focus: 'Recuperare, mobilitate, reset',
+    recovery: [
+      { id: 'walk', t: '5–10 min mers ușor sau bicicletă ușoară' },
+      { id: 'flow', t: '10–15 min flow de mobilitate (tot corpul)' },
+      { id: 'stretch', t: '10–15 min stretching (45–60 s pe întindere)' },
+      { id: 'roll', t: 'Foam roller / puncte trigger (după nevoie)' },
+      { id: 'breath', t: 'Respirație profundă / reset mental' },
+    ],
+    points: ['Aici devii mai bun. Nu o sări.', 'Mișcă-te cu intenție, nu cu intensitate.', 'Insistă pe zonele tensionate sau febrile.', 'Hidratare, mâncare bună, somn de calitate.'],
+    progression: ['Notează cum te simți și cum recuperezi.', 'Somn mai bun, stres gestionat.', 'Țintește să te trezești odihnit și pregătit.'],
+  },
+};
+
+export const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+export const dayKeyOf = (date) => DAY_KEYS[(date.getDay() + 6) % 7];
+
+// Prag (marți): scara de progresie Hybrid365
+export const THRESHOLD_LADDER = [
+  { reps: 4, min: 6, rest: 90 },
+  { reps: 5, min: 6, rest: 90 },
+  { reps: 6, min: 6, rest: 90 },
+  { reps: 5, min: 7, rest: 90 },
+  { reps: 4, min: 8, rest: 90 },
+  { reps: 5, min: 8, rest: 90 },
+  { reps: 5, min: 8, rest: 75 },
+  { reps: 5, min: 8, rest: 60 },
+];
+
+// Engine Builder (miercuri A1): densitate, apoi runde
+export const ENGINE_LADDER = [
+  { rounds: 8, rest: 45 }, { rounds: 8, rest: 40 }, { rounds: 8, rest: 35 }, { rounds: 8, rest: 30 },
+  { rounds: 9, rest: 30 }, { rounds: 10, rest: 30 },
+];
+
+export const CONDITIONING = {
+  A1: { key: 'A1', name: 'Engine Builder', sub: 'Ski / Row — 8 runde × 250 m', tone: 'int' },
+  A2: { key: 'A2', name: 'Norvegianul 4×4', sub: '4 × 4 min la 85–95% FCmax, 3 min recuperare activă', tone: 'int' },
+  B:  { key: 'B', name: 'Hybrid Circuit', sub: 'AMRAP 10 min: Squats · Push-ups · Sit-ups · Pull-ups', tone: 'int' },
+};
+export const AMRAP_STATIONS = ['squatBw', 'pushup', 'situp', 'pullup'];
+
+export const QUOTES = [
+  'Arată bine. Mișcă-te mai bine. Performează la nivel înalt.',
+  'Calitate peste cantitate.',
+  'Construiește motorul. Gestionează oboseala. Livrează când contează.',
+  'Doza minimă eficientă. Forță fără să-ți omori alergarea.',
+  'Constanța bate intensitatea.',
+  'Disciplina e o decizie luată zilnic.',
+];

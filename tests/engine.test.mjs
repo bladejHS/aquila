@@ -1,0 +1,115 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { blank } from '../js/engine/store.js';
+import { DAYS } from '../js/data/program.js';
+import { liftTarget, repTarget, runTarget, thresholdTarget, readiness, amrapTarget, conditioningPick, sessionPrs } from '../js/engine/engine.js';
+import { coachInsights } from '../js/engine/coach.js';
+import { iso, addDays } from '../js/engine/util.js';
+
+const mk = () => { const s = blank(); s.profile = { name: 'T', age: 23, weight: 134, hrMax: 192, start: iso(addDays(new Date(), -30)) }; return s; };
+const ago = (n) => iso(addDays(new Date(), -n));
+const benchSlot = DAYS.mon.lifts.list[0];
+
+test('lift: no history → start', () => {
+  const t = liftTarget(mk(), 'mon', benchSlot);
+  assert.equal(t.action, 'start'); assert.equal(t.sets, 4); assert.deepEqual(t.reps, [6, 6, 6, 6]);
+});
+
+test('lift: all top of range → add load, reset reps', () => {
+  const s = mk();
+  s.sessions.push({ id: 'a', date: ago(7), day: 'mon', done: true, lifts: { bench: { sets: Array(4).fill(0).map(() => ({ w: 80, r: 8, done: true })) } } });
+  const t = liftTarget(s, 'mon', benchSlot);
+  assert.equal(t.action, 'load'); assert.equal(t.w, 82.5); assert.deepEqual(t.reps, [6, 6, 6, 6]);
+});
+
+test('lift: within range → +1 rep per set, same load', () => {
+  const s = mk();
+  s.sessions.push({ id: 'a', date: ago(7), day: 'mon', done: true, lifts: { bench: { sets: [8, 7, 6, 6].map((r) => ({ w: 80, r, done: true })) } } });
+  const t = liftTarget(s, 'mon', benchSlot);
+  assert.equal(t.action, 'reps'); assert.equal(t.w, 80); assert.deepEqual(t.reps, [8, 8, 7, 7]);
+});
+
+test('lift: two failing sessions → reset −10%', () => {
+  const s = mk();
+  for (const d of [7, 14]) s.sessions.push({ id: 'x' + d, date: ago(d), day: 'mon', done: true, lifts: { bench: { sets: [6, 5, 4, 4].map((r) => ({ w: 100, r, done: true })) } } });
+  const t = liftTarget(s, 'mon', benchSlot);
+  assert.equal(t.action, 'reset'); assert.equal(t.w, 90);
+});
+
+test('lift: friday slot estimated from monday e1RM', () => {
+  const s = mk();
+  s.sessions.push({ id: 'a', date: ago(4), day: 'mon', done: true, lifts: { bench: { sets: [8, 8, 8, 8].map((r) => ({ w: 80, r, done: true })) } } });
+  const t = liftTarget(s, 'fri', DAYS.fri.lifts.list[0]);
+  assert.equal(t.action, 'start'); assert.ok(t.w > 80 && t.w < 95, String(t.w));
+});
+
+test('lift: red readiness drops a set and 10%', () => {
+  const s = mk();
+  s.sessions.push({ id: 'a', date: ago(7), day: 'mon', done: true, lifts: { bench: { sets: [8, 7, 6, 6].map((r) => ({ w: 80, r, done: true })) } } });
+  const t = liftTarget(s, 'mon', benchSlot, { ready: { zone: 'red' } });
+  assert.equal(t.sets, 3); assert.equal(t.w, 72.5);
+});
+
+test('reps: test mode then 60% then +1 when hit', () => {
+  const s = mk();
+  assert.equal(repTarget(s, 'hlr').mode, 'test');
+  s.tests.push({ date: ago(10), ex: 'hlr', value: 10 });
+  const a = repTarget(s, 'hlr'); assert.equal(a.per, 6);
+  s.sessions.push({ id: 'c', date: ago(3), day: 'mon', done: true, core: { hlr: { t: 6, sets: [6, 6, 7].map((r) => ({ r, done: true })) } } });
+  assert.equal(repTarget(s, 'hlr').per, 7);
+});
+
+test('plank holds step by 5 s', () => {
+  const s = mk(); s.tests.push({ date: ago(10), ex: 'plank', value: 60 });
+  assert.equal(repTarget(s, 'plank').per, 35);
+});
+
+test('run: +5 min after easy week, capped', () => {
+  const s = mk();
+  s.sessions.push({ id: 'r', date: ago(7), day: 'mon', done: true, run: { done: true, min: 30, rpe: 4 } });
+  assert.equal(runTarget(s, 'mon').min, 35);
+  s.sessions.push({ id: 'r2', date: ago(6), day: 'sat', done: true, run: { done: true, min: 85, rpe: 3 } });
+  assert.equal(runTarget(s, 'sat').min, 90);
+});
+
+test('run: out of zone holds duration', () => {
+  const s = mk();
+  s.sessions.push({ id: 'r', date: ago(7), day: 'mon', done: true, run: { done: true, min: 30, hr: 175, rpe: 5 } });
+  assert.equal(runTarget(s, 'mon').min, 30);
+});
+
+test('threshold ladder advances and regresses', () => {
+  const s = mk();
+  s.sessions.push({ id: 't', date: ago(7), day: 'tue', done: true, thr: { done: true, level: 0, rpe: 7, even: true } });
+  assert.equal(thresholdTarget(s).reps, 5);
+  s.sessions.push({ id: 't2', date: ago(1), day: 'tue', done: true, thr: { done: true, level: 1, rpe: 9 } });
+  assert.equal(thresholdTarget(s).level, 0);
+});
+
+test('readiness zones', () => {
+  assert.equal(readiness({ sleep: 5, energy: 5, sore: 1, stress: 1 }).zone, 'green');
+  assert.equal(readiness({ sleep: 1, energy: 2, sore: 5, stress: 4 }).zone, 'red');
+});
+
+test('amrap target grows ≥3 reps and scales pull-ups', () => {
+  const s = mk();
+  s.tests.push({ date: ago(2), ex: 'pullup', value: 4 });
+  s.sessions.push({ id: 'b', date: ago(7), day: 'wed', done: true, cond: { opt: 'B', done: true, rounds: 3, reps: 12, per: 10 } });
+  const a = amrapTarget(s);
+  assert.equal(a.target, 132 + 7); assert.match(a.scaling, /Fă 2/);
+});
+
+test('conditioning rotates weekly', () => {
+  const s = mk(); s.profile.start = iso(new Date());
+  assert.equal(conditioningPick(s), 'A2');
+  s.settings.condMode = 'B'; assert.equal(conditioningPick(s), 'B');
+});
+
+test('PR detection + coach runs', () => {
+  const s = mk();
+  s.sessions.push({ id: 'a', date: ago(7), day: 'mon', done: true, lifts: { bench: { sets: [{ w: 80, r: 8, done: true }] } } });
+  const n = { id: 'b', date: ago(0), day: 'mon', done: true, lifts: { bench: { sets: [{ w: 85, r: 8, done: true }] } } };
+  s.sessions.push(n);
+  assert.equal(sessionPrs(s, n).length, 1);
+  assert.ok(coachInsights(s).length > 0);
+});
