@@ -28,12 +28,18 @@ export function benchHistory(st, key) {
   return st.bench.filter((b) => b.key === key).sort((a, b) => (a.date < b.date ? -1 : 1));
 }
 export const vo2Cooper = (m) => Math.round(((m - 504.9) / 44.73) * 10) / 10;
+// Rockport (Kline 1987): 132,853 − 0,0769·kg·2,2046 − 0,3877·vârstă + 6,315·(bărbat) − 3,2649·minute − 0,1565·puls
+export const vo2Rockport = (st, sec, hr) => {
+  const p = st.profile || {}; const kg = latestBodyweight(st) || p.weight || 80;
+  return Math.round((132.853 - 0.0769 * kg * 2.2046 - 0.3877 * (p.age || 30) + 6.315 * (p.sex === 'f' ? 0 : 1) - 3.2649 * (sec / 60) - 0.1565 * hr) * 10) / 10;
+};
 export function benchFmt(key, v) {
   const T = TESTS[key];
   if (v == null) return '—';
   if (T.kind === 'rep') return `${v}${EX[T.ex].kind === 'hold' ? ' s' : ' rep'}`;
   if (T.kind === 'rm') return `${Math.round(v)} kg e1RM`;
   if (T.kind === 'dist') return `${v} m · VO₂max ~${vo2Cooper(v)}`;
+  if (T.kind === 'rockport') return `VO₂max ~${v}`;
   if (T.kind === 'amrap') return `${v} rep`;
   if (T.kind === 'time') return `${Math.floor(v / 60)}:${String(Math.round(v % 60)).padStart(2, '0')}`;
   if (T.kind === 'z2') return `${v} km`;
@@ -65,17 +71,135 @@ export const roundLoad = (kind, w, inc) => +roundTo(w, kind === 'mc' ? 2.5 : kin
 const REDUCED = new Set(['deload', 'ease']);
 
 /* ───────── readiness ───────── */
-export function readiness(r) {
+export function readiness(r, st = null, date = null) {
   if (!r) return null;
-  const v = ((r.sleep - 1) + (r.energy - 1) + (5 - r.sore) + (5 - r.stress)) / 16 * 100 - (r.pain ? 15 : 0);
+  // chestionar de wellness tip Hooper/McLean: somn, energie, febră, stres, dispoziție
+  let v = ((r.sleep - 1) + (r.energy - 1) + (5 - r.sore) + (5 - r.stress) + ((r.mood ?? 3) - 1)) / 20 * 100 - (r.pain ? 15 : 0);
+  const notes = [];
+  let rest = false;
+  if (st) {
+    const day = date || iso();
+    const hist = st.sessions.filter((s) => s.readiness && s.date < day).sort((a, b) => (a.date < b.date ? -1 : 1));
+    // puls de dimineață vs media ta (≥ 7 măsurători)
+    const rh = hist.map((s) => +s.readiness.rhr).filter(Boolean).slice(-30);
+    if (r.rhr && rh.length >= 7) {
+      const base = rh.reduce((a, b) => a + b, 0) / rh.length; const d = r.rhr - base;
+      if (d >= 8) { v -= 15; notes.push(`Puls de dimineață +${Math.round(d)} bpm față de media ta (${Math.round(base)}): oboseală, stres sau început de răceală.`); }
+      else if (d >= 4) { v -= 7; notes.push(`Puls de dimineață ușor crescut (+${Math.round(d)} bpm).`); }
+    }
+    // HRV: ln rMSSD, media pe 7 zile vs intervalul tău normal (± ½ SD) — Plews 2013, Buchheit 2014
+    const hv = hist.filter((s) => +s.readiness.hrv).slice(-30);
+    if (r.hrv) {
+      const ln = hv.map((s) => Math.log(+s.readiness.hrv));
+      const week = [...hv.filter((s) => daysBetween(s.date, day) <= 6).map((s) => Math.log(+s.readiness.hrv)), Math.log(r.hrv)];
+      if (ln.length >= 10 && week.length >= 3) {
+        const m = ln.reduce((a, b) => a + b, 0) / ln.length;
+        const sd = Math.sqrt(ln.reduce((a, b) => a + (b - m) ** 2, 0) / (ln.length - 1));
+        const roll = week.reduce((a, b) => a + b, 0) / week.length;
+        if (roll < m - 0.5 * sd) { v -= 12; notes.push('HRV (media pe 7 zile) sub intervalul tău normal: corpul răspunde greu la încărcare. Fără maxime azi, somn mai mult.'); }
+        else if (Math.log(r.hrv) < m - sd) notes.push('HRV-ul de azi e scăzut, dar media pe 7 zile e normală — o singură valoare nu decide.');
+      } else notes.push(`HRV: încă ${Math.max(0, 10 - ln.length)} măsurători până la intervalul tău normal. Măsoară minim 3 dimineți pe săptămână.`);
+    }
+  }
+  // regula „neck check” pentru boală
+  if (r.ill === 'above') { v = Math.min(v, 60); notes.push('Simptome deasupra gâtului (nas, gât): doar efort ușor, fără prag sau maxime. Dacă după 10 min te simți mai rău, oprește.'); }
+  if (r.ill === 'below') { v = Math.min(v, 25); rest = true; notes.push('Febră sau simptome sub gât (piept, dureri musculare generalizate): azi odihnă completă. Marchează ziua ca ratată (boală).'); }
   const score = Math.round(clamp(v, 0, 100));
   const zone = score >= 70 ? 'green' : score >= 45 ? 'amber' : 'red';
-  const verdict = {
+  const verdict = rest ? 'Odihnă. Antrenamentul de azi te-ar costa mai mult decât îți aduce.' : {
     green: 'Verde. Corpul e pregătit — atacă planul și caută PR-uri.',
     amber: 'Galben. Faci planul, dar fără salturi de greutate și cu 2 repetări în rezervă.',
     red: 'Roșu. Azi construim, nu demonstrăm: volum redus, intensitate scăzută.',
   }[zone];
-  return { score, zone, verdict, pain: !!r.pain };
+  return { score, zone, verdict, pain: !!r.pain, notes, rest };
+}
+
+/* ───────── corp & modul de cardio (impact) ───────── */
+export function bodyStats(st) {
+  const kg = latestBodyweight(st) || st.profile?.weight || 0;
+  const h = (st.profile?.height || 0) / 100;
+  return { kg, bmi: h ? kg / (h * h) : null, h };
+}
+export const MODES = {
+  run: { label: 'Alergare', how: null },
+  runwalk: { label: 'Alergare-mers', how: 'Alternează 4 min alergare ușoară / 1 min mers alert, mereu în zonă.' },
+  incline: { label: 'Mers pe bandă înclinată', how: 'Bandă la 8–12% înclinare, 4,5–6 km/h. Reglezi viteza sau înclinarea ca să rămâi în zonă și nu te ții de mânere.' },
+  bike: { label: 'Bicicletă', how: 'Cadență 80–95 rpm, rezistența reglată după puls. Pe bicicletă pulsul e cu ~5–10 bpm mai mic la același efort — intervalele afișate sunt deja ajustate.' },
+};
+// Impactul la alergare e ~2–3× greutatea corpului la fiecare pas, la mers ~1,2× (ACSM, obezitate: modalități cu impact redus la început).
+export function cardioMode(st, opts = {}) {
+  const p = st.profile || {}; const set = st.settings.cardio || 'auto';
+  const eq = p.equipment || [];
+  const hasT = !eq.length || eq.includes('tread'); const hasB = !eq.length || eq.includes('bike');
+  const { kg, bmi, h } = bodyStats(st);
+  const joints = (p.injuries || []).some((j) => ['knee', 'ankle', 'hip'].includes(j));
+  let level = 0; const why = [];
+  if (kg >= 115 || (bmi && bmi >= 32)) { level = 2; why.push(`${Math.round(kg)} kg${bmi ? `, IMC ${bmi.toFixed(1)}` : ''}`); }
+  else if (kg >= 100 || (bmi && bmi >= 28)) { level = 1; why.push(`${Math.round(kg)} kg${bmi ? `, IMC ${bmi.toFixed(1)}` : ''}`); }
+  if (joints) { level = Math.min(2, level + 1); why.push('istoric de dureri la genunchi, gleznă sau șold'); }
+  if (st.settings.lowImpact && level < 1) level = 1;
+  const auto = set === 'auto';
+  if (!auto) level = { run: 0, runwalk: 1, incline: 2, bike: 2, alt: 2 }[set] ?? level;
+  if (opts.ready?.pain) { level = 2; why.push('durere articulară azi'); }
+  let mode = level === 0 ? 'run' : level === 1 ? 'runwalk' : null;
+  if (level === 2) {
+    const pref = !auto && set !== 'alt' ? set : (p.lowPref || 'alt');
+    if (pref === 'incline' && hasT) mode = 'incline';
+    else if (pref === 'bike' && hasB) mode = 'bike';
+    else mode = opts.hard ? (hasB ? 'bike' : 'incline') : (hasT ? 'incline' : 'bike');
+    if (opts.ready?.pain && hasB) mode = 'bike';
+  }
+  let back = null;
+  if (auto && level >= 1 && (kg >= 100 || (bmi && bmi >= 28))) {
+    const lim = level === 2 ? { kg: 115, bmi: 32 } : { kg: 100, bmi: 28 };
+    const target = Math.floor(Math.min(lim.kg, h ? lim.bmi * h * h : lim.kg) - 0.5);
+    back = `Treci la ${level === 2 ? 'alergare-mers' : 'alergare continuă'} când ajungi sub ~${target} kg${joints ? ' și ai 4 săptămâni fără dureri' : ''}.`;
+  }
+  return { mode, level, auto, why, back, label: MODES[mode].label, how: MODES[mode].how, hrAdj: mode === 'bike' ? -7 : 0 };
+}
+const adj = (range, d) => range.map((x) => x + d);
+
+/* ───────── încărcare: sRPE (Foster 2001), monotonie și strain (Foster 1998) ───────── */
+export const sessionLoad = (s) => (s.done && s.srpe && s.dur ? s.srpe * s.dur : 0);
+export function loadStats(st, w) {
+  const start = parseIso(startMonday(st)); start.setDate(start.getDate() + w * 7);
+  const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(start); d.setDate(d.getDate() + i); return iso(d); });
+  const daily = days.map((d) => st.sessions.filter((s) => s.date === d).reduce((a, s) => a + sessionLoad(s), 0));
+  const total = daily.reduce((a, b) => a + b, 0);
+  const mean = total / 7;
+  const sd = Math.sqrt(daily.reduce((a, b) => a + (b - mean) ** 2, 0) / 6);
+  const monotony = total && sd > 0 ? mean / sd : null;
+  const prev = []; for (let i = 1; i <= 4 && w - i >= 0; i++) { const t = loadStatsLite(st, w - i); if (t) prev.push(t); }
+  const base = prev.length ? prev.reduce((a, b) => a + b, 0) / prev.length : null;
+  return { total, monotony, strain: monotony ? total * monotony : null, base, logged: daily.filter(Boolean).length };
+}
+function loadStatsLite(st, w) {
+  const start = parseIso(startMonday(st)); start.setDate(start.getDate() + w * 7);
+  const a = iso(start); const e = new Date(start); e.setDate(e.getDate() + 6); const b = iso(e);
+  return st.sessions.filter((s) => s.date >= a && s.date <= b).reduce((x, s) => x + sessionLoad(s), 0);
+}
+
+/* ───────── screening energie (inspirat din IOC REDs CAT2, 2023) — doar semnalare, nu diagnostic ───────── */
+export const REDS_Q = [
+  { id: 'restrict', t: 'Mănânci intenționat mult mai puțin decât ai nevoie sau sari peste mese ca să slăbești mai repede?' },
+  { id: 'loss', t: 'Ai slăbit mai mult de ~1% din greutate pe săptămână în ultima lună?' },
+  { id: 'fatigue', t: 'Oboseală persistentă care nu trece după 1–2 zile de odihnă?' },
+  { id: 'perf', t: 'Performanța a scăzut în ultimele săptămâni, deși te antrenezi constant?' },
+  { id: 'ill', t: 'Te-ai îmbolnăvit des (răceli, infecții) în ultimele 2–3 luni?' },
+  { id: 'bone', t: 'Dureri osoase localizate sau o fractură de stres în ultimul an?', w: 2 },
+  { id: 'hormone', m: 'Libido scăzut sau erecții matinale mult mai rare decât de obicei?', f: 'Menstruație neregulată sau absentă (fără contracepție hormonală)?', w: 2 },
+  { id: 'mood', t: 'Iritabilitate, somn prost sau stare de spirit scăzută fără un motiv clar?' },
+];
+export function redsResult(ans) {
+  const score = REDS_Q.reduce((a, q) => a + (ans[q.id] ? (q.w || 1) : 0), 0);
+  const level = score <= 1 ? 'verde' : score <= 3 ? 'galben' : score <= 5 ? 'portocaliu' : 'roșu';
+  const text = {
+    verde: 'Niciun semnal de deficit energetic. Repetă screening-ul peste 4 săptămâni.',
+    galben: 'Câteva semnale. Mănâncă suficient în jurul antrenamentelor (carbohidrați înainte și după), redu deficitul caloric și prioritizează somnul. Repetă screening-ul în 2 săptămâni.',
+    portocaliu: 'Mai multe semnale compatibile cu un deficit energetic. AQUILA nu pune diagnostice: programează o consultație la un medic de medicină sportivă. Până atunci, fără deficit caloric agresiv și fără teste maximale.',
+    roșu: 'Semnale multiple, inclusiv unele importante. Mergi la un medic de medicină sportivă înainte să continui cu volumul actual. Până atunci: antrenamente ușoare, mese regulate, fără deficit caloric.',
+  }[level];
+  return { score, level, text };
 }
 
 /* ───────── ridicări: progresie dublă (repetări → greutate) ───────── */
@@ -256,19 +380,14 @@ export function runTarget(st, day, opts = {}) {
   }
   if (opts.deload) { min = Math.round(min * 0.7 / 5) * 5; note = 'Descărcare: −30% durată, aceeași Zonă 2.'; }
   if (opts.ready?.zone === 'red') { min = Math.max(20, Math.round(min * 0.75 / 5) * 5); note = 'Readiness roșu: −25% durată, ritm foarte relaxat.'; }
-  const mode = opts.ready?.pain ? 'bike' : st.settings.lowImpact ? 'runwalk' : 'run';
-  const modeNote = {
-    run: null,
-    runwalk: 'Mod impact redus: alternează 4 min alergare / 1 min mers, mereu în Zona 2.',
-    bike: 'Ai semnalat dureri articulare: înlocuiește alergarea cu bicicletă sau ramat în Zona 2, aceeași durată.',
-  }[mode];
-  return { min, note, mode, modeNote, z2: z.z2, structure: r.structure };
+  const cm = cardioMode(st, opts);
+  return { min, note, mode: cm.mode, modeNote: cm.how, cm, z2: adj(z.z2, cm.hrAdj), structure: r.structure };
 }
 
 /* ───────── prag (marți) ───────── */
 export function thresholdTarget(st, opts = {}) {
   let level = 0;
-  let note = 'Start: 4 × 6 min la ritm de prag, 90 s jogging între repetări.';
+  let note = 'Start: 4 × 6 min la prag, 90 s ușor între repetări.';
   for (const s of doneSessions(st)) {
     if (s.day !== 'tue' || !s.thr?.done || s.thr.reduced) continue;
     const t = s.thr;
@@ -285,8 +404,10 @@ export function thresholdTarget(st, opts = {}) {
   const L = THRESHOLD_LADDER[level];
   const hrMax = st.profile?.hrMax || hrMaxFromAge(st.profile?.age || 30);
   const z = zones(hrMax, st.profile?.hrRest);
-  if (opts.ready?.zone === 'red') return { level, ...L, easy: true, thr: z.thr, note: 'Readiness roșu: azi nu faci prag. 30–40 min ușor în Zona 2, reluăm marțea viitoare.' };
-  return { level, ...L, thr: z.thr, note };
+  const cm = cardioMode(st, { ...opts, hard: true });
+  const thr = adj(z.thr, cm.hrAdj);
+  if (opts.ready?.zone === 'red') return { level, ...L, easy: true, thr, z2: adj(z.z2, cm.hrAdj), cm, note: 'Readiness roșu: azi nu faci prag. 30–40 min ușor în Zona 2, reluăm marțea viitoare.' };
+  return { level, ...L, thr, cm, note };
 }
 
 /* ───────── condiție (miercuri) ───────── */

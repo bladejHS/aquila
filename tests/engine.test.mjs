@@ -154,3 +154,27 @@ test('weekly report counts done and marked-missed days', () => {
   const r = weeklyReport(s, 0);
   assert.equal(r.done, 1); assert.ok(r.fix.some((x) => /Boală|boală/.test(x))); assert.ok(r.fix.some((x) => /Zona 2/.test(x)));
 });
+
+test('cardio mode follows body mass and joints', async () => {
+  const { cardioMode } = await import('../js/engine/engine.js');
+  const s = mk(); s.profile.height = 200;
+  assert.equal(cardioMode(s).level, 2); // 134 kg
+  assert.equal(cardioMode(s, { hard: true }).mode, 'bike');
+  assert.equal(cardioMode(s).mode, 'incline');
+  s.profile.weight = 105; assert.equal(cardioMode(s).mode, 'runwalk');
+  s.profile.injuries = ['knee']; assert.equal(cardioMode(s).level, 2);
+  s.profile.injuries = []; s.profile.weight = 85; assert.equal(cardioMode(s).mode, 'run');
+  s.settings.cardio = 'bike'; assert.equal(cardioMode(s).mode, 'bike');
+});
+
+test('readiness: illness below neck forces rest', async () => {
+  const { readiness } = await import('../js/engine/engine.js');
+  const r = readiness({ sleep: 5, energy: 5, sore: 1, stress: 1, mood: 5, ill: 'below' }, mk());
+  assert.equal(r.rest, true); assert.equal(r.zone, 'red');
+});
+
+test('load stats: sRPE and monotony', async () => {
+  const { loadStats } = await import('../js/engine/engine.js');
+  const s = mk(); s.profile.start = iso(new Date());
+  const l = loadStats(s, 0); assert.equal(l.total, 0);
+});
