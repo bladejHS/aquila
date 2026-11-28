@@ -95,7 +95,7 @@ function countUp() {
 /* ───────── onboarding ───────── */
 function onboarding() {
   return `<div class="onb">
-    <div class="art"><img src="assets/operator.webp" alt="Operator al forțelor speciale, în negru, cu cagulă"></div>
+    <div class="art"><img src="assets/hero.webp" alt="Sportiv mascat, cu cagulă neagră"></div>
     <div class="wm"><h1>AQUILA</h1><p>Antrenament hibrid cu progresie automată și un antrenor care citește fiecare serie.</p></div>
     <ul class="feats"><li>${I.azi}<span>Antrenament live: serii, pauze, cronometre</span></li><li>${I.prog}<span>Progres pe grafice, recorduri, teste periodice</span></li><li>${I.coach}<span>Feedback la final de săptămână</span></li></ul>
     <div class="qwrap">${questionnaire('onb')}</div>
@@ -125,7 +125,7 @@ function viewToday() {
     return `<button data-a="day" data-v="${k}" aria-pressed="${k === day}" class="${done ? 'done' : ''} ${miss ? 'missed' : ''} ${k === tk ? 'today' : ''}" aria-label="${DAYS[k].name}${done ? ', făcută' : miss ? ', ratată' : ''}"><i>${DAYS[k].name.slice(0, 2)}</i></button>`;
   }).join('');
   const comps = components(D);
-  const gate = !sess?.done && !sess?.missed && !sess?.readiness && !ui.skipCheck?.[day];
+  const gate = !sess?.done && !sess?.missed && !sess?.readiness && !ui.skipCheck?.[today() + day];
   const parts = sessionParts(D, day, opts);
   const est = parts.reduce((a, p) => a + p.min, 0);
   const doneParts = parts.filter((p) => p.done(sess)).length;
@@ -133,7 +133,7 @@ function viewToday() {
   <div class="daypick" role="group" aria-label="Alege ziua">${picks}</div>
   ${reportBanner()}
   <section class="hero hero-azi">
-    <img class="hero-bg" src="assets/operator.webp" alt="">
+    <img class="hero-bg" src="assets/hero.webp" alt="">
     <div class="hero-in">
       <p class="idx">${day !== tk ? 'Altă zi decât azi' : fmtDate(today())}${isTestWeek(st) ? ' · săptămâna de test' : isDeload(st) ? ' · descărcare' : ''}</p>
       <h1 class="day">${D.name}</h1>
@@ -484,24 +484,24 @@ function viewProgress() {
     <section class="phero">
       <div class="ph-ring">${ringSmall(wkDone, 7, 120)}<p>zile făcute<br>săptămâna asta</p></div>
       <div class="ph-stats">
-        <div><b class="num" data-count="${done.length}">${done.length}</b><span>sesiuni</span></div>
+        <div><b class="num" data-count="${done.length}">${done.length}</b><span>${done.length === 1 ? "sesiune" : "sesiuni"}</span></div>
         <div><b class="num" data-count="${streak}">${streak}</b><span>săpt. la rând 4+</span></div>
         <div><b class="num" data-count="${prCount}">${prCount}</b><span>recorduri</span></div>
         <div><b class="num">${bodyNow ? `${bodyNow}` : '—'}</b><span>${bodyNow && body0 ? `kg · ${bodyNow - body0 > 0 ? '+' : ''}${(bodyNow - body0).toFixed(1)} de la start` : 'kg'}</span></div>
       </div>
     </section>
     ${allPrs.length ? `<div class="panel"><div class="ph"><h3>Recorduri recente</h3></div><ul class="prfeed">${allPrs.map((p) => `<li><span>${fmtDate(p.date)}</span><b>${esc(p.text)}</b></li>`).join('')}</ul></div>` : ''}
-    <div class="panel"><div class="ph"><h3>Încărcare pe săptămână (UA)</h3></div>${barChart(loads, { color: '#D7263D', unit: 'UA' })}</div>
+    <div class="panel"><div class="ph"><h3>Încărcare pe săptămână (UA)</h3></div>${barChart(loads, { color: "#F5F5F7", unit: "UA" })}</div>
     <div class="panel"><div class="ph"><h3>Constanță · 12 săptămâni</h3></div><div class="heat">${cols.join('')}</div></div>
-    <div class="panel"><div class="ph"><h3>Forță estimată (e1RM)</h3>${lifts.length ? `<select class="in" data-a="progSel" aria-label="Exercițiu">${lifts.map((id) => `<option value="${id}" ${id === selL ? 'selected' : ''}>${EX[id].name}</option>`).join('')}</select>` : ''}</div>${lineChart(e1, { unit: ' kg', color: '#EDEAE3' })}</div>
+    <div class="panel"><div class="ph"><h3>Forță estimată (e1RM)</h3>${lifts.length ? `<select class="in" data-a="progSel" aria-label="Exercițiu">${lifts.map((id) => `<option value="${id}" ${id === selL ? 'selected' : ''}>${EX[id].name}</option>`).join('')}</select>` : ''}</div>${lineChart(e1, { unit: ' kg', color: '#E5E5EA' })}</div>
     <div class="panel"><div class="ph"><h3>Minute de alergare pe săptămâna programului</h3></div>${barChart(runs, { unit: 'min' })}</div>
-    <div class="panel"><div class="ph"><h3>Treapta de prag</h3></div>${lineChart(thr, { color: '#8FA3B8', step: true })}</div>
-    <div class="panel"><div class="ph"><h3>AMRAP 10 min · repetări</h3></div>${lineChart(amrap, { color: '#D7263D' })}</div>
+    <div class="panel"><div class="ph"><h3>Treapta de prag</h3></div>${lineChart(thr, { color: '#64D2FF', step: true })}</div>
+    <div class="panel"><div class="ph"><h3>AMRAP 10 min · repetări</h3></div>${lineChart(amrap, { color: '#FF9F0A' })}</div>
     <div class="panel"><div class="ph"><h3>Repetări maxime</h3><select class="in" data-a="repSel" aria-label="Exercițiu">${REPMAX.map((id) => `<option value="${id}" ${id === ui.rep ? 'selected' : ''}>${EX[id].name}</option>`).join('')}</select></div>${lineChart(repPts, { unit: EX[ui.rep].kind === 'hold' ? ' s' : '' })}
       <button class="btn sm mt12" data-a="tests">Fă un test</button></div>
     <div class="panel"><div class="ph"><h3>Greutate corporală</h3><button class="btn sm" data-a="body">Adaugă</button></div>${lineChart(body, { color: '#A3AAB3', unit: ' kg' })}</div>
     ${benchPanel()}
-    <div class="panel"><div class="ph"><h3>Istoric</h3></div>${hist.length ? `<ul class="hist">${hist.map((s) => `<li><button data-a="sessInfo" data-v="${s.id}"><span class="dd">${fmtDate(s.date)}</span><span><b>${DAYS[s.day].title}</b><small>${summary(s)}</small></span>${s.prs?.length ? `<span class="prtag">${s.prs.length} PR</span>` : '<span></span>'}</button></li>`).join('')}</ul>` : '<p class="empty">Prima sesiune finalizată apare aici.</p>'}${done.length > 12 && !ui.histAll ? `<button class="btn sm mt12" data-a="histAll">Toate cele ${done.length}</button>` : ''}</div>`;
+    <div class="panel"><div class="ph"><h3>Istoric</h3></div>${hist.length ? `<ul class="hist">${hist.map((s) => `<li><button data-a="sessInfo" data-v="${s.id}"><span class="dd">${fmtDate(s.date)}</span><span><b>${esc(dayPlan(st, s.day, s.date).title)}</b><small>${summary(s)}</small></span>${s.prs?.length ? `<span class="prtag">${s.prs.length} PR</span>` : '<span></span>'}</button></li>`).join('')}</ul>` : '<p class="empty">Prima sesiune finalizată apare aici.</p>'}${done.length > 12 && !ui.histAll ? `<button class="btn sm mt12" data-a="histAll">Toate cele ${done.length}</button>` : ''}</div>`;
 }
 
 function summary(s) {
@@ -522,7 +522,7 @@ function sessSheet(id) {
   const s = st.sessions.find((x) => x.id === id); if (!s) return;
   const lifts = Object.entries(s.lifts || {}).map(([k, e]) => `<li><span>${EX[k].name}</span><span>${e.sets.filter((x) => x.done).map((x) => `${esc(x.w)}×${esc(x.r)}`).join(' · ') || '—'}</span></li>`).join('');
   const core = Object.entries(s.core || {}).map(([k, e]) => `<li><span>${EX[k].name}</span><span>${e.sets.filter((x) => x.done).map((x) => esc(x.r)).join(' · ') || '—'}</span></li>`).join('');
-  sheet(`<h2>${DAYS[s.day].title}</h2><p class="mut mt8">${fmtDate(s.date)} · ${summary(s)}</p>
+  sheet(`<h2>${esc(dayPlan(st, s.day, s.date).title)}</h2><p class="mut mt8">${fmtDate(s.date)} · ${summary(s)}</p>
     ${s.prs?.length ? `<ul class="prlist">${s.prs.map((p) => `<li>${esc(p.text)}</li>`).join('')}</ul>` : ''}
     ${lifts ? `<h3 class="sec">Ridicări</h3><ul class="exlist">${lifts}</ul>` : ''}
     ${core ? `<h3 class="sec">Abdomen</h3><ul class="exlist">${core}</ul>` : ''}
@@ -545,7 +545,7 @@ function viewCoach() {
   const wNow = weekIndex(st); const sunday = new Date().getDay() === 0;
   const repW = sunday ? wNow : wNow - 1;
   const older = []; for (let i = repW - 1; i >= Math.max(0, repW - 8); i--) older.push(i);
-  return `<section class="coachhero"><img src="assets/operator.webp" alt="Operator al forțelor speciale, în negru, cu cagulă"><div class="cap"><h1>Antrenorul</h1><p>${esc(name)}, ${esc(quote.charAt(0).toLowerCase() + quote.slice(1))}</p></div></section>
+  return `<section class="coachhero"><img src="assets/hero.webp" alt="Sportiv mascat, cu cagulă neagră"><div class="cap"><h1>Antrenorul</h1><p>${esc(name)}, ${esc(quote.charAt(0).toLowerCase() + quote.slice(1))}</p></div></section>
     ${repW >= 0 ? reportCard(weeklyReport(st, repW), true) : `<div class="panel"><h3>Feedback-ul săptămânii</h3><p class="mut mt8" style="font-size:14px">Duminică seara primești primul raport: ce a mers, ce corectezi și țintele pentru săptămâna următoare.</p></div>`}
     ${ins.map((x) => `<article class="ins ${x.tone}"><i></i><div><h3>${esc(x.title)}</h3><p>${esc(x.body)}</p>${x.action ? `<button class="btn sm" data-a="${x.action.do ? x.action.do : 'go'}" data-v="${x.action.go || ''}">${x.action.label}</button>` : ''}</div></article>`).join('')}
     <div class="panel"><h3>Țintele următoare</h3>${tg.map((t) => `<div class="tgt"><b>${esc(t.n)}</b><span>${esc(t.v)}</span><small>${esc(t.s)}</small></div>`).join('')}</div>
@@ -924,7 +924,7 @@ function confirmSheet(title, body, ok, fn) {
 
 function ringSmall(n, of, size = 64) {
   const r = 26, c = 2 * Math.PI * r;
-  return `<svg class="ring-s" width="${size}" height="${size}" viewBox="0 0 64 64" aria-label="${n} din ${of}"><circle cx="32" cy="32" r="${r}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="5"/><circle cx="32" cy="32" r="${r}" fill="none" stroke="var(--int)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(n / of) * c} ${c}" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle">${n}/${of}</text></svg>`;
+  return `<svg class="ring-s" width="${size}" height="${size}" viewBox="0 0 64 64" aria-label="${n} din ${of}"><circle cx="32" cy="32" r="${r}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="5"/><circle cx="32" cy="32" r="${r}" fill="none" stroke="var(--acc)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(n / of) * c} ${c}" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle">${n}/${of}</text></svg>`;
 }
 
 /* ───────── sheets ───────── */
@@ -986,7 +986,7 @@ function bodySheet() {
 
 function finishSheet(s) {
   const next = [];
-  const D = DAYS[s.day];
+  const D = dayPlan(st, s.day, s.date);
   if (D.lifts) for (const slot of D.lifts.list.slice(0, 3)) { const t = liftTarget(st, s.day, slot); next.push(`${EX[slot.id].name}: ${t.reps.length}×${t.reps[0]} @ ${fmtLoad(t.w, slot.id)}`); }
   if (D.run) next.push(`Alergare: ${runTarget(st, s.day).min} min`);
   if (D.threshold) { const t = thresholdTarget(st); next.push(`Prag: ${t.reps} × ${t.min} min`); }
@@ -1015,6 +1015,12 @@ function coreEntry(sess, id) {
   return (sess.core[id] = { t: t.per, test: t.mode === 'test', plan: t, reduced: ctxOpts(sess).ready?.zone === 'red', sets: Array.from({ length: slot.sets }, () => ({ r: t.per ?? '', done: false })) });
 }
 const readRow = (sel) => document.querySelector(sel)?.value;
+function download(blob, name) {
+  const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = name; a.style.display = 'none';
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(u); a.remove(); }, 4000);
+}
+function keepRq() { for (const k of ['rhr', 'hrv']) { const v = readRow(`[data-rq="${k}"]`); if (v != null) ui.rq[k] = v === '' ? undefined : +numOr(v) || undefined; } }
+let songRec = null; // înregistrarea melodiei, încărcată la pornire: pe iPhone redarea trebuie pornită sincron din atingere
 
 function finishSession() {
   const sess = ensureSess(curDay());
@@ -1066,9 +1072,9 @@ const actions = {
       onDone: (ok) => { if (!ok) return; const s = ensureSess(curDay()); const e = coreEntry(s, id); e.sets[i].r = sec; e.sets[i].done = true; persist(); render(); },
     });
   },
-  rq: (el) => { ui.rq[el.dataset.k] = +el.dataset.v; render(); },
-  rqPain: () => { ui.rq.pain = !ui.rq.pain; render(); },
-  rqIll: (el) => { ui.rq.ill = el.dataset.v; render(); },
+  rq: (el) => { keepRq(); ui.rq[el.dataset.k] = +el.dataset.v; render(); },
+  rqPain: () => { keepRq(); ui.rq.pain = !ui.rq.pain; render(); },
+  rqIll: (el) => { keepRq(); ui.rq.ill = el.dataset.v; render(); },
   rqSave: () => {
     for (const k of ['rhr', 'hrv']) { const v = +numOr(readRow(`[data-rq="${k}"]`)); ui.rq[k] = v || undefined; }
     const s = ensureSess(curDay()); s.readiness = { ...ui.rq };
@@ -1077,7 +1083,7 @@ const actions = {
     persist(); const r = readiness(s.readiness, st, s.date); toast(`Readiness ${r.score} — antrenamentul e gata.`);
     const D = dayPlan(st, s.day); ui.open.add(D.tests ? 'tests' : D.run ? 'run' : D.threshold ? 'thr' : D.lifts ? 'lifts' : 'rec');
     render(); requestAnimationFrame(() => document.getElementById('session')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); },
-  skipCheck: () => { ui.skipCheck ||= {}; ui.skipCheck[curDay()] = true; render(); requestAnimationFrame(() => document.getElementById('session')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); },
+  skipCheck: () => { ui.skipCheck ||= {}; ui.skipCheck[today() + curDay()] = true; render(); requestAnimationFrame(() => document.getElementById('session')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); },
   rqReset: () => { const s = findSess(today(), curDay()); if (s) { delete s.readiness; persist(); } render(); },
   seg: (el) => {
     const s = ensureSess(curDay()); const v = el.dataset.v;
@@ -1096,7 +1102,7 @@ const actions = {
     s.run.done = !s.run.done; persist(); render();
   },
   thrTimer: () => {
-    const s = findSess(today(), 'tue'); const t = thresholdTarget(st, ctxOpts(s));
+    const s = findSess(today(), curDay()); const t = thresholdTarget(st, ctxOpts(s));
     const ph = [{ label: 'Încălzire + drills', sec: 720, cls: 'easy' }];
     for (let i = 0; i < t.reps; i++) {
       ph.push({ label: `Prag ${i + 1}/${t.reps}`, sec: t.min * 60, cls: 'work', sub: `Puls ${t.thr[0]}–${t.thr[1]}. Controlat, egal.` });
@@ -1137,14 +1143,14 @@ const actions = {
   },
   condDone: (el) => {
     const s = ensureSess(curDay()); s.cond ||= {}; s.cond.opt = el.dataset.v;
-    if (el.dataset.v === 'A1') { s.cond.level = +el.dataset.l; const m = String(s.cond.time || '').split(':'); if (m.length === 2) s.cond.timeSec = +m[0] * 60 + +m[1]; }
+    if (el.dataset.v === 'A1') { s.cond.level = +el.dataset.l; const tv = String(s.cond.time || '').trim(); const m = tv.split(':'); if (m.length === 2) s.cond.timeSec = +m[0] * 60 + +m[1]; else if (/^\d+$/.test(tv)) s.cond.timeSec = +tv; }
     if (el.dataset.v === 'B') { s.cond.per = +s.cond.per || 10; s.cond.rounds = +s.cond.rounds || 0; s.cond.reps = +s.cond.reps || 0; }
     s.cond.done = !s.cond.done; persist(); render();
   },
   emomTimer: () => {
     const F = DAYS.fri.finisher; const ph = [{ label: 'Pregătește-te', sec: 10, cls: 'rest' }];
     for (let i = 1; i <= 10; i++) ph.push({ label: `Minutul ${i}`, sec: 60, cls: i % 2 ? 'work' : 'gold', sub: i % 2 ? F.odd : F.even });
-    runPhases('Power Finisher', ph, { onDone: (ok) => { if (ok) { const s = ensureSess('fri'); s.fin = { ...(s.fin || {}), done: true }; persist(); render(); } } });
+    runPhases('Power Finisher', ph, { onDone: (ok) => { if (ok) { const s = ensureSess(curDay()); s.fin = { ...(s.fin || {}), done: true }; persist(); render(); } } });
   },
   finDone: () => { const s = ensureSess(curDay()); s.fin ||= {}; s.fin.done = !s.fin.done; persist(); render(); },
   recItem: (el) => { const s = ensureSess(curDay()); s.rec ||= { items: {} }; s.rec.items ||= {}; s.rec.items[el.dataset.v] = !s.rec.items[el.dataset.v]; persist(); render(); },
@@ -1218,11 +1224,11 @@ const actions = {
   condMode: (el) => { st.settings.condMode = el.dataset.v; ui.condPick = null; persist(); settingsSheet(); render(); },
   export: () => {
     const blob = new Blob([JSON.stringify(st, null, 1)], { type: 'application/json' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `aquila-backup-${today()}.json`; a.click(); URL.revokeObjectURL(a.href);
+    download(blob, `aquila-backup-${today()}.json`);
   },
   reset: () => {
     if (!confirmReset()) return;
-    st = blank(); persist(); closeSheet(); ui.tab = 'azi'; render();
+    st = blank(); sound.on = st.settings.sound; sound.vib = st.settings.vibrate; persist(); closeSheet(); ui.tab = 'azi'; render();
   },
   qSet: (el) => { collectQ(); ui.q[el.dataset.k] = el.dataset.v === 'true' ? true : el.dataset.v === 'false' ? false : el.dataset.v; qRender(); },
   qTog: (el) => { collectQ(); const k = el.dataset.k; const a = new Set(ui.q[k] || []); a.has(el.dataset.v) ? a.delete(el.dataset.v) : a.add(el.dataset.v); ui.q[k] = [...a]; qRender(); },
@@ -1235,17 +1241,18 @@ const actions = {
     const code = (readRow('#songCode') || '').trim(); if (!code) { toast('Scrie codul melodiei.'); return; }
     el.disabled = true; el.textContent = 'Se activează…';
     unlockBundled(code).then((name) => {
+      getSong().then((r) => { songRec = r; });
       ui.songName = name; st.settings.introUrl = ''; st.settings.introOn = true; st.settings.introStart = 56.8; st.settings.introDur = 24; persist(); settingsSheet();
       toast('Melodia e activă. Pornește când atingi ecranul de deschidere.');
     }).catch((e) => { el.disabled = false; el.textContent = 'Activează'; toast(/rețea/.test(e?.message) ? 'Nu am putut descărca melodia. Verifică internetul.' : 'Cod greșit. Verifică literele și cifrele.'); });
   },
   songToggle: () => {
     st.settings.introOn = st.settings.introOn === false; persist();
-    if (!st.settings.introOn) stopSong(); else getSong().then((r) => { if (r) playSong(r, st.settings.introStart ?? 56.8, st.settings.introDur || 24); });
+    if (!st.settings.introOn) stopSong(); else if (songRec) playSong(songRec, st.settings.introStart ?? 0, st.settings.introDur || 24);
     toast(st.settings.introOn ? 'Melodia pornită.' : 'Melodia oprită.'); render();
   },
-  songTest: () => { getSong().then((r) => { if (r) playSong(r, st.settings.introStart || 0, Math.min(10, st.settings.introDur || 25)); }); },
-  songDel: () => { delSong().then(() => { ui.songName = null; stopSong(true); settingsSheet(); toast('Melodia a fost ștearsă.'); }); },
+  songTest: () => { if (songRec) playSong(songRec, st.settings.introStart || 0, Math.min(10, st.settings.introDur || 25)); else toast('Nicio melodie salvată.'); },
+  songDel: () => { delSong().then(() => { ui.songName = null; songRec = null; stopSong(true); settingsSheet(); toast('Melodia a fost ștearsă.'); }); },
   cardioSet: (el) => { st.settings.cardio = el.dataset.v; persist(); settingsSheet(); render(); },
   reds: () => { ui.reds = {}; redsSheet(); },
   redsAns: (el) => { ui.reds[el.dataset.k] = el.dataset.v === 'true'; redsSheet(); },
@@ -1261,7 +1268,7 @@ const actions = {
       rows.push([s.date, s.day, s.done ? 1 : 0, s.missed ? 1 : 0, s.missed?.reason || '', s.readiness ? readiness(s.readiness, st, s.date).score : '', s.srpe || '', s.dur || '', s.srpe && s.dur ? s.srpe * s.dur : '', s.run?.done ? s.run.min : '', s.run?.hr || '', sets.length, sets.reduce((a, x) => a + Math.max(0, +x.w || 0) * (+x.r || 0), 0), (s.prs || []).map((p) => p.text).join(' | ')]);
     }
     const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' })); a.download = `aquila-sesiuni-${today()}.csv`; a.click(); URL.revokeObjectURL(a.href);
+    download(new Blob(['\ufeff' + csv], { type: 'text/csv' }), `aquila-sesiuni-${today()}.csv`);
   },
 };
 
@@ -1275,6 +1282,8 @@ function confirmReset() {
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-a]');
   if (!el || el.tagName === 'SELECT' || el.type === 'file') return;
+  // iOS nu scoate mereu focusul din câmp la atingerea unui buton: forțăm „change” înainte de acțiune
+  const ae = document.activeElement; if (ae && ae !== el && /^(INPUT|TEXTAREA)$/.test(ae.tagName) && !el.contains(ae)) ae.blur();
   const fn = actions[el.dataset.a];
   if (fn) fn(el, e);
 });
@@ -1297,12 +1306,12 @@ document.addEventListener('change', (e) => {
   if (t.dataset.a === 'songFile') {
     const f = t.files[0]; if (!f) return;
     if (f.size > 40 * 1024 * 1024) { toast('Fișierul e prea mare (peste 40 MB). Alege un MP3 sau M4A.'); return; }
-    putSong(f).then(() => { ui.songName = f.name; settingsSheet(); toast('Melodia de pornire a fost salvată.'); }).catch(() => toast('Nu am putut salva fișierul pe dispozitiv.'));
+    putSong(f).then(() => { ui.songName = f.name; songRec = { blob: f, name: f.name }; settingsSheet(); toast('Melodia de pornire a fost salvată.'); }).catch(() => toast('Nu am putut salva fișierul pe dispozitiv.'));
     return;
   }
   if (t.dataset.a === 'import') {
     const f = t.files[0]; if (!f) return;
-    f.text().then((txt) => { try { const d = JSON.parse(txt); if (!d.v || !Array.isArray(d.sessions)) throw new Error(); st = migrate(d); persist(); closeSheet(); render(); toast('Backup importat.'); } catch { toast('Fișierul nu e un backup AQUILA valid.'); } });
+    f.text().then((txt) => { try { const d = JSON.parse(txt); if (!d.v || !Array.isArray(d.sessions)) throw new Error(); st = migrate(d); sound.on = st.settings.sound; sound.vib = st.settings.vibrate; persist(); closeSheet(); render(); toast('Backup importat.'); } catch { toast('Fișierul nu e un backup AQUILA valid.'); } });
     return;
   }
   if (t.dataset.l) {
@@ -1343,7 +1352,11 @@ render();
 // deschiderea: cu melodie (atingere obligatorie pentru sunet) sau fără
 (async () => {
   const splash = document.querySelector('.splash');
-  const rec = await getSong();
+  const failsafe = setTimeout(() => splash.classList.add('out'), 15000); // în niciun caz nu rămânem blocați pe deschidere
+  splash.addEventListener('transitionend', () => clearTimeout(failsafe), { once: true });
+  let rec = null;
+  try { rec = await getSong(); } catch { rec = null; }
+  songRec = rec;
   ui.songName = rec?.name || null;
   const link = parseLink(st.settings.introUrl);
   const on = st.settings.introOn !== false && st.profile;

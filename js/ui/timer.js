@@ -6,6 +6,11 @@ let wake;
 export const sound = { on: true, vib: true };
 
 function ctx() { audio ||= new (window.AudioContext || window.webkitAudioContext)(); return audio; }
+// Safari pornește AudioContext-ul doar dintr-o atingere: îl deblocăm la fiecare start de cronometru și la revenirea în aplicație.
+export function unlockAudio() { try { const a = ctx(); if (a.state !== 'running') a.resume(); } catch { /* fără audio */ } }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && audio && audio.state !== 'running') audio.resume().catch(() => {}); });
+// actualizează doar textul ceasului și bara, fără să refacă butoanele (atingerile nu se mai pierd)
+const setClock = (el, sec) => { const c = el.querySelector('.clock'); if (c) c.textContent = fmtTime(sec); };
 export function beep(freq = 880, dur = 0.12, gain = 0.25) {
   if (!sound.on) return;
   try {
@@ -25,6 +30,7 @@ const host = () => document.getElementById('overlay');
 /* ───── overlay pe faze ───── */
 // phases: [{ label, sec, cls: 'work'|'rest'|'easy'|'gold', sub }]
 export function runPhases(title, phases, { onDone, onTick } = {}) {
+  unlockAudio();
   let i = 0; let left = phases[0].sec; let paused = false; let last = Date.now(); let raf;
   const total = phases.reduce((a, p) => a + p.sec, 0);
   let elapsed = 0;
@@ -61,10 +67,16 @@ export function runPhases(title, phases, { onDone, onTick } = {}) {
       left -= dt; elapsed += dt;
       const after = Math.ceil(left);
       if (after !== before && after <= 3 && after > 0) beep(740, 0.1);
-      if (left <= 0) next();
+      const pi = i;
+      // timpul trecut peste finalul fazei (ex. telefon blocat) se mută în fazele următoare
+      while (left <= 0 && i < phases.length) { const over = -left; next(); if (i < phases.length) left -= over; }
       onTick?.(i, left);
+      if (i < phases.length) {
+        if (i !== pi) draw();
+        else { setClock(el, left); const b = el.querySelector('.bar i'); if (b) b.style.width = `${(elapsed / total) * 100}%`; }
+      }
     }
-    if (i < phases.length) { draw(); raf = setTimeout(tick, 250); }
+    if (i < phases.length) raf = setTimeout(tick, 250);
   };
   const finish = (complete) => {
     clearTimeout(raf); unlock(); el.remove();
@@ -83,6 +95,7 @@ export function runPhases(title, phases, { onDone, onTick } = {}) {
 
 /* ───── AMRAP: cronometru descrescător + numărător de runde ───── */
 export function runAmrap(title, sec, stationsText, { onDone } = {}) {
+  unlockAudio();
   let left = sec; let rounds = 0; let last = Date.now(); let paused = false; let raf;
   lock();
   const el = document.createElement('div'); el.className = 'timer'; host().appendChild(el);
@@ -105,8 +118,9 @@ export function runAmrap(title, sec, stationsText, { onDone } = {}) {
       if (a !== b && (a === 60 || a === 30)) beep(660, 0.2);
       if (a !== b && a <= 3 && a > 0) beep(740, 0.1);
       if (left <= 0) { end(true); return; }
+      setClock(el, left);
     }
-    draw(); raf = setTimeout(tick, 250);
+    raf = setTimeout(tick, 250);
   };
   const end = (complete) => { clearTimeout(raf); unlock(); el.remove(); if (complete) { beep(1318, 0.6); buzz([300, 100, 300]); } onDone?.(rounds, complete); };
   el.addEventListener('click', (e) => {
@@ -121,6 +135,7 @@ export function runAmrap(title, sec, stationsText, { onDone } = {}) {
 
 /* ───── Engine Builder: lucru cronometrat (tap la 250 m) + pauză automată ───── */
 export function runEngine(title, rounds, rest, { onDone } = {}) {
+  unlockAudio();
   let r = 0; let phase = 'work'; let t0 = Date.now(); let left = rest; let last = Date.now(); let raf;
   const splits = [];
   lock();
@@ -140,12 +155,14 @@ export function runEngine(title, rounds, rest, { onDone } = {}) {
   };
   const tick = () => {
     const now = Date.now(); const dt = (now - last) / 1000; last = now;
+    let changed = false;
     if (phase === 'rest') {
       const b = Math.ceil(left); left -= dt; const a = Math.ceil(left);
       if (a !== b && a <= 3 && a > 0) beep(740, 0.1);
-      if (left <= 0) { phase = 'work'; t0 = Date.now(); beep(1046, 0.35); buzz([200, 80, 200]); }
+      if (left <= 0) { phase = 'work'; t0 = Date.now(); beep(1046, 0.35); buzz([200, 80, 200]); changed = true; }
     }
-    draw(); raf = setTimeout(tick, 200);
+    if (changed) draw(); else setClock(el, phase === 'work' ? (Date.now() - t0) / 1000 : left);
+    raf = setTimeout(tick, 200);
   };
   const end = (complete) => { clearTimeout(raf); unlock(); el.remove(); onDone?.(splits, complete); };
   el.addEventListener('click', (e) => {
@@ -164,6 +181,7 @@ export function runEngine(title, rounds, rest, { onDone } = {}) {
 /* ───── pauza dintre serii ───── */
 let restT; let restLeft = 0; let restLabel = '';
 export function startRest(sec, label = 'Pauză') {
+  unlockAudio();
   restLeft = sec; restLabel = label; clearInterval(restT);
   drawRest();
   let last = Date.now();
@@ -185,8 +203,11 @@ function drawRest() {
       if (x === 'skip') stopRest();
     });
     document.body.appendChild(el);
+    el.innerHTML = '<div><span></span><div class="num"></div></div><button data-r="add">+15 s</button><button data-r="skip">Gata</button>';
   }
-  el.innerHTML = `<div><span>${esc(restLabel)}</span><div class="num">${fmtTime(restLeft)}</div></div><button data-r="add">+15 s</button><button data-r="skip">Gata</button>`;
+  // doar textul se schimbă; butoanele rămân aceleași, ca atingerile să nu se piardă
+  el.querySelector('span').textContent = restLabel;
+  el.querySelector('.num').textContent = fmtTime(restLeft);
 }
 
 const X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';

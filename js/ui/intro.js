@@ -21,6 +21,11 @@ export async function putSong(file) {
 }
 
 export async function getSong() {
+  // IndexedDB poate să nu răspundă deloc (Safari privat): după 1,5 s mergem mai departe fără melodie
+  const timeout = new Promise((res) => setTimeout(() => res(null), 1500));
+  return Promise.race([getSongRaw(), timeout]);
+}
+async function getSongRaw() {
   try {
     const d = await open();
     return await new Promise((res) => {
@@ -179,10 +184,11 @@ export function tryAutoplay(rec, start = 0, dur = 25) {
     const url = URL.createObjectURL(rec.blob);
     const a = new Audio(url); a.preload = 'auto'; a.playsInline = true;
     let settled = false;
-    const done = (ok) => { if (settled) return; settled = true; if (!ok) { try { a.pause(); } catch { /* */ } URL.revokeObjectURL(url); resolve(null); return; } 
+    const done = (ok) => { if (settled) return; settled = true; if (!ok) { try { a.pause(); a.removeAttribute('src'); a.load(); } catch { /* */ } URL.revokeObjectURL(url); resolve(null); return; } 
       const me = { a, ctx: null, gain: null, url, t: setTimeout(() => fadeOutVol(me, 2500), Math.max(1, dur - 2.5) * 1000) };
       cur = me; resolve(me); };
     a.addEventListener('loadedmetadata', () => {
+      if (settled) return;
       try { a.currentTime = Math.min(start, Math.max(0, a.duration - 1)); } catch { /* */ }
       a.play().then(() => done(true)).catch(() => done(false));
     }, { once: true });
