@@ -52,7 +52,7 @@ img { display: block; }
 .brand img { width: 24px; height: 24px; }
 .brand b { font-size: 15px; font-weight: 800; letter-spacing: .32em; }
 .top .row { gap: 2px; }
-.top .wk { font-size: 13px; font-weight: 600; color: var(--mut); padding: 7px 12px; border-radius: 999px; background: var(--s1); border: 1px solid var(--line); margin-right: 4px; white-space: nowrap; }
+.top .wkchip { font-size: 13px; font-weight: 600; color: var(--mut); padding: 7px 12px; border-radius: 999px; background: var(--s1); border: 1px solid var(--line); margin-right: 4px; white-space: nowrap; }
 .iconbtn { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; color: var(--mut); transition: background .15s var(--ease), color .15s; }
 .iconbtn:active { background: var(--s2); color: var(--tx); }
 .iconbtn svg { width: 22px; height: 22px; }
@@ -457,3 +457,207 @@ main.enter > *:nth-child(3) { animation-delay: .03s; } main.enter > *:nth-child(
 
 @media (min-width: 720px) { .app { padding-top: 20px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ════════════════════════════════════════════════════════════════════
+   GRIND — stilul din imaginile de referință: negru grunge, roșu, titluri italice pensulate
+   ════════════════════════════════════════════════════════════════════ */
+:root {
+  --bg: #050505; --s1: #0F0F10; --s2: #18181A; --s3: #242427; --line: #222225; --line2: #34343A;
+  --acc: #E3161E; --on-acc: #FFFFFF; --red: #E3161E; --red-d: #8E0B10;
+  --run: #7FA6C8; --lift: #E8E8E8; --int: #E3161E; --core: #E8A33C; --rest: #77777C;
+  --font: 'Barlow', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --cond: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+}
+body { background: #050505; }
+body::before { content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .07;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+.app { position: relative; z-index: 1; }
+
+/* titluri pensulate, etichete late, butonul roșu */
+.brush { overflow-wrap: normal; word-break: keep-all; hyphens: none; font-family: var(--cond); font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: .005em; line-height: .9;
+  background: linear-gradient(180deg, #FFFFFF 0%, #D8D8D8 45%, #8C8C8C 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+  -webkit-mask-image: url(../assets/grunge.png); mask-image: url(../assets/grunge.png); -webkit-mask-size: 260px; mask-size: 260px; padding-right: .08em; }
+.tagline { font-family: var(--cond); font-style: italic; font-weight: 700; font-size: 14px; letter-spacing: .32em; text-transform: uppercase; color: #BDBDBD; line-height: 1.5; }
+.ghero .tagline::after, .wm .tagline::after { content: ''; display: block; width: 150px; height: 6px; margin-top: 10px; background: var(--red); -webkit-mask: url(../assets/brush.png) 0 0 / 100% 100%; mask: url(../assets/brush.png) 0 0 / 100% 100%; }
+.cta { position: relative; display: inline-flex; align-items: center; gap: 14px; min-height: 60px; padding: 0 30px 0 26px; color: #fff; isolation: isolate;
+  font: italic 800 20px/1 var(--cond); text-transform: uppercase; letter-spacing: .04em; transition: transform .12s var(--ease); }
+.cta::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, #F0262E, #B80F16); -webkit-mask: url(../assets/brush.png) 0 0 / 100% 100%; mask: url(../assets/brush.png) 0 0 / 100% 100%;
+  filter: drop-shadow(0 0 18px rgba(227,22,30,.45)); }
+.cta svg { width: 20px; height: 20px; }
+.cta:active { transform: scale(.97); }
+.cta-sm { min-height: 48px; padding: 0 22px; font-size: 17px; }
+.btn { font-family: var(--cond); font-weight: 700; font-size: 17px; letter-spacing: .03em; text-transform: uppercase; border-radius: 10px; }
+.btn.pri { background: var(--red); color: #fff; }
+.btn.sm { font-size: 15px; border-radius: 8px; }
+
+/* antet */
+.top { height: 64px; }
+.brand { flex: 0 0 auto; }
+.brand .gmark { height: 50px; width: auto; }
+.top .wkchip { font-family: var(--cond); font-weight: 700; font-style: italic; letter-spacing: .06em; text-transform: uppercase; border-radius: 6px; }
+
+/* hero de pagină */
+.ghero { position: relative; margin: 0 -16px; min-height: 470px; padding: 24px 16px 22px; display: flex; align-items: flex-end; overflow: hidden; }
+.ghero-s { min-height: 280px; }
+.ghero-img { position: absolute; right: -10%; top: 0; height: 100%; width: 82%; object-fit: cover; object-position: 40% 20%; opacity: .9; }
+.ghero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #050505 30%, rgba(5,5,5,.45) 62%, rgba(5,5,5,.1)), linear-gradient(to top, #050505 2%, rgba(5,5,5,0) 40%); }
+.ghero-in { position: relative; z-index: 1; max-width: 100%; }
+.ghero-in > .tagline, .ghero-in > .gday { max-width: 82%; }
+.ghero .brush { font-size: clamp(44px, 13.5vw, 60px); margin-top: 26px; }
+.ghero .brush.big { font-size: clamp(52px, 15vw, 74px); margin: 0 0 12px; }
+.gday { display: flex; align-items: center; gap: 10px; margin: 18px 0 22px; color: #E6E6E6; font-size: 17px; font-weight: 500; text-align: left; }
+.gday svg { width: 26px; height: 26px; flex: 0 0 auto; color: #CFCFCF; }
+.gday svg:last-child { width: 18px; height: 18px; color: var(--mut); }
+.daypick button i { border-radius: 8px; font-family: var(--cond); font-weight: 700; font-size: 15px; text-transform: uppercase; }
+.daypick button[aria-pressed='true'] i { background: var(--red); border-color: var(--red); color: #fff; }
+.daypick button.today i { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--red); }
+
+/* statistici */
+.gstats { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 10px; border-radius: 16px; border: 1px solid var(--line2); background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,0)), rgba(15,15,16,.9); overflow: hidden; }
+.gstats div { display: grid; justify-items: center; gap: 4px; padding: 16px 6px; position: relative; }
+.gstats div + div::before { content: ''; position: absolute; left: 0; top: 18%; bottom: 18%; width: 1px; background: var(--line2); }
+.gstats svg { width: 26px; height: 26px; color: #9C9C9C; }
+.gstats b { font: 700 30px/1 var(--cond); letter-spacing: 0; }
+.gstats span { font: 600 13px/1 var(--cond); letter-spacing: .16em; text-transform: uppercase; color: var(--mut); }
+.brief { border-left-color: var(--red); }
+
+/* secțiuni */
+.gsec { display: flex; justify-content: space-between; align-items: center; margin: 30px 0 10px; }
+.gsec h2 { font: italic 700 17px/1 var(--cond); letter-spacing: .3em; text-transform: uppercase; color: #CFCFCF; }
+.gsec button { display: inline-flex; align-items: center; gap: 6px; font: 700 14px/1 var(--cond); letter-spacing: .14em; text-transform: uppercase; color: var(--red); }
+.gsec button svg { width: 18px; height: 18px; }
+.wchart { width: 100%; height: auto; display: block; }
+.wchart text { font: 600 11px var(--cond); fill: #8A8A8A; letter-spacing: .08em; }
+.wchart .glow { filter: drop-shadow(0 0 6px #E3161E) drop-shadow(0 0 12px #E3161E); }
+.qa { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.qa button { display: grid; justify-items: center; align-content: center; gap: 10px; min-height: 104px; padding: 12px 4px; border-radius: 14px; border: 1px solid var(--line2);
+  background: radial-gradient(120% 90% at 50% 0%, rgba(255,255,255,.08), transparent 60%), #111; color: #D8D8D8; }
+.qa svg { width: 30px; height: 30px; }
+.qa span { font: 700 12.5px/1.1 var(--cond); letter-spacing: .12em; text-transform: uppercase; text-align: center; }
+.qa button:active { border-color: var(--red); }
+
+/* tab-uri subliniate */
+.utabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border-bottom: 1px solid var(--line2); margin-top: 4px; }
+.utabs button { min-height: 48px; font: italic 700 17px/1 var(--cond); letter-spacing: .06em; text-transform: uppercase; color: #8C8C8C; position: relative; }
+.utabs button[aria-selected='true'] { color: #fff; }
+.utabs button[aria-selected='true']::after { content: ''; position: absolute; left: 14%; right: 14%; bottom: -1px; height: 4px; border-radius: 2px; background: var(--red); box-shadow: 0 0 12px rgba(227,22,30,.6); }
+
+/* card „antrenamentul de azi” */
+.tcard { position: relative; margin-top: 16px; min-height: 240px; padding: 18px; border-radius: 16px; border: 1px solid var(--line2); overflow: hidden; background: #0E0E0F; }
+.tcard > img { position: absolute; right: 0; top: 0; height: 100%; width: 70%; object-fit: cover; opacity: .75; }
+.tcard::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #0E0E0F 30%, rgba(14,14,15,.5) 65%, rgba(14,14,15,.15)); }
+.tcard-in { position: relative; z-index: 1; max-width: 72%; }
+.tlabel { display: flex; align-items: center; gap: 8px; font: italic 800 15px/1 var(--cond); letter-spacing: .08em; text-transform: uppercase; color: var(--red); }
+.tlabel svg { width: 22px; height: 22px; }
+.tcard .brush { font-size: clamp(34px, 10vw, 46px); margin-top: 12px; }
+.tsub { color: #BDBDBD; margin-top: 6px; }
+.tmeta { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 16px; color: #CFCFCF; font-size: 14px; }
+.tmeta span { display: inline-flex; align-items: center; gap: 6px; }
+.tmeta svg { width: 18px; height: 18px; }
+.tday { position: absolute; right: 14px; top: 14px; z-index: 1; font: italic 800 17px/1 var(--cond); text-transform: uppercase; color: #111; background: #E6E6E6; padding: 8px 14px; transform: rotate(-4deg); }
+.tcard .cta { position: absolute; right: 10px; bottom: 12px; z-index: 1; }
+
+/* prezentarea antrenamentului: linie de timp numerotată */
+.ovl { list-style: none; margin: 0; padding: 0; position: relative; }
+.ovl::before { content: ''; position: absolute; left: 17px; top: 22px; bottom: 22px; width: 1px; background: var(--line2); }
+.ovl button { width: 100%; display: grid; grid-template-columns: 36px minmax(0, 1fr) 104px 18px; gap: 12px; align-items: center; padding: 10px 0; text-align: left; border-bottom: 1px solid var(--line); }
+.ovl i { position: relative; z-index: 1; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font: 700 15px/1 var(--cond); font-style: normal; color: #BDBDBD; background: #0A0A0B; border: 1.5px solid #4A4A4F; }
+.ovl b { font-weight: 600; font-size: 16px; display: block; color: #EDEDED; }
+.ovl small { color: var(--mut); font-size: 13.5px; }
+.ovl img { width: 104px; height: 54px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line2); filter: grayscale(1) contrast(1.1); }
+.ovl svg { width: 18px; height: 18px; color: #7C7C82; }
+.noexc { position: relative; display: grid; grid-template-columns: 56px 1fr auto; gap: 14px; align-items: center; margin-top: 18px; padding: 16px; border-radius: 14px; border: 1px solid var(--line2);
+  background: radial-gradient(100% 140% at 0% 50%, rgba(227,22,30,.18), transparent 55%), #0E0E0F; }
+.noexc > svg { width: 52px; height: 40px; color: var(--red); filter: drop-shadow(0 0 10px rgba(227,22,30,.6)); }
+.noexc .brush { font-size: 34px; }
+.noexc button { display: grid; grid-template-columns: auto auto; gap: 8px; align-items: center; padding: 10px 14px; border: 2px solid var(--red); border-radius: 6px; transform: rotate(-3deg);
+  font: 800 13px/1 var(--cond); letter-spacing: .08em; text-transform: uppercase; color: #fff; text-align: left; }
+.noexc button svg { width: 22px; height: 22px; color: var(--red); }
+
+/* carusele cu mișcarea din Zenith: perspectivă și estompare la margini, inele, aură, sheen */
+.wks, .rcs { list-style: none; margin: 12px -16px 0; padding: 10px 16px 26px; display: grid; grid-auto-flow: column; grid-auto-columns: min(80%, 330px); gap: 12px;
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; perspective: 1000px; }
+.wks::-webkit-scrollbar, .rcs::-webkit-scrollbar { display: none; }
+.wks > li, .rcs > li { scroll-snap-align: center; display: flex; will-change: transform; }
+.wk, .rc { position: relative; isolation: isolate; overflow: hidden; width: 100%; min-height: 330px; padding: 20px 18px 18px; border-radius: 22px; display: flex; flex-direction: column; gap: 6px;
+  border: 1px solid transparent; background: radial-gradient(90% 55% at 50% 0%, rgba(227,22,30,.22), transparent 70%) padding-box, linear-gradient(180deg, #151517, #0A0A0B 75%) padding-box,
+  linear-gradient(170deg, rgba(227,22,30,.75), rgba(255,255,255,.06) 45%, rgba(227,22,30,.35)) border-box; box-shadow: 0 30px 60px -30px rgba(227,22,30,.5); }
+.wk.on, .rc.on { box-shadow: 0 0 0 1.5px rgba(227,22,30,.9), 0 30px 70px -22px rgba(227,22,30,.8); }
+.wk::after, .rc::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(105deg, transparent 38%, rgba(255,255,255,.07) 50%, transparent 62%) no-repeat; background-size: 260% 100%; animation: sheen 7s ease-in-out infinite; }
+.wk-n, .rc-n { position: absolute; right: 12px; top: 10px; z-index: -1; font: italic 900 78px/.8 var(--cond); color: transparent; -webkit-text-stroke: 1px rgba(227,22,30,.45); pointer-events: none; }
+.wk-aura, .rc-aura { position: absolute; left: 50%; top: 90px; z-index: -1; width: 240px; height: 240px; margin: -120px 0 0 -120px; border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent, rgba(227,22,30,.35), transparent 40%, rgba(255,255,255,.12), transparent 75%); filter: blur(18px); animation: spin 9s linear infinite; }
+.wk-k, .rc-k { font: italic 800 13px/1 var(--cond); letter-spacing: .2em; text-transform: uppercase; color: var(--red); }
+.wk .brush { font-size: 36px; margin-top: 10px; }
+.rc h3 { font: italic 900 34px/.95 var(--cond); text-transform: uppercase; margin-top: 4px; }
+.wk-s, .rc-s { color: #BDBDBD; font-size: 14px; }
+.wk-t { font-size: 12.5px; color: var(--mut); }
+.wk-st { min-height: 22px; }
+.wk .row { margin-top: auto; }
+.wk .row .btn { flex: 1; }
+.rc-orb { position: relative; display: grid; place-items: center; width: 112px; height: 112px; margin: 4px auto 6px; }
+.rc-orb svg { width: 40px; height: 40px; color: #fff; filter: drop-shadow(0 0 10px rgba(227,22,30,1)); }
+.rc-orb::before { content: ''; position: absolute; inset: 20px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.2), rgba(227,22,30,.18) 45%, rgba(5,5,5,.6) 75%); box-shadow: inset 0 0 0 1px rgba(227,22,30,.5), 0 0 40px -6px rgba(227,22,30,.8); }
+.rc-ring { position: absolute; inset: 0; border-radius: 50%; border: 1px dashed rgba(227,22,30,.55); animation: spin 16s linear infinite; }
+.rc-ring::after { content: ''; position: absolute; left: 50%; top: -4px; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 10px #fff, 0 0 18px #E3161E; }
+.rc-ring.two { inset: 12px; border: 1px solid rgba(227,22,30,.25); animation-duration: 10s; animation-direction: reverse; }
+.rc-lad { display: flex; align-items: flex-end; justify-content: center; gap: 6px; height: 56px; margin: 10px 0 0; }
+.rc-lad i { display: grid; place-items: end center; width: 30px; height: calc(18px + var(--j, 0) * 9px); padding: 0 0 5px; border: 0; border-radius: 6px 6px 3px 3px; background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1px rgba(227,22,30,.3);
+  font: 800 10px/1 var(--cond); color: var(--mut); transform-origin: 50% 100%; animation: lad-up .7s cubic-bezier(.34,1.4,.64,1) calc(.2s + var(--j, 0) * .07s) both; }
+.rc-lad i:nth-child(n) { padding-top: 0; }
+.rc-lad i.on { background: linear-gradient(180deg, #fff, #E3161E); color: #111; box-shadow: 0 0 14px -2px #E3161E; }
+.rc-pb { text-align: center; font-size: 13px; }
+.rc .btn { margin-top: auto; }
+
+/* provocări de 30 de zile: carduri cu imagine */
+.chc { position: relative; display: block; margin-top: 12px; padding: 18px; min-height: 150px; border-radius: 16px; border: 1px solid var(--line2); overflow: hidden; background: #0E0E0F; }
+.chc > img { position: absolute; right: 0; top: 0; height: 100%; width: 55%; object-fit: cover; opacity: .7; filter: grayscale(1); }
+.chc::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #0E0E0F 40%, rgba(14,14,15,.4) 75%, rgba(14,14,15,.15)); }
+.chc > div { position: relative; z-index: 1; max-width: 76%; }
+.chc .brush { font-size: 28px; }
+.chc p { color: #BDBDBD; font-size: 14px; margin-top: 6px; }
+.chc.won { border-color: rgba(227,22,30,.6); }
+.chbar { height: 6px; border-radius: 3px; background: #2A2A2E; margin-top: 14px; overflow: hidden; }
+.chbar i { display: block; height: 100%; background: linear-gradient(90deg, #8E0B10, #E3161E); box-shadow: 0 0 10px rgba(227,22,30,.6); }
+.chmeta { display: flex; justify-content: space-between; font-size: 13px; color: var(--mut); }
+.chmeta b { color: #fff; font-family: var(--cond); font-size: 15px; }
+
+/* foi cu buton de închidere */
+.sheet { position: relative; }
+.sheet-x { position: absolute; right: 14px; top: 12px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--s3); color: #EDEDED; z-index: 2; }
+.sheet-x svg { width: 20px; height: 20px; }
+.sheet h2 { padding-right: 48px; font-family: var(--cond); font-weight: 800; font-style: italic; text-transform: uppercase; letter-spacing: .01em; }
+
+/* restul în același limbaj */
+nav.tabs { background: rgba(5,5,5,.92); }
+nav.tabs button { position: relative; font-size: 11px; }
+nav.tabs button[aria-current='page'] { color: var(--red); }
+nav.tabs button[aria-current='page']::before { content: ''; position: absolute; top: -5px; width: 46px; height: 3px; border-radius: 2px; background: var(--red); box-shadow: 0 0 10px rgba(227,22,30,.7); }
+.pagehead h1, .sess-h h2, .panel h3, .ready h3, .report h3 { font-family: var(--cond); font-weight: 800; font-style: italic; text-transform: uppercase; letter-spacing: .01em; }
+.pagehead h1 { font-size: 44px; }
+.coachhero .cap h1.brush { font-size: 44px; margin-top: 6px; }
+.coachhero .cap .tagline { font-size: 12px; }
+.coachhero img { object-position: 60% 10%; }
+.sess-bar i, .pbar i, .qdots i.on, .timer .bar i { background: var(--red); }
+.sess-steps li.ok > span, .chk.on { background: var(--red); border-color: var(--red); color: #fff; }
+.sw[aria-checked='true'] { background: var(--red); }
+.seg button[aria-pressed='true'] { background: var(--red); color: #fff; box-shadow: none; }
+.chips button[aria-pressed='true'], .rpegrid button[aria-pressed='true'] { background: var(--red); border-color: var(--red); color: #fff; }
+.rpegrid button[aria-pressed='true'] span { color: #ffd9da; }
+.opt[aria-pressed='true'] { border-color: var(--red); box-shadow: inset 3px 0 0 var(--red); }
+.restbar { background: var(--red); color: #fff; }
+.restbar span { opacity: .8; }
+.restbar button { background: rgba(0,0,0,.18); color: #fff; }
+.timer .phase.work { color: var(--red); }
+.cy li.now i { background: var(--red); box-shadow: 0 0 10px rgba(227,22,30,.7); }
+.onb .wm { margin-top: -120px; }
+.glogo { width: 180px; height: auto; display: block; }
+.onb .wm .tagline { margin-top: 16px; }
+.splash .glogo { width: 170px; animation: splashIn .9s var(--ease) both; }
+.splash .tagline { margin-top: 18px; text-align: center; animation: splashIn .9s .2s var(--ease) both; }
+.splash .bgop { opacity: .35; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes sheen { 0%, 60% { background-position: 130% 0; } 100% { background-position: -30% 0; } }
+@keyframes lad-up { from { transform: scaleY(0); } }
+@media (prefers-reduced-motion: reduce) { .wk-aura, .rc-aura, .rc-ring, .wk::after, .rc::after { animation: none !important; } }

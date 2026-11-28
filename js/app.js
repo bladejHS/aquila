@@ -10,7 +10,6 @@ import {
 import { coachInsights, dayBrief, weeklyReport } from './engine/coach.js';
 import { runPhases, runAmrap, runEngine, startRest, stopRest, sound } from './ui/timer.js';
 import { lineChart, barChart, ring } from './ui/charts.js';
-import { putSong, getSong, delSong, playSong, stopSong, parseLink, prepareLink, unlockBundled, tryAutoplay, songPlaying } from './ui/intro.js';
 import { RACES, LEVEL_NAMES, raceById } from './data/races.js';
 import { newRun, bestTime, raceTime, CHALLENGES, CHALLENGE_DAYS, challengeDays, DOPA_RULES, MILESTONES, nofapDays, nextMilestone, dopaClean, dopaStreak, dopaBest, dayShort } from './engine/challenges.js';
 import { openRace } from './ui/race.js';
@@ -34,6 +33,14 @@ const I = {
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   chev: '<svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>',
   play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5M12 2.5V5"/></svg>',
+  bars: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="12" width="3.5" height="8" rx="1"/><rect x="10.25" y="7" width="3.5" height="13" rx="1"/><rect x="16.5" y="10" width="3.5" height="10" rx="1"/></svg>',
+  dumb: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg>',
+  target: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>',
+  right: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
+  arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+  crown: '<svg viewBox="0 0 64 48" fill="currentColor"><circle cx="6" cy="14" r="4"/><circle cx="20" cy="6" r="4"/><circle cx="32" cy="3" r="3.5"/><circle cx="44" cy="6" r="4"/><circle cx="58" cy="14" r="4"/><path d="M8 20l10 6 6-14 8 12 8-12 6 14 10-6-4 20H12z"/><rect x="12" y="42" width="40" height="5" rx="2.5"/></svg>',
+  trophy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 01-10 0zM7 6H4v2a3 3 0 003 3M17 6h3v2a3 3 0 01-3 3M9 21h6M12 14v7"/></svg>',
   sndOn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg>',
   sndOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>',
   chal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>',
@@ -61,8 +68,8 @@ function shell(inner) {
   const w = weekIndex(st) + 1;
   return `
   <header class="top">
-    <div class="brand"><img src="assets/mark.svg" alt=""><b>AQUILA</b></div>
-    <div class="row"><span class="wk">Săptămâna ${w}${isTestWeek(st) ? ' · test' : isDeload(st) ? ' · descărcare' : ''}</span><button class="iconbtn" data-a="songToggle" aria-label="${st.settings.introOn !== false ? 'Oprește melodia' : 'Pornește melodia'}" aria-pressed="${st.settings.introOn !== false}">${st.settings.introOn !== false ? I.sndOn : I.sndOff}</button><button class="iconbtn" data-a="settings" aria-label="Setări">${I.gear}</button></div>
+    <div class="brand"><img class="gmark" src="assets/grind-mark.png" alt="AQUILA"></div>
+    <div class="row"><span class="wkchip">Săptămâna ${w}${isTestWeek(st) ? ' · test' : isDeload(st) ? ' · descărcare' : ''}</span><button class="iconbtn" data-a="settings" aria-label="Setări">${I.gear}</button></div>
   </header>
   ${inner}`;
 }
@@ -79,10 +86,26 @@ function render() {
   if (!st.profile) { main.innerHTML = onboarding(); return; }
   const v = { azi: viewToday, plan: viewPlan, chal: viewChallenges, prog: viewProgress, coach: viewCoach }[ui.tab];
   main.innerHTML = shell(v());
+  main.querySelectorAll('.flow').forEach(coverflow);
   if (lastTab !== ui.tab) {
     lastTab = ui.tab; main.classList.remove('enter'); void main.offsetWidth; main.classList.add('enter');
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) countUp();
   }
+}
+// mișcarea caruselelor din Zenith: cardul din centru drept, cele laterale rotite în perspectivă și estompate
+function coverflow(el) {
+  const items = [...el.children];
+  const upd = () => {
+    const c = el.scrollLeft + el.clientWidth / 2;
+    for (const li of items) {
+      const mid = li.offsetLeft + li.offsetWidth / 2; const k = Math.max(-1, Math.min(1, (mid - c) / (el.clientWidth * 0.8)));
+      li.style.transform = `perspective(900px) rotateY(${(-k * 18).toFixed(2)}deg) scale(${(1 - Math.abs(k) * 0.12).toFixed(3)})`;
+      li.style.opacity = (1 - Math.abs(k) * 0.55).toFixed(2);
+    }
+  };
+  const on = el.querySelector('.on, .today')?.closest('li');
+  if (on) el.scrollLeft = on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2;
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { el.addEventListener('scroll', () => requestAnimationFrame(upd), { passive: true }); upd(); }
 }
 function countUp() {
   main.querySelectorAll('[data-count]').forEach((el) => {
@@ -95,8 +118,8 @@ function countUp() {
 /* ───────── onboarding ───────── */
 function onboarding() {
   return `<div class="onb">
-    <div class="art"><img src="assets/hero.webp" alt="Sportiv mascat, cu cagulă neagră"></div>
-    <div class="wm"><h1>AQUILA</h1><p>Antrenament hibrid cu progresie automată și un antrenor care citește fiecare serie.</p></div>
+    <div class="art"><img src="assets/g-hero.webp" alt="Sportiv mascat, cu cagulă neagră"></div>
+    <div class="wm"><img class="glogo" src="assets/grind-logo.png" alt="AQUILA"><p class="tagline">Fără scuze. Doar progres.</p><p>Antrenament hibrid cu progresie automată și un antrenor care citește fiecare serie.</p></div>
     <ul class="feats"><li>${I.azi}<span>Antrenament live: serii, pauze, cronometre</span></li><li>${I.prog}<span>Progres pe grafice, recorduri, teste periodice</span></li><li>${I.coach}<span>Feedback la final de săptămână</span></li></ul>
     <div class="qwrap">${questionnaire('onb')}</div>
   </div>`;
@@ -129,19 +152,23 @@ function viewToday() {
   const parts = sessionParts(D, day, opts);
   const est = parts.reduce((a, p) => a + p.min, 0);
   const doneParts = parts.filter((p) => p.done(sess)).length;
+  const wkDone = DAY_KEYS.filter((k) => st.sessions.some((x) => x.day === k && x.done && x.date >= iso(wk))).length;
   return `
-  <div class="daypick" role="group" aria-label="Alege ziua">${picks}</div>
   ${reportBanner()}
-  <section class="hero hero-azi">
-    <img class="hero-bg" src="assets/hero.webp" alt="">
-    <div class="hero-in">
-      <p class="idx">${day !== tk ? 'Altă zi decât azi' : fmtDate(today())}${isTestWeek(st) ? ' · săptămâna de test' : isDeload(st) ? ' · descărcare' : ''}</p>
-      <h1 class="day">${D.name}</h1>
-      <p class="title">${D.title}</p>
-      <p class="focus">${D.focus}</p>
-      <div class="hero-meta"><span><b>~${est}</b> min</span><span><b>${parts.length}</b> ${parts.length === 1 ? 'bloc' : 'blocuri'}</span>${sess?.readiness ? `<span class="zone-${opts.ready.zone}"><b>${opts.ready.score}</b> readiness</span>` : ''}</div>
-      <div class="strip" aria-hidden="true">${comps.map((c) => `<i class="${c}"></i>`).join('')}</div>
+  <section class="ghero">
+    <img class="ghero-img" src="assets/g-hero.webp" alt="">
+    <div class="ghero-in">
+      <p class="tagline">Fără scuze.<br>Doar progres.</p>
+      <h1 class="brush">${day === tk ? 'Antrenamentul<br>de azi' : esc(D.name)}</h1>
+      <button class="gday" data-a="dayInfo" data-v="${day}">${I.target}<span>${esc(D.title)}</span>${I.right}</button>
+      <button class="cta" data-a="goSession">${I.play}<span>${sess?.done ? 'Vezi sesiunea' : sess?.readiness || ui.skipCheck?.[today() + day] ? 'Continuă antrenamentul' : 'Începe antrenamentul'}</span></button>
     </div>
+  </section>
+  <div class="daypick" role="group" aria-label="Alege ziua">${picks}</div>
+  <section class="gstats">
+    <div>${I.bars}<b class="num">${est}</b><span>minute</span></div>
+    <div>${I.clock}<b class="num">${doneParts}/${parts.length}</b><span>blocuri gata</span></div>
+    <div>${I.dumb}<b class="num">${sess?.readiness ? opts.ready.score : wkDone + '/7'}</b><span>${sess?.readiness ? 'readiness' : 'zile făcute'}</span></div>
   </section>
   <p class="brief">${esc(D.tests ? `Săptămâna de test: ${D.focus.toLowerCase()}. Încălzire: ${D.warm}.` : dayBrief(st, day, opts.ready))}</p>
   ${sess?.missed && !sess.done ? '' : readinessCard(sess, opts.ready)}
@@ -163,7 +190,39 @@ function viewToday() {
     ? `<p class="note coach"><b>Sesiune finalizată.</b> ${sess.prs?.length ? `${sess.prs.length} recorduri.` : 'Antrenorul a calculat deja țintele pentru data viitoare.'}</p><button class="btn wide mt12" data-a="reopen" data-id="${sess.id}">Redeschide sesiunea</button>`
     : sess?.missed
       ? `<div class="missed-card"><b>Zi marcată ca ratată</b><p>${esc(sess.missed.reason)}${sess.missed.note ? ` — ${esc(sess.missed.note)}` : ''}. Antrenorul ține cont în feedback-ul săptămânii.</p><button class="btn sm mt12" data-a="unmiss">Anulează</button></div>`
-      : `<button class="btn pri wide" data-a="finish">Finalizează sesiunea</button><button class="btn ghost wide mt8" data-a="missDay">Zi ratată</button>`}${gate ? '<button class="btn ghost wide mt8" data-a="missDay">Zi ratată</button>' : ''}</div>`;
+      : `<button class="btn pri wide" data-a="finish">Finalizează sesiunea</button><button class="btn ghost wide mt8" data-a="missDay">Zi ratată</button>`}${gate ? '<button class="btn ghost wide mt8" data-a="missDay">Zi ratată</button>' : ''}</div>
+  ${weekChart()}
+  <div class="gsec"><h2>Acces rapid</h2></div>
+  <div class="qa">
+    <button data-a="dayInfo" data-v="${day}">${I.dumb}<span>Exerciții</span></button>
+    <button data-a="tab" data-v="plan">${I.plan}<span>Planul</span></button>
+    <button data-a="tab" data-v="prog">${I.prog}<span>Progres</span></button>
+    <button data-a="tab" data-v="chal">${I.trophy}<span>Provocări</span></button>
+  </div>`;
+}
+
+// „Progresul tău”: cât din fiecare zi a săptămânii e bifat (0–100%)
+function weekChart() {
+  const mon = mondayOf(new Date()); const W = 320, H = 150, P = { l: 34, r: 12, t: 14, b: 24 };
+  const vals = DAY_KEYS.map((k, i) => {
+    const date = iso(addDays(mon, i)); const s = st.sessions.find((x) => x.day === k && x.date >= iso(mon) && x.date <= iso(addDays(mon, 6)));
+    if (date > today()) return null; if (!s) return 0; if (s.done) return 100;
+    const parts = sessionParts(dayPlan(st, k), k, {}); return parts.length ? Math.round(parts.filter((p) => p.done(s)).length / parts.length * 100) : 0;
+  });
+  const x = (i) => P.l + i * (W - P.l - P.r) / 6; const y = (v) => P.t + (1 - v / 100) * (H - P.t - P.b);
+  const pts = vals.map((v, i) => (v == null ? null : [x(i), y(v)])).filter(Boolean);
+  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0]} ${p[1]}`).join('');
+  const area = pts.length > 1 ? `${d}L${pts[pts.length - 1][0]} ${H - P.b}L${pts[0][0]} ${H - P.b}Z` : '';
+  const lbl = ['Lu', 'Ma', 'Mi', 'Jo', 'Vi', 'Sâ', 'Du'];
+  return `<div class="gsec"><h2>Progresul tău</h2><button data-a="tab" data-v="prog">Vezi tot ${I.arrow}</button></div>
+  <svg class="wchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Cât ai bifat din fiecare zi a săptămânii">
+    <defs><linearGradient id="wcg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E3161E" stop-opacity=".45"/><stop offset="1" stop-color="#E3161E" stop-opacity="0"/></linearGradient></defs>
+    ${[25, 50, 75, 100].map((v) => `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}" stroke="#262626" stroke-dasharray="3 4"/><text x="${P.l - 6}" y="${y(v) + 4}" text-anchor="end">${v}%</text>`).join('')}
+    ${lbl.map((l, i) => `<line x1="${x(i)}" x2="${x(i)}" y1="${P.t}" y2="${H - P.b}" stroke="#1a1a1a"/><text x="${x(i)}" y="${H - 6}" text-anchor="middle">${l}</text>`).join('')}
+    ${area ? `<path d="${area}" fill="url(#wcg)"/>` : ''}
+    ${pts.length > 1 ? `<path d="${d}" fill="none" stroke="#E3161E" stroke-width="2.4" stroke-linejoin="round"/>` : ''}
+    ${pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="${i === pts.length - 1 ? 5 : 3.2}" fill="${i === pts.length - 1 ? '#fff' : '#E3161E'}" ${i === pts.length - 1 ? 'class="glow"' : ''}/>`).join('')}
+  </svg>`;
 }
 
 // blocurile zilei, cu durata estimată, pentru sumarul sesiunii
@@ -376,36 +435,77 @@ function recBlock(sess) {
 }
 
 /* ───────── PLAN ───────── */
+const THUMB = {
+  bench: 'g-th0', inclineDb: 'g-th0', flatDb: 'g-th0', cgBench: 'g-th0', pushup: 'g-th0',
+  seatedOhp: 'g-th1', pushPress: 'g-th1', biCurl: 'g-th1', altCurl: 'g-th1', bbCurl: 'g-th1',
+  latRaise: 'g-th2', dbLat: 'g-th2', facePull: 'g-th2', pullLat: 'g-th2', wPull: 'g-th2', csRow: 'g-th2', pullup: 'g-th2',
+  triPush: 'g-th3', triRope: 'g-th3', triOh: 'g-th4',
+};
+const thumbFor = (id, cls) => THUMB[id] || { run: 'g-c3', int: 'g-c2', core: 'g-c1', rest: 'g-c1', test: 'g-bench', lift: 'g-c2' }[cls] || 'g-c2';
+
+// rândurile din „Prezentarea antrenamentului”: blocuri și fiecare exercițiu
+function overviewRows(D, k) {
+  const rows = [];
+  for (const p of sessionParts(D, k, {})) {
+    if (p.cls === 'lift' && D.lifts) for (const x of D.lifts.list) rows.push({ t: st.swaps[x.id] || EX[x.id].name, s: `${x.sets} serii × ${x.min}–${x.max} rep`, img: thumbFor(x.id, 'lift') });
+    else if (p.cls === 'core' && D.core) for (const x of D.core.list) rows.push({ t: EX[x.id].name, s: `${x.sets} serii · spre maxim`, img: thumbFor(x.id, 'core') });
+    else rows.push({ t: p.name, s: p.sub, img: thumbFor('', p.cls) });
+  }
+  return rows;
+}
+
 function viewPlan() {
   const tk = todayKey(); const w = weekIndex(st); const mon = mondayOf(new Date());
-  const cyc = w % 8; const cycNo = Math.floor(w / 8) + 1;
-  const toTest = weeksToTest(st);
-  const cycle = Array.from({ length: 8 }, (_, i) => {
-    const kind = i === 7 ? 'test' : i === 6 ? 'deload' : 'build';
-    return `<li class="${kind} ${i < cyc ? 'past' : i === cyc ? 'now' : ''}"><i></i><span>${i === 7 ? 'Test' : i === 6 ? 'Desc.' : `S${i + 1}`}</span></li>`;
-  }).join('');
-  const days = DAY_KEYS.map((k, i) => {
-    const D = dayPlan(st, k); const date = iso(addDays(mon, i));
-    const ss = st.sessions.filter((x) => x.date === date || (x.day === k && x.date >= iso(mon) && x.date <= iso(addDays(mon, 6))));
-    const done = ss.some((x) => x.done && x.day === k); const miss = !done && ss.some((x) => x.missed && x.day === k);
-    const parts = sessionParts(D, k, {}); const tot = parts.reduce((a, p) => a + p.min, 0) || 1;
-    const state = done ? '<em class="st ok">✓ făcut</em>' : miss ? '<em class="st miss">ratat</em>' : k === tk ? '<em class="st now">azi</em>' : date < today() ? '<em class="st">—</em>' : '';
-    return `<li><button class="dcard ${k === tk ? 'today' : ''} ${done ? 'done' : ''}" data-a="dayInfo" data-v="${k}">
-      <div class="dc-l"><b>${D.name.slice(0, 2)}</b><span>${parseIso(date).getDate()}</span></div>
-      <div class="dc-m"><h3>${esc(D.title)}</h3><p>${esc(D.focus)}</p>
-        <div class="dc-bar">${parts.map((p) => `<i class="${p.cls}" style="flex:${p.min / tot}"></i>`).join('')}</div>
-        <p class="dc-t">~${parts.reduce((a, p) => a + p.min, 0)} min · ${parts.map((p) => p.name).join(' · ')}</p></div>
-      <div class="dc-r">${state}</div></button></li>`;
-  }).join('');
-  const wkDone = DAY_KEYS.filter((k) => st.sessions.some((x) => x.day === k && x.done && x.date >= iso(mon) && x.date <= iso(addDays(mon, 6)))).length;
-  return `<section class="pagehead"><h1>Planul</h1><p>Hybrid split axat pe alergare. Construit pentru mușchi, construit pentru performanță.</p></section>
-    <section class="cycle">
+  const tab = ui.planTab || 'azi';
+  const D = dayPlan(st, tk); const parts = sessionParts(D, tk, {});
+  const est = parts.reduce((a, p) => a + p.min, 0);
+  const nEx = (D.lifts?.list.length || 0) + (D.core?.list.length || 0) + parts.filter((p) => !['lift', 'core'].includes(p.cls)).length;
+  const tabs = [['azi', 'Azi'], ['sapt', 'Săptămâna'], ['ciclu', 'Ciclul']];
+  let body = '';
+  if (tab === 'azi') {
+    const rows = overviewRows(D, tk);
+    body = `
+    <section class="tcard">
+      <img src="assets/g-bench.webp" alt="">
+      <div class="tcard-in">
+        <p class="tlabel">${I.target}<span>Antrenamentul de azi</span></p>
+        <h2 class="brush">${esc(D.title)}</h2>
+        <p class="tsub">${esc(D.focus)}</p>
+        <div class="tmeta"><span>${I.clock}≈ ${est} min</span><span>${I.bars}${nEx} exerciții</span></div>
+      </div>
+      <i class="tday">Ziua ${D.n}/7</i>
+      <button class="cta cta-sm" data-a="goAzi" data-v="${tk}">${I.play}<span>Începe</span></button>
+    </section>
+    <div class="gsec"><h2>Prezentarea antrenamentului</h2></div>
+    <ol class="ovl">${rows.map((r, i) => `<li><button data-a="dayInfo" data-v="${tk}"><i>${i + 1}</i><div><b>${esc(r.t)}</b><small>${esc(r.s)}</small></div><img src="assets/${r.img}.webp" alt="" loading="lazy">${I.right}</button></li>`).join('')}</ol>
+    <section class="noexc">${I.crown}<p class="brush">Fără scuze.</p><button data-a="tab" data-v="prog">${I.bars}<span>Fii<br>constant</span></button></section>`;
+  } else if (tab === 'sapt') {
+    const cards = DAY_KEYS.map((k, i) => {
+      const Dk = dayPlan(st, k); const date = iso(addDays(mon, i));
+      const sx = st.sessions.find((x) => x.day === k && x.date >= iso(mon) && x.date <= iso(addDays(mon, 6)));
+      const done = !!sx?.done; const miss = !done && !!sx?.missed;
+      const p = sessionParts(Dk, k, {}); const tot = p.reduce((a, q) => a + q.min, 0) || 1;
+      return `<li><article class="wk ${k === tk ? 'today on' : ''} ${done ? 'done' : ''}">
+        <i class="wk-n" aria-hidden="true">${String(i + 1).padStart(2, '0')}</i><i class="wk-aura" aria-hidden="true"></i>
+        <p class="wk-k">${Dk.name} · ${parseIso(date).getDate()}</p>
+        <h3 class="brush">${esc(Dk.title)}</h3><p class="wk-s">${esc(Dk.focus)}</p>
+        <div class="dc-bar">${p.map((q) => `<i class="${q.cls}" style="flex:${q.min / tot}"></i>`).join('')}</div>
+        <p class="wk-t">~${tot} min · ${p.length} ${p.length === 1 ? 'bloc' : 'blocuri'}</p>
+        <p class="wk-st">${done ? '<em class="st ok">✓ făcut</em>' : miss ? '<em class="st miss">ratat</em>' : k === tk ? '<em class="st now">azi</em>' : ''}</p>
+        <div class="row"><button class="btn sm" data-a="dayInfo" data-v="${k}">Detalii</button><button class="btn sm pri" data-a="goAzi" data-v="${k}">Deschide</button></div>
+      </article></li>`;
+    }).join('');
+    body = `<p class="mut mt12" style="font-size:14px">Glisează prin zilele săptămânii.</p><ol class="wks flow">${cards}</ol>
+    <div class="legend"><span><i style="background:var(--run)"></i>Anduranță</span><span><i style="background:var(--lift)"></i>Forță</span><span><i style="background:var(--int)"></i>Intensitate</span><span><i style="background:var(--test)"></i>Abdomen / test</span><span><i style="background:var(--rest)"></i>Recuperare</span></div>`;
+  } else {
+    const cyc = w % 8; const cycNo = Math.floor(w / 8) + 1; const toTest = weeksToTest(st);
+    const cycle = Array.from({ length: 8 }, (_, i) => `<li class="${i === 7 ? 'test' : i === 6 ? 'deload' : 'build'} ${i < cyc ? 'past' : i === cyc ? 'now' : ''}"><i></i><span>${i === 7 ? 'Test' : i === 6 ? 'Desc.' : `S${i + 1}`}</span></li>`).join('');
+    const wkDone = DAY_KEYS.filter((k) => st.sessions.some((x) => x.day === k && x.done && x.date >= iso(mon) && x.date <= iso(addDays(mon, 6)))).length;
+    body = `<section class="cycle mt12">
       <div class="cy-h"><div><p class="eyebrow">Ciclul ${cycNo}</p><h2>Săptămâna ${cyc + 1} din 8</h2></div>${ringSmall(wkDone, 7)}</div>
       <ol class="cy">${cycle}</ol>
       <p class="mut" style="font-size:13px">${isTestWeek(st) ? 'Săptămâna de test: repere noi pentru toate țintele.' : isDeload(st) ? 'Descărcare: volum redus, consolidezi adaptările.' : cyc < 6 ? `Construcție. Descărcarea vine în săptămâna 7, testul în ${toTest === 1 ? 'săptămâna viitoare' : `${toTest} săptămâni`}.` : 'Urmează testul.'}</p>
     </section>
-    <ol class="dcards">${days}</ol>
-    <div class="legend"><span><i style="background:var(--run)"></i>Anduranță</span><span><i style="background:var(--lift)"></i>Forță</span><span><i style="background:var(--int)"></i>Intensitate</span><span><i style="background:var(--test)"></i>Abdomen / test</span><span><i style="background:var(--rest)"></i>Recuperare</span></div>
     <div class="frame mt16"><div class="run"><b>3</b><span>alergări: ușoară, prag, lungă</span></div><div class="lift"><b>3</b><span>upper: forță + hipertrofie</span></div><div class="low"><b>1</b><span>lower: performanță</span></div><div class="int"><b>1</b><span>condiție hibridă</span></div></div>
     <h3 class="sec">Cum progresezi</h3>
     <ul class="bul">
@@ -414,9 +514,16 @@ function viewPlan() {
       <li><b>Prag:</b> 4×6 → 5×6 → 6×6 → 5×7 → 4×8 → 5×8 → pauză 75 s → 60 s.</li>
       <li><b>Condiție:</b> Engine Builder câștigă densitate, Norvegianul 4×4 câștigă output la același puls, AMRAP-ul câștigă repetări (+5%).</li>
       <li><b>Abdomen și greutatea corpului:</b> pornești de la 60% din maxim, +1 repetare (sau +5 s) când bifezi tot, test nou la 4 săptămâni.</li>
-      <li><b>Ciclu de 8 săptămâni:</b> 6 de construcție, a 7-a descărcare, a 8-a test. Descărcare și mai devreme, dacă readiness-ul scade.</li>
+      <li><b>Ciclu de 8 săptămâni:</b> 6 de construcție, a 7-a descărcare, a 8-a test.</li>
     </ul>
     <p class="dim mt16" style="font-size:12.5px">Bazat pe cadrul Hybrid365 (run-focused). Modificări: Hack Squat în loc de Back Squat, Leg Extension în loc de Walking Lunge, bloc de abdomen, Norvegianul 4×4 în Opțiunea A, circuit Squats / Push-ups / Sit-ups / Pull-ups în Opțiunea B.</p>`;
+  }
+  return `<section class="ghero ghero-s">
+      <img class="ghero-img" src="assets/g-train.webp" alt="">
+      <div class="ghero-in"><h1 class="brush big">Planul</h1><p class="tagline">Disciplina îți<br>aduce libertatea.</p></div>
+    </section>
+    <nav class="utabs" role="tablist">${tabs.map(([k2, l]) => `<button role="tab" data-a="planTab" data-v="${k2}" aria-selected="${tab === k2}">${l}</button>`).join('')}</nav>
+    ${body}`;
 }
 
 function dayInfoSheet(k) {
@@ -545,7 +652,7 @@ function viewCoach() {
   const wNow = weekIndex(st); const sunday = new Date().getDay() === 0;
   const repW = sunday ? wNow : wNow - 1;
   const older = []; for (let i = repW - 1; i >= Math.max(0, repW - 8); i--) older.push(i);
-  return `<section class="coachhero"><img src="assets/hero.webp" alt="Sportiv mascat, cu cagulă neagră"><div class="cap"><h1>Antrenorul</h1><p>${esc(name)}, ${esc(quote.charAt(0).toLowerCase() + quote.slice(1))}</p></div></section>
+  return `<section class="coachhero"><img src="assets/hero.webp" alt="Sportiv mascat, cu cagulă neagră"><div class="cap"><p class="tagline">Antrenorul</p><h1 class="brush">Salut, ${esc(name)}.</h1><p>${esc(quote)}</p></div></section>
     ${repW >= 0 ? reportCard(weeklyReport(st, repW), true) : `<div class="panel"><h3>Feedback-ul săptămânii</h3><p class="mut mt8" style="font-size:14px">Duminică seara primești primul raport: ce a mers, ce corectezi și țintele pentru săptămâna următoare.</p></div>`}
     ${ins.map((x) => `<article class="ins ${x.tone}"><i></i><div><h3>${esc(x.title)}</h3><p>${esc(x.body)}</p>${x.action ? `<button class="btn sm" data-a="${x.action.do ? x.action.do : 'go'}" data-v="${x.action.go || ''}">${x.action.label}</button>` : ''}</div></article>`).join('')}
     <div class="panel"><h3>Țintele următoare</h3>${tg.map((t) => `<div class="tgt"><b>${esc(t.n)}</b><span>${esc(t.v)}</span><small>${esc(t.s)}</small></div>`).join('')}</div>
@@ -840,8 +947,11 @@ function viewChallenges() {
   const seg = ui.chSeg || 'races';
   const segs = [['races', 'Curse'], ['days', '30 de zile'], ['disc', 'Disciplină']];
   const body = seg === 'days' ? daysSeg() : seg === 'disc' ? discSeg() : racesSeg();
-  return `<section class="pagehead"><h1>Provocări</h1><p>Curse simulate, provocări de 30 de zile și disciplină.</p></section>
-    <div class="seg chseg" role="tablist">${segs.map(([k, l]) => `<button role="tab" data-a="chSeg" data-v="${k}" aria-pressed="${seg === k}">${l}</button>`).join('')}</div>
+  return `<section class="ghero ghero-s">
+      <img class="ghero-img" src="assets/g-c1.webp" alt="">
+      <div class="ghero-in"><h1 class="brush big">Provocări</h1><p class="tagline">Curse, 30 de zile,<br>disciplină.</p></div>
+    </section>
+    <nav class="utabs" role="tablist">${segs.map(([k, l]) => `<button role="tab" data-a="chSeg" data-v="${k}" aria-selected="${seg === k}">${l}</button>`).join('')}</nav>
     ${body}`;
 }
 
@@ -854,11 +964,13 @@ function racesSeg() {
     const pb = r.levels.map((_, j) => bestTime(st, r.id, j));
     const top = pb.reduce((b, v, j) => (v !== undefined ? j : b), -1);
     const on = ui.raceOpen === r.id;
-    return `<li><article class="rc ${on ? 'on' : ''}">
+    return `<li><article class="rc ${on ? 'on' : ''}" style="--i:${i}">
       <i class="rc-n" aria-hidden="true">${String(i + 1).padStart(2, '0')}</i>
+      <i class="rc-aura" aria-hidden="true"></i>
+      <div class="rc-orb" aria-hidden="true"><i class="rc-ring"></i><i class="rc-ring two"></i>${I.trophy}</div>
       <p class="rc-k">Misiunea ${String(i + 1).padStart(2, '0')}</p>
       <h3>${esc(r.name.replace(/ Simulation$/, ''))}</h3><p class="rc-s">${esc(r.sub)}</p>
-      <div class="rc-lad" aria-label="Niveluri cu record: ${pb.filter((v) => v !== undefined).length} din 5">${pb.map((v, j) => `<i class="${v !== undefined ? 'on' : ''}">${ROMAN[j]}</i>`).join('')}</div>
+      <div class="rc-lad" aria-label="Niveluri cu record: ${pb.filter((v) => v !== undefined).length} din 5">${pb.map((v, j) => `<i class="${v !== undefined ? 'on' : ''}" style="--j:${j}">${ROMAN[j]}</i>`).join('')}</div>
       <p class="rc-pb">${top >= 0 ? `<b>${LEVEL_NAMES[top]}</b> ${raceTime(pb[top])}` : 'Niciun record încă'}</p>
       <button class="btn sm ${on ? '' : 'pri'}" data-a="raceOpen" data-v="${r.id}">${on ? 'Ascunde nivelurile' : 'Alege nivelul'}</button>
     </article></li>`;
@@ -869,7 +981,7 @@ function racesSeg() {
   return `<div class="kpis kpi3"><div class="kpi"><b class="num">${st.races.length}</b><span>curse terminate</span></div><div class="kpi"><b class="num">${pbs}</b><span>recorduri din ${RACES.length * 5}</span></div><div class="kpi"><b>${high >= 0 ? ROMAN[high] : '–'}</b><span>${high >= 0 ? LEVEL_NAMES[high] : 'nivel atins'}</span></div></div>
     ${run && cur ? `<button class="banner mt12" data-a="raceResume"><span>${esc(cur.name)} · ${esc(cur.levels[run.lvl].name)} e în desfășurare</span><b>Continuă</b></button>` : ''}
     <h3 class="sec">Alege misiunea</h3><p class="mut" style="font-size:13.5px">Glisează prin curse. Alege nivelul care te provoacă, nu pe cel mai mare.</p>
-    <ol class="rcs">${cards}</ol>
+    <ol class="rcs flow">${cards}</ol>
     ${levels}
     ${done.length ? `<div class="panel"><h3>Terminate</h3><ul class="hist">${done.map((e) => `<li><button><span class="dd">${fmtDate(e.date)}</span><span><b>${esc(e.name)}</b><small>${raceTime(e.dur)}</small></span><span></span></button></li>`).join('')}</ul></div>` : ''}
     <p class="dim mt16" style="font-size:12.5px">Simulări de antrenament, fără legătură cu organizatorii acestor curse. Oprește-te dacă simți durere în piept, amețeală sau o accidentare.</p>`;
@@ -879,14 +991,16 @@ function daysSeg() {
   const t = today();
   return `<p class="mut" style="font-size:13.5px">Unele se bifează singure din ce notezi în AQUILA; la celelalte bifezi tu ziua.</p>` + CHALLENGES.map((c) => {
     const start = st.chal[c.id];
-    if (!start) return `<div class="panel"><div class="ph"><div><h3>${esc(c.name)}</h3><p class="mut" style="font-size:13px;margin-top:4px">${esc(c.sub)}</p></div><button class="btn sm" data-a="chStart" data-v="${c.id}">Start</button></div></div>`;
+    const img = { plan: 'g-c1', core: 'g-c2', mob: 'g-c1', steps: 'g-c3', cold: 'g-hero', breath: 'g-train' }[c.id] || 'g-c2';
+    if (!start) return `<article class="chc"><img src="assets/${img}.webp" alt=""><div><h3 class="brush">${esc(c.name)}</h3><p>${esc(c.sub)}</p><button class="btn sm pri mt12" data-a="chStart" data-v="${c.id}">Pornește</button></div></article>`;
     const days = challengeDays(st, c, start); const n = days.filter(Boolean).length;
     const day = Math.min(CHALLENGE_DAYS + 1, daysBetween(start, t) + 1); const over = day > CHALLENGE_DAYS;
     const todayHit = days[day - 1]; const manualToday = !!st.chalManual?.[c.id]?.[t];
-    return `<div class="panel ${n === CHALLENGE_DAYS ? 'won' : ''}"><div class="ph"><h3>${esc(c.name)}</h3><span class="pill">${n} din ${CHALLENGE_DAYS}</span></div>
-      <p class="mut mt8" style="font-size:13px">${over ? 'Provocare încheiată.' : `Ziua ${day}. ${esc(c.sub)}`}</p>
+    return `<article class="chc on ${n === CHALLENGE_DAYS ? 'won' : ''}"><img src="assets/${img}.webp" alt=""><div>
+      <h3 class="brush">${esc(c.name)}</h3><p>${over ? 'Provocare încheiată.' : `Ziua ${day}. ${esc(c.sub)}`}</p>
+      <div class="chbar"><i style="width:${Math.round(n / CHALLENGE_DAYS * 100)}%"></i></div><p class="chmeta"><b>${Math.round(n / CHALLENGE_DAYS * 100)}%</b><span>${over ? 'gata' : `${CHALLENGE_DAYS - day + 1} zile rămase`}</span></p>
       <div class="ch-grid" aria-hidden="true">${days.map((d, i) => `<i class="${d ? 'on' : i + 1 === day ? 'now' : ''}"></i>`).join('')}</div>
-      <div class="row mt12">${!over ? `<button class="btn sm ${todayHit ? '' : 'pri'}" data-a="chTick" data-v="${c.id}">${manualToday ? 'Debifează azi' : todayHit ? 'Bifat azi ✓' : 'Bifează azi'}</button>` : ''}<button class="linkbtn" data-a="chStop" data-v="${c.id}">${over ? 'Închide' : 'Oprește'}</button></div></div>`;
+      <div class="row mt12">${!over ? `<button class="btn sm ${todayHit ? '' : 'pri'}" data-a="chTick" data-v="${c.id}">${manualToday ? 'Debifează azi' : todayHit ? 'Bifat azi ✓' : 'Bifează azi'}</button>` : ''}<button class="linkbtn" data-a="chStop" data-v="${c.id}">${over ? 'Închide' : 'Oprește'}</button></div></div></article>`;
   }).join('');
 }
 
@@ -930,7 +1044,7 @@ function ringSmall(n, of, size = 64) {
 /* ───────── sheets ───────── */
 function sheet(html) {
   const o = document.getElementById('overlay');
-  o.innerHTML = `<div class="scrim" data-a="closeSheet"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div></div>`;
+  o.innerHTML = `<div class="scrim" data-a="closeSheet"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div><button class="sheet-x" data-a="closeSheet2" aria-label="Închide fereastra"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>${html}</div></div>`;
 }
 const closeSheet = () => { document.getElementById('overlay').querySelector('.scrim')?.remove(); };
 
@@ -953,17 +1067,6 @@ function settingsSheet() {
     <h3 class="sec">Săptămâna de test</h3>
     <p class="mut" style="font-size:13.5px">Automat la fiecare 8 săptămâni. ${isTestWeek(st) ? 'Săptămâna asta e de test.' : `Următoarea: ${weeksToTest(st) === 1 ? 'săptămâna viitoare' : `peste ${weeksToTest(st)} săptămâni`}.`}</p>
     <div class="row wrap mt8">${isTestWeek(st) ? '<button class="btn sm" data-a="testOff">Anulează testul săptămâna asta</button>' : '<button class="btn sm" data-a="testOn">Fă săptămâna asta de test</button>'}</div>
-    <h3 class="sec">Melodia de pornire</h3>
-    ${ui.songName === 'Câștig fiecare secundă.mp3' ? '<div class="songbox"><p><b>Câștig fiecare secundă</b> e activă ✓ și pornește când atingi ecranul de deschidere.</p></div>' : `<div class="songbox"><p><b>Câștig fiecare secundă</b> e deja în aplicație, criptată. Scrie codul primit de la antrenor o singură dată și devine melodia de pornire.</p>
-      <div class="row mt8"><label class="field" style="flex:1"><span class="sr">Codul melodiei</span><input id="songCode" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-…" style="text-align:left;letter-spacing:.06em"></label><button class="btn sm pri" data-a="songUnlock">Activează</button></div></div>`}
-    <label class="lbl" for="introUrl">Link spre piesă (YouTube sau fișier MP3)</label>
-    <input class="in" id="introUrl" data-link="1" type="url" inputmode="url" autocomplete="off" placeholder="https://youtu.be/…" style="text-align:left" value="${esc(s.introUrl || '')}">
-    <p class="mut mt8" style="font-size:13px">${(() => { const l = parseLink(s.introUrl); if (!s.introUrl) return 'Lipește linkul piesei de pe YouTube. Dacă linkul are „?t=…”, secunda de start se completează singură.'; if (!l) return 'Linkul nu e recunoscut. Folosește un link YouTube sau unul direct spre un fișier .mp3 / .m4a.'; if (l.type === 'unsupported') return 'Spotify, Apple Music și altele nu permit redarea în alte aplicații. Folosește linkul piesei de pe YouTube.'; return l.type === 'yt' ? 'Link YouTube recunoscut. Clipul apare pe ecranul de deschidere cât cântă fragmentul.' : 'Fișier audio recunoscut.'; })()}</p>
-    <p class="mut mt12" style="font-size:13.5px">Sau alegi un fișier audio de pe telefon (rămâne doar pe acest dispozitiv). Linkul are prioritate.</p>
-    <p class="mt8" style="font-size:14px">${ui.songName ? `Fișier: <b>${esc(ui.songName)}</b>` : 'Niciun fișier ales.'}</p>
-    <div class="row wrap mt8"><label class="btn sm">${ui.songName ? 'Schimbă' : 'Alege fișierul'}<input type="file" accept="audio/*" data-a="songFile" hidden></label>${ui.songName ? '<button class="btn sm" data-a="songTest">Ascultă</button><button class="btn sm danger" data-a="songDel">Șterge</button>' : ''}</div>
-    <div class="grid2"><div><label class="lbl">Pornește de la secunda</label><input class="in" data-s="introStart" inputmode="numeric" value="${s.introStart ?? 0}"></div><div><label class="lbl">Durata fragmentului (s)</label><input class="in" data-s="introDur" inputmode="numeric" value="${s.introDur ?? 25}"></div></div>
-    ${sw('introOn', 'Melodia la deschidere')}
     <h3 class="sec">Date</h3>
     <div class="row wrap"><button class="btn sm" data-a="export">Exportă backup</button><button class="btn sm" data-a="csv">Export CSV</button><label class="btn sm">Importă<input type="file" accept="application/json" data-a="import" hidden></label><button class="btn sm danger" data-a="reset">Șterge tot</button></div>
     <p class="dim mt16" style="font-size:12.5px">AQUILA rulează offline. Datele stau doar în acest browser — exportă un backup periodic. Instrument de coaching sportiv, nu dispozitiv medical.</p>`);
@@ -1020,7 +1123,6 @@ function download(blob, name) {
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(u); a.remove(); }, 4000);
 }
 function keepRq() { for (const k of ['rhr', 'hrv']) { const v = readRow(`[data-rq="${k}"]`); if (v != null) ui.rq[k] = v === '' ? undefined : +numOr(v) || undefined; } }
-let songRec = null; // înregistrarea melodiei, încărcată la pornire: pe iPhone redarea trebuie pornită sincron din atingere
 
 function finishSession() {
   const sess = ensureSess(curDay());
@@ -1166,6 +1268,12 @@ const actions = {
   },
   reopen: (el) => { const s = st.sessions.find((x) => x.id === el.dataset.id); if (s) { s.done = false; s.prs = []; persist(); render(); } },
   dayInfo: (el) => dayInfoSheet(el.dataset.v),
+  goSession: () => {
+    const el = document.querySelector('#session') || document.querySelector('.ready') || document.querySelector('.finish');
+    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  },
+  planTab: (el) => { ui.planTab = el.dataset.v; render(); },
+  goAzi: (el) => { ui.day = el.dataset.v || null; ui.tab = 'azi'; render(); scrollTo(0, 0); },
   chSeg: (el) => { ui.chSeg = el.dataset.v; render(); },
   raceOpen: (el) => { ui.raceOpen = ui.raceOpen === el.dataset.v ? null : el.dataset.v; render(); },
   raceResume: () => openRace(appCtx),
@@ -1237,22 +1345,6 @@ const actions = {
   qBack: () => { collectQ(); ui.qStep = Math.max(0, (ui.qStep || 0) - 1); qRender(); },
   qSave: () => { collectQ(); const err = qValidate(); if (err) { toast(err); return; } saveProfile(); },
   profile: () => { ui.qMode = 'sheet'; ui.qStep = 0; ui.q = JSON.parse(JSON.stringify(st.profile || {})); profileSheet(); },
-  songUnlock: (el) => {
-    const code = (readRow('#songCode') || '').trim(); if (!code) { toast('Scrie codul melodiei.'); return; }
-    el.disabled = true; el.textContent = 'Se activează…';
-    unlockBundled(code).then((name) => {
-      getSong().then((r) => { songRec = r; });
-      ui.songName = name; st.settings.introUrl = ''; st.settings.introOn = true; st.settings.introStart = 56.8; st.settings.introDur = 24; persist(); settingsSheet();
-      toast('Melodia e activă. Pornește când atingi ecranul de deschidere.');
-    }).catch((e) => { el.disabled = false; el.textContent = 'Activează'; toast(/rețea/.test(e?.message) ? 'Nu am putut descărca melodia. Verifică internetul.' : 'Cod greșit. Verifică literele și cifrele.'); });
-  },
-  songToggle: () => {
-    st.settings.introOn = st.settings.introOn === false; persist();
-    if (!st.settings.introOn) stopSong(); else if (songRec) playSong(songRec, st.settings.introStart ?? 0, st.settings.introDur || 24);
-    toast(st.settings.introOn ? 'Melodia pornită.' : 'Melodia oprită.'); render();
-  },
-  songTest: () => { if (songRec) playSong(songRec, st.settings.introStart || 0, Math.min(10, st.settings.introDur || 25)); else toast('Nicio melodie salvată.'); },
-  songDel: () => { delSong().then(() => { ui.songName = null; songRec = null; stopSong(true); settingsSheet(); toast('Melodia a fost ștearsă.'); }); },
   cardioSet: (el) => { st.settings.cardio = el.dataset.v; persist(); settingsSheet(); render(); },
   reds: () => { ui.reds = {}; redsSheet(); },
   redsAns: (el) => { ui.reds[el.dataset.k] = el.dataset.v === 'true'; redsSheet(); },
@@ -1295,20 +1387,6 @@ document.addEventListener('change', (e) => {
   const t = e.target;
   if (t.dataset.a === 'progSel') { ui.prog = t.value; render(); return; }
   if (t.dataset.a === 'repSel') { ui.rep = t.value; render(); return; }
-  if (t.dataset.link) {
-    st.settings.introUrl = t.value.trim();
-    const l = parseLink(st.settings.introUrl);
-    if (l?.start != null && !st.settings.introStart) st.settings.introStart = l.start;
-    persist(); settingsSheet();
-    toast(!st.settings.introUrl ? 'Link șters.' : l?.type === 'yt' ? 'Link YouTube salvat.' : l?.type === 'audio' ? 'Link audio salvat.' : 'Linkul nu poate fi redat.');
-    return;
-  }
-  if (t.dataset.a === 'songFile') {
-    const f = t.files[0]; if (!f) return;
-    if (f.size > 40 * 1024 * 1024) { toast('Fișierul e prea mare (peste 40 MB). Alege un MP3 sau M4A.'); return; }
-    putSong(f).then(() => { ui.songName = f.name; songRec = { blob: f, name: f.name }; settingsSheet(); toast('Melodia de pornire a fost salvată.'); }).catch(() => toast('Nu am putut salva fișierul pe dispozitiv.'));
-    return;
-  }
   if (t.dataset.a === 'import') {
     const f = t.files[0]; if (!f) return;
     f.text().then((txt) => { try { const d = JSON.parse(txt); if (!d.v || !Array.isArray(d.sessions)) throw new Error(); st = migrate(d); sound.on = st.settings.sound; sound.vib = st.settings.vibrate; persist(); closeSheet(); render(); toast('Backup importat.'); } catch { toast('Fișierul nu e un backup AQUILA valid.'); } });
@@ -1350,42 +1428,7 @@ document.addEventListener('touchend', (e) => { const n = Date.now(); if (n - las
 ui.open.add(DAYS[todayKey()].run ? 'run' : DAYS[todayKey()].threshold ? 'thr' : DAYS[todayKey()].lifts ? 'lifts' : 'rec');
 render();
 // deschiderea: cu melodie (atingere obligatorie pentru sunet) sau fără
-(async () => {
-  const splash = document.querySelector('.splash');
-  const failsafe = setTimeout(() => splash.classList.add('out'), 15000); // în niciun caz nu rămânem blocați pe deschidere
-  splash.addEventListener('transitionend', () => clearTimeout(failsafe), { once: true });
-  let rec = null;
-  try { rec = await getSong(); } catch { rec = null; }
-  songRec = rec;
-  ui.songName = rec?.name || null;
-  const link = parseLink(st.settings.introUrl);
-  const on = st.settings.introOn !== false && st.profile;
-  if (on && link && (link.type === 'yt' || link.type === 'audio')) {
-    const start = st.settings.introStart || 0; const dur = st.settings.introDur || 25;
-    let entered = false;
-    const enter = () => { if (entered) return; entered = true; if (link.type === 'yt') pl.stop(); splash.classList.add('out'); };
-    const pl = prepareLink(link, document.getElementById('ytplayer'), start, dur, { onEnd: enter });
-    splash.classList.add('tap'); splash.querySelector('.tapmsg').hidden = false; splash.removeAttribute('aria-hidden');
-    splash.addEventListener('click', () => {
-      pl.play();
-      if (link.type === 'audio') { entered = true; splash.classList.add('out'); return; }
-      splash.classList.add('playing'); splash.querySelector('.tapmsg').hidden = true; splash.querySelector('.ytcard').hidden = false;
-      document.getElementById('ytEnter').addEventListener('click', (e) => { e.stopPropagation(); enter(); });
-    }, { once: true });
-    return;
-  }
-  if (rec && on) {
-    const start = st.settings.introStart ?? 0; const dur = st.settings.introDur || 25;
-    // momentul de impact: la piesa AQUILA, drop-ul vine la ~60,8 s; deschiderea se rupe exact atunci
-    const hit = rec.name === 'Câștig fiecare secundă.mp3' && start < 60.8 && start > 50 ? (60.8 - start) * 1000 : 900;
-    const reveal = () => { splash.classList.add('hit'); setTimeout(() => splash.classList.add('out'), 380); };
-    const auto = await tryAutoplay(rec, start, dur);
-    if (auto) { splash.classList.add('playing-a'); const t = setTimeout(reveal, hit); splash.addEventListener('click', () => { clearTimeout(t); reveal(); }, { once: true }); return; }
-    splash.classList.add('tap'); splash.querySelector('.tapmsg').hidden = false; splash.removeAttribute('aria-hidden');
-    splash.addEventListener('click', () => {
-      playSong(rec, start, dur); splash.classList.add('playing-a'); splash.querySelector('.tapmsg').hidden = true;
-      const t = setTimeout(reveal, hit); splash.addEventListener('click', () => { clearTimeout(t); reveal(); }, { once: true });
-    }, { once: true });
-  } else setTimeout(() => splash.classList.add('out'), 1300);
-})();
+// deschiderea: fără muzică; ștergem și melodia salvată anterior pe dispozitiv
+try { indexedDB.deleteDatabase('aquila-media'); } catch { /* */ }
+setTimeout(() => document.querySelector('.splash')?.classList.add('out'), 1400);
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
