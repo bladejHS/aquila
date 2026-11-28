@@ -39,6 +39,8 @@ const I = {
   target: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>',
   right: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
   arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+  bulb: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2V17h5v-1.1c0-.8.4-1.5 1-2A6 6 0 0012 3z"/></svg>',
+  steps: '<svg viewBox="0 0 24 24" fill="currentColor"><ellipse cx="8" cy="7" rx="3" ry="4.5"/><ellipse cx="16" cy="12" rx="3" ry="4.5"/><rect x="5.5" y="12.5" width="5" height="3" rx="1.5"/><rect x="13.5" y="17.5" width="5" height="3" rx="1.5"/></svg>',
   crown: '<svg viewBox="0 0 64 48" fill="currentColor"><circle cx="6" cy="14" r="4"/><circle cx="20" cy="6" r="4"/><circle cx="32" cy="3" r="3.5"/><circle cx="44" cy="6" r="4"/><circle cx="58" cy="14" r="4"/><path d="M8 20l10 6 6-14 8 12 8-12 6 14 10-6-4 20H12z"/><rect x="12" y="42" width="40" height="5" rx="2.5"/></svg>',
   trophy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 01-10 0zM7 6H4v2a3 3 0 003 3M17 6h3v2a3 3 0 01-3 3M9 21h6M12 14v7"/></svg>',
   sndOn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg>',
@@ -652,8 +654,41 @@ function viewCoach() {
   const wNow = weekIndex(st); const sunday = new Date().getDay() === 0;
   const repW = sunday ? wNow : wNow - 1;
   const older = []; for (let i = repW - 1; i >= Math.max(0, repW - 8); i--) older.push(i);
-  return `<section class="coachhero"><img src="assets/hero.webp" alt="Sportiv mascat, cu cagulă neagră"><div class="cap"><p class="tagline">Antrenorul</p><h1 class="brush">Salut, ${esc(name)}.</h1><p>${esc(quote)}</p></div></section>
+  // mesajul antrenorului: cea mai importantă observație de azi, spusă direct
+  const tk = todayKey(); const Dt = dayPlan(st, tk); const sT = findSess(today(), tk);
+  const alert = ins.find((x) => x.tone === 'alert');
+  const msg = sT?.done ? `Treabă solidă azi, ${name}. Ai bifat ${Dt.title}. Odihnă, mâncare bună și somn — mâine continuăm.`
+    : sT?.missed ? 'Ai marcat ziua ca ratată. Nu contează că ai căzut, contează că te ridici. Mâine revenim la plan.'
+    : alert ? `${alert.title}. ${alert.body}`
+    : st.sessions.some((x) => x.done) ? `Ești pe drumul bun, ${name}. Continuă să împingi. Încă un antrenament solid azi te aduce mai aproape de obiective. Fără scuze.`
+    : `Bine ai venit, ${name}. Primul antrenament stabilește ritmul. Fă-l exact cum e scris și notează tot. Fără scuze.`;
+  const TIPS = ['Concentrează-te pe repetări controlate și formă corectă. Calitatea bate cantitatea.', 'Alergarea ușoară rămâne ușoară: dacă nu poți vorbi în propoziții, ești prea rapid.',
+    'Ultima serie e cea care contează. Lasă 1–2 repetări în rezervă, nu ego-ul să decidă.', 'Bea apă înainte să-ți fie sete. 0,5 l cu o oră înainte de antrenament.',
+    'Somnul e cel mai puternic supliment. Țintește 7,5–9 ore în seara asta.', 'Proteine la fiecare masă: 30–40 g ajută recuperarea după fiecare sesiune.',
+    'Încălzirea nu e opțională. 10 minute acum te scutesc de săptămâni pierdute.', 'Notează fiecare serie. Ce nu măsori, nu poți îmbunătăți.'];
+  const tip = TIPS[Math.floor(Date.now() / 86400000) % TIPS.length];
+  const hhmm = new Date().toTimeString().slice(0, 5);
+  const nEx = (Dt.lifts?.list.length || 0) + (Dt.core?.list.length || 0);
+  const steps = st.chal.steps; const disc = st.disc;
+  const plan = [
+    { n: 1, ic: I.dumb, t: sT?.done ? 'Antrenamentul de azi e gata ✓' : 'Termină antrenamentul de azi', s: `${Dt.title}${nEx ? ` · ${nEx} exerciții` : ''}`, a: 'goAzi', v: tk, hot: !sT?.done },
+    { n: 2, ic: I.steps, t: 'Fă 10.000 de pași', s: steps ? 'Bifează ziua în provocarea de 30 de zile' : 'Rămâi activ toată ziua', a: 'goChal', v: 'days' },
+    { n: 3, ic: I.prog, t: 'Păstrează-ți disciplina', s: disc.dopa.started ? `Dopamine Discipline: ${(disc.dopa.days[today()] || []).length}/7 reguli azi` : 'Ține motivația sus', a: 'goChal', v: 'disc' },
+  ];
+  return `<section class="chero">
+      <img class="chero-img" src="assets/g-coach-hero.webp" alt="">
+      <div class="chero-in"><img class="chero-logo" src="assets/grind-mark.png" alt=""><p class="brush chero-t">Antrenorul</p><p class="tagline">Disciplina îți<br>aduce libertatea.</p></div>
+    </section>
+    <article class="cmsg">
+      <img src="assets/g-avatar.png" alt="">
+      <div><p class="cmsg-h"><b>Antrenorul tău</b><span>Azi, ${hhmm}</span></p><p class="cmsg-t">${esc(msg)}</p><p class="brush cmsg-go">Hai să-i dăm!</p></div>
+    </article>
+    <article class="ctip">${I.bulb}<div><p class="ctip-h">Sfatul zilei</p><p>${esc(tip)}</p></div></article>
+    <div class="gsec"><h2>Planul antrenorului</h2></div>
+    <ol class="cplan">${plan.map((x) => `<li><button class="${x.hot ? 'hot' : ''}" data-a="${x.a}" data-v="${x.v}"><span class="cp-ic">${x.ic}<i>${x.n}</i></span><div><b>${esc(x.t)}</b><small>${esc(x.s)}</small></div>${I.right}</button></li>`).join('')}</ol>
+    <section class="strong"><img src="assets/g-dumb.webp" alt=""><p class="brush">Mai puternici</p><p class="brush red">împreună.</p>${I.crown}</section>
     ${repW >= 0 ? reportCard(weeklyReport(st, repW), true) : `<div class="panel"><h3>Feedback-ul săptămânii</h3><p class="mut mt8" style="font-size:14px">Duminică seara primești primul raport: ce a mers, ce corectezi și țintele pentru săptămâna următoare.</p></div>`}
+    ${ins.length ? '<div class="gsec"><h2>Ce vede antrenorul</h2></div>' : ''}
     ${ins.map((x) => `<article class="ins ${x.tone}"><i></i><div><h3>${esc(x.title)}</h3><p>${esc(x.body)}</p>${x.action ? `<button class="btn sm" data-a="${x.action.do ? x.action.do : 'go'}" data-v="${x.action.go || ''}">${x.action.label}</button>` : ''}</div></article>`).join('')}
     <div class="panel"><h3>Țintele următoare</h3>${tg.map((t) => `<div class="tgt"><b>${esc(t.n)}</b><span>${esc(t.v)}</span><small>${esc(t.s)}</small></div>`).join('')}</div>
     ${older.length ? `<div class="panel"><details class="rules"><summary>Rapoarte anterioare ${I.chev}</summary>${older.map((i) => reportCard(weeklyReport(st, i), false)).join('')}</details></div>` : ''}
@@ -1268,6 +1303,7 @@ const actions = {
   },
   reopen: (el) => { const s = st.sessions.find((x) => x.id === el.dataset.id); if (s) { s.done = false; s.prs = []; persist(); render(); } },
   dayInfo: (el) => dayInfoSheet(el.dataset.v),
+  goChal: (el) => { ui.chSeg = el.dataset.v; ui.tab = 'chal'; render(); scrollTo(0, 0); },
   goSession: () => {
     const el = document.querySelector('#session') || document.querySelector('.ready') || document.querySelector('.finish');
     el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
