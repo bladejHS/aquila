@@ -67,10 +67,9 @@ test('core weekly: sit-ups 15 +5, HLR 5 +2, plank 45 +10 s', () => {
   assert.equal(repTarget(s, 'situp', 2).per, 25); assert.equal(repTarget(s, 'hlr', 2).per, 7); assert.equal(repTarget(s, 'plank', 2).per, 45);
 });
 
-test('McGill Big 3 on Thursday, other ab days 2 sets', () => {
-  assert.deepEqual(DAYS.thu.core.list.map((x) => x.id), ['mcCurl', 'mcSide', 'mcBird']);
-  assert.ok(DAYS.mon.core.list.every((x) => x.sets === 2) && DAYS.fri.core.list.every((x) => x.sets === 2));
-  assert.deepEqual(repTarget(mk(), 'mcCurl', 3).pyr, [6, 4, 2]);
+test('ab days: 2 sets each, Thursday sit-ups + plank', () => {
+  assert.deepEqual(DAYS.thu.core.list.map((x) => x.id), ['situp', 'plank']);
+  assert.ok(['mon', 'thu', 'fri'].every((d) => DAYS[d].core.list.every((x) => x.sets === 2)));
 });
 
 test('run: +5 min after easy week, capped', () => {

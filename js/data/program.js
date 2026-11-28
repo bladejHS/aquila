@@ -133,7 +133,7 @@ export const DAYS = {
       L('hackSquat', 4, 4, 6), L('rdl', 4, 6, 8), L('legExt', 3, 8, 10), L('hipThrust', 3, 8, 10),
       L('legPress', 3, 10, 12), L('hamCurl', 3, 10, 12), L('calf', 3, 12, 15),
     ] },
-    core: { label: 'McGill Big 3', list: [L('mcCurl', 3, 0, 0), L('mcSide', 3, 0, 0), L('mcBird', 3, 0, 0)] },
+    core: { label: 'Abdomen', list: [L('situp', 2, 0, 0), L('plank', 2, 0, 0)] },
     points: ['Alergarea e ușoară — e o sesiune de „flush”, nu un antrenament.', 'Forță și calitate la ridicări, nu volum.', 'Lasă 1–2 repetări în rezervă la exercițiile compuse.', 'Mișcă-te bine, ridică puternic, recuperează inteligent.'],
     progression: ['+5 min la alergarea ușoară, sau păstrează și mergi mai relaxat.', 'Greutate în plus când toate seriile/repetările sunt atinse.', 'Calitatea mișcării crește săptămânal.'],
   },
