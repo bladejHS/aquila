@@ -494,16 +494,12 @@ export function amrapTarget(st) {
   for (const s of doneSessions(st)) {
     if (s.cond?.opt !== 'B' || !s.cond.done) continue;
     const per = s.cond.per || 10;
-    const score = (s.cond.rounds || 0) * per * 4 + (s.cond.reps || 0);
+    const score = (s.cond.rounds || 0) * per * (s.cond.n || 4) + (s.cond.reps || 0);
     target = score + Math.max(3, Math.ceil(score * 0.05));
     note = `Ultima dată: ${score} repetări. Țintă azi: ${target} (+${target - score}). Tranziții rapide, ritm constant.`;
     break;
   }
-  const pull = maxFor(st, 'pullup').value;
-  const scaling = pull != null && pull < 10
-    ? `Pull-ups: maximul tău e ${pull}. Fă ${Math.max(2, Math.floor(pull / 2))} pe rundă sau completează cu negative de 3–5 s.`
-    : null;
-  return { target, note, scaling, stations: AMRAP_STATIONS };
+  return { target, note, scaling: null, stations: AMRAP_STATIONS };
 }
 
 /* ───────── PR-uri pe sesiune ───────── */

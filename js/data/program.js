@@ -2,7 +2,7 @@
 //  • Back Squat → Hack Squat • Walking Lunge → Leg Extension
 //  • Abdomen: Hanging Leg Raise, Sit-ups, Plank (luni, joi, vineri)
 //  • Miercuri Opțiunea A: Engine Builder SAU Norvegianul 4×4
-//  • Miercuri Opțiunea B: AMRAP 10 min — Squats, Push-ups, Sit-ups, Pull-ups
+//  • Miercuri Opțiunea B: AMRAP 10 min — Squats, Push-ups, Sit-ups
 
 // kind: 'bb' (bară), 'db' (gantere, kg/mână), 'mc' (aparat), 'cb' (cablu),
 //       'wbw' (greutate corporală + încărcare: + lestat / − asistat), 'bw' (repetări), 'hold' (secunde)
@@ -196,9 +196,9 @@ export const ENGINE_LADDER = [
 export const CONDITIONING = {
   A1: { key: 'A1', name: 'Engine Builder', sub: 'Ski / Row — 8 runde × 250 m', tone: 'int' },
   A2: { key: 'A2', name: 'Norvegianul 4×4', sub: '4 × 4 min la 85–95% FCmax, 3 min recuperare activă', tone: 'int' },
-  B:  { key: 'B', name: 'Hybrid Circuit', sub: 'AMRAP 10 min: Squats · Push-ups · Sit-ups · Pull-ups', tone: 'int' },
+  B:  { key: 'B', name: 'Hybrid Circuit', sub: 'AMRAP 10 min: Squats · Push-ups · Sit-ups', tone: 'int' },
 };
-export const AMRAP_STATIONS = ['squatBw', 'pushup', 'situp', 'pullup'];
+export const AMRAP_STATIONS = ['squatBw', 'pushup', 'situp']; // fără Pull-ups (alegerea utilizatorului)
 
 export const QUOTES = [
   'Arată bine. Mișcă-te mai bine. Performează la nivel înalt.',
@@ -224,7 +224,7 @@ export const TESTS = {
   bench:     { kind: 'rm', ex: 'bench', how: 'Încălzire progresivă, apoi o serie maximă cu greutatea ta de 5–8 repetări. Notezi greutatea și repetările.' },
   wPull:     { kind: 'rm', ex: 'wPull', how: 'Pull-up cu lest (sau asistat, cu minus). O serie maximă curată.' },
   hackSquat: { kind: 'rm', ex: 'hackSquat', how: 'Încălzire progresivă, o serie maximă la greutatea de 4–6 repetări, cu 1 repetare în rezervă.' },
-  amrap:     { kind: 'amrap', name: 'Hybrid Circuit 10 min', how: 'AMRAP 10 min: 10 Squats, 10 Push-ups, 10 Sit-ups, 10 Pull-ups. Notezi rundele și repetările extra.' },
+  amrap:     { kind: 'amrap', name: 'Hybrid Circuit 10 min', how: 'AMRAP 10 min: 10 Squats, 10 Push-ups, 10 Sit-ups. Notezi rundele și repetările extra.' },
   engine:    { kind: 'time', name: 'Engine Builder 8 × 250 m', how: '8 × 250 m ski/row, 45 s pauză. Timp total de la start la ultimii 250 m.' },
   z2:        { kind: 'z2', name: 'Test aerob 30 min', unit: 'km', sec: 1800, how: '30 min la limita de sus a Zonei 2 (fără să o depășești). Notezi distanța: dacă crește la același puls, motorul aerob crește.' },
 };

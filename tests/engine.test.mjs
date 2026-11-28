@@ -114,12 +114,12 @@ test('readiness zones', () => {
   assert.equal(readiness({ sleep: 1, energy: 2, sore: 5, stress: 4 }).zone, 'red');
 });
 
-test('amrap target grows ≥3 reps and scales pull-ups', () => {
+test('amrap: 3 stations without pull-ups, target grows ≥3 reps', () => {
   const s = mk();
-  s.tests.push({ date: ago(2), ex: 'pullup', value: 4 });
-  s.sessions.push({ id: 'b', date: ago(7), day: 'wed', done: true, cond: { opt: 'B', done: true, rounds: 3, reps: 12, per: 10 } });
+  s.sessions.push({ id: 'b', date: ago(7), day: 'wed', done: true, cond: { opt: 'B', done: true, rounds: 4, reps: 12, per: 10, n: 3 } });
   const a = amrapTarget(s);
-  assert.equal(a.target, 132 + 7); assert.match(a.scaling, /Fă 2/);
+  assert.deepEqual(a.stations, ['squatBw', 'pushup', 'situp']);
+  assert.equal(a.target, 132 + 7); assert.equal(a.scaling, null);
 });
 
 test('conditioning rotates weekly', () => {

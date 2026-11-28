@@ -528,7 +528,7 @@ function viewPlan() {
       <li><b>Abdomen și greutatea corpului:</b> pornești de la 60% din maxim, +1 repetare (sau +5 s) când bifezi tot, test nou la 4 săptămâni.</li>
       <li><b>Ciclu de 8 săptămâni:</b> 6 de construcție, a 7-a descărcare, a 8-a test.</li>
     </ul>
-    <p class="dim mt16" style="font-size:12.5px">Bazat pe cadrul Hybrid365 (run-focused). Modificări: Hack Squat în loc de Back Squat, Leg Extension în loc de Walking Lunge, bloc de abdomen, Norvegianul 4×4 în Opțiunea A, circuit Squats / Push-ups / Sit-ups / Pull-ups în Opțiunea B.</p>`;
+    <p class="dim mt16" style="font-size:12.5px">Bazat pe cadrul Hybrid365 (run-focused). Modificări: Hack Squat în loc de Back Squat, Leg Extension în loc de Walking Lunge, bloc de abdomen, Norvegianul 4×4 în Opțiunea A, circuit Squats / Push-ups / Sit-ups în Opțiunea B.</p>`;
   }
   return `<section class="ghero ghero-s">
       <img class="ghero-img" src="assets/g-train.webp" alt="">
@@ -544,7 +544,7 @@ function dayInfoSheet(k) {
   if (D.run) h += `<h3 class="sec">${D.run.label}</h3><p class="mut">${D.run.min}–${D.run.max} min · ${D.run.goal}</p>${D.run.structure ? `<ul class="bul">${D.run.structure.map((s) => `<li>${s}</li>`).join('')}</ul>` : ''}`;
   if (D.threshold) h += `<h3 class="sec">Threshold Run · 45–55 min</h3><ul class="bul"><li>Încălzire 10–15 min + drills</li><li>4 × 6 min la ritm de prag, 90 s jogging ușor</li><li>Revenire 10 min</li></ul>`;
   if (D.lifts) h += `<h3 class="sec">${D.lifts.label}</h3><ul class="exlist">${D.lifts.list.map((s) => `<li class="${changed.has(s.id) ? 'new' : ''}"><span>${EX[s.id].name}</span><span>${s.sets} × ${s.min}–${s.max}</span></li>`).join('')}</ul><p class="mut mt8" style="font-size:13px">Pauză ${D.lifts.rest} s între serii.</p>`;
-  if (D.conditioning) h += `<h3 class="sec">Conditioning</h3><ul class="bul"><li><b>Opțiunea A · Engine Builder:</b> 8 runde × 250 m ski/row, 45 s pauză.</li><li><b>Opțiunea A · Norvegianul 4×4:</b> 4 × 4 min la 85–95% FCmax, 3 min recuperare activă.</li><li><b>Opțiunea B · Hybrid Circuit:</b> AMRAP 10 min — 10 Squats, 10 Push-ups, 10 Sit-ups, 10 Pull-ups.</li></ul>`;
+  if (D.conditioning) h += `<h3 class="sec">Conditioning</h3><ul class="bul"><li><b>Opțiunea A · Engine Builder:</b> 8 runde × 250 m ski/row, 45 s pauză.</li><li><b>Opțiunea A · Norvegianul 4×4:</b> 4 × 4 min la 85–95% FCmax, 3 min recuperare activă.</li><li><b>Opțiunea B · Hybrid Circuit:</b> AMRAP 10 min — 10 Squats, 10 Push-ups, 10 Sit-ups.</li></ul>`;
   if (D.finisher) h += `<h3 class="sec">Power Finisher</h3><ul class="bul"><li>EMOM 10 min alternant: minute impare ${D.finisher.odd}, pare ${D.finisher.even}.</li></ul>`;
   if (D.core) h += `<h3 class="sec">${D.core.label}</h3><ul class="exlist">${D.core.list.map((s) => { const t = repTarget(st, s.id, s.sets); return `<li class="${EX[s.id].pyr ? 'new' : ''}"><span>${EX[s.id].name}</span><span>${t.pyr ? `${t.pyr.join('·')} × 10 s` : `${s.sets} × ${t.per ?? '—'}${EX[s.id].kind === 'hold' ? ' s' : ''}`}</span></li>`; }).join('')}</ul>`;
   if (D.recovery) h += `<h3 class="sec">Rutina</h3><ul class="bul">${D.recovery.map((x) => `<li>${x.t}</li>`).join('')}</ul>`;
@@ -590,7 +590,7 @@ function viewProgress() {
 
   // repetări maxime
   const repPts = st.tests.filter((t) => t.ex === ui.rep).sort((a, b) => (a.date < b.date ? -1 : 1)).map((t) => ({ x: fmtDate(t.date), y: t.value }));
-  const amrap = done.filter((s) => s.cond?.opt === 'B' && s.cond.done).sort((a, b) => (a.date < b.date ? -1 : 1)).map((s) => ({ x: fmtDate(s.date), y: (s.cond.rounds || 0) * (s.cond.per || 10) * 4 + (+s.cond.reps || 0) }));
+  const amrap = done.filter((s) => s.cond?.opt === 'B' && s.cond.done).sort((a, b) => (a.date < b.date ? -1 : 1)).map((s) => ({ x: fmtDate(s.date), y: (s.cond.rounds || 0) * (s.cond.per || 10) * (s.cond.n || 4) + (+s.cond.reps || 0) }));
   const thr = done.filter((s) => s.thr?.done && !s.thr.easySwap).sort((a, b) => (a.date < b.date ? -1 : 1)).map((s) => ({ x: fmtDate(s.date), y: (s.thr.level ?? 0) + 1 }));
   const body = [...st.body].sort((a, b) => (a.date < b.date ? -1 : 1)).map((b) => ({ x: fmtDate(b.date), y: b.kg }));
 
@@ -759,7 +759,7 @@ function saveBench(key) {
     const bw = latestBodyweight(st) || st.profile.weight; const load = EX[T.ex].kind === 'wbw' ? bw + w : w;
     rec = { value: Math.round(load * (1 + Math.min(r, 12) / 30) * 10) / 10, w, r };
   }
-  if (T.kind === 'amrap') { const rounds = +numOr(g('rounds')) || 0, reps = +numOr(g('reps')) || 0; if (!rounds && !reps) { toast('Scrie rundele.'); return; } rec = { value: rounds * 40 + reps, rounds, reps }; }
+  if (T.kind === 'amrap') { const rounds = +numOr(g('rounds')) || 0, reps = +numOr(g('reps')) || 0; if (!rounds && !reps) { toast('Scrie rundele.'); return; } rec = { value: rounds * 10 * AMRAP_STATIONS.length + reps, rounds, reps }; }
   if (T.kind === 'rockport') {
     const m = String(g('t') || '').split(':'); const sec = m.length === 2 ? +m[0] * 60 + +m[1] : 0; const hr = +numOr(g('hr'));
     if (!sec || !hr) { toast('Scrie timpul (mm:ss) și pulsul de la final.'); return; }
@@ -1350,7 +1350,7 @@ const actions = {
   condDone: (el) => {
     const s = ensureSess(curDay()); s.cond ||= {}; s.cond.opt = el.dataset.v;
     if (el.dataset.v === 'A1') { s.cond.level = +el.dataset.l; const tv = String(s.cond.time || '').trim(); const m = tv.split(':'); if (m.length === 2) s.cond.timeSec = +m[0] * 60 + +m[1]; else if (/^\d+$/.test(tv)) s.cond.timeSec = +tv; }
-    if (el.dataset.v === 'B') { s.cond.per = +s.cond.per || 10; s.cond.rounds = +s.cond.rounds || 0; s.cond.reps = +s.cond.reps || 0; }
+    if (el.dataset.v === 'B') { s.cond.n = AMRAP_STATIONS.length; s.cond.per = +s.cond.per || 10; s.cond.rounds = +s.cond.rounds || 0; s.cond.reps = +s.cond.reps || 0; }
     s.cond.done = !s.cond.done; persist(); render();
   },
   emomTimer: () => {
