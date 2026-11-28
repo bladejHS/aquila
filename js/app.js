@@ -12,7 +12,8 @@ import { lineChart, barChart, ring } from './ui/charts.js';
 let st = load();
 const ui = { tab: 'azi', day: null, open: new Set(), condPick: null, prog: 'bench', rep: 'pushup', rq: { sleep: 3, energy: 3, sore: 2, stress: 2, pain: false } };
 const main = document.getElementById('main');
-const persist = () => save(st);
+let saveWarned = false;
+const persist = () => { if (!save(st) && !saveWarned) { saveWarned = true; toast('Nu pot salva datele (spațiu plin?). Exportă un backup din Setări.'); } };
 const today = () => iso();
 const todayKey = () => dayKeyOf(new Date());
 sound.on = st.settings.sound; sound.vib = st.settings.vibrate;
@@ -159,7 +160,7 @@ function blockWrap(key, cls, title, sub, done, body) {
     ${open ? `<div class="body">${body}</div>` : ''}</section>`;
 }
 
-const field = (attr, val, ph, unit = '', mode = 'decimal', cls = '') => `<label class="field ${cls}"><span class="sr">${ph}</span><input ${attr} value="${val ?? ''}" placeholder="${ph}" inputmode="${mode}" autocomplete="off">${unit ? `<small>${unit}</small>` : ''}</label>`;
+const field = (attr, val, ph, unit = '', mode = 'decimal', cls = '') => `<label class="field ${cls}"><span class="sr">${ph}</span><input ${attr} value="${esc(val ?? '')}" placeholder="${ph}" inputmode="${mode}" autocomplete="off">${unit ? `<small>${unit}</small>` : ''}</label>`;
 const segYN = (path, val, sess) => `<div class="seg" role="group"><button data-a="seg" data-f="${path}" data-v="true" aria-pressed="${val === true}">Da</button><button data-a="seg" data-f="${path}" data-v="false" aria-pressed="${val === false}">Nu</button></div>`;
 const rpeSeg = (path, val) => `<label class="lbl">Cât de greu a fost (RPE 1–10)</label><div class="seg" role="group" aria-label="RPE">${[4, 5, 6, 7, 8, 9, 10].map((v) => `<button data-a="seg" data-f="${path}" data-v="${v}" aria-pressed="${+val === v}">${v}</button>`).join('')}</div>`;
 
@@ -428,8 +429,8 @@ function summary(s) {
 
 function sessSheet(id) {
   const s = st.sessions.find((x) => x.id === id); if (!s) return;
-  const lifts = Object.entries(s.lifts || {}).map(([k, e]) => `<li><span>${EX[k].name}</span><span>${e.sets.filter((x) => x.done).map((x) => `${x.w}×${x.r}`).join(' · ') || '—'}</span></li>`).join('');
-  const core = Object.entries(s.core || {}).map(([k, e]) => `<li><span>${EX[k].name}</span><span>${e.sets.filter((x) => x.done).map((x) => x.r).join(' · ') || '—'}</span></li>`).join('');
+  const lifts = Object.entries(s.lifts || {}).map(([k, e]) => `<li><span>${EX[k].name}</span><span>${e.sets.filter((x) => x.done).map((x) => `${esc(x.w)}×${esc(x.r)}`).join(' · ') || '—'}</span></li>`).join('');
+  const core = Object.entries(s.core || {}).map(([k, e]) => `<li><span>${EX[k].name}</span><span>${e.sets.filter((x) => x.done).map((x) => esc(x.r)).join(' · ') || '—'}</span></li>`).join('');
   sheet(`<h2>${DAYS[s.day].title}</h2><p class="mut mt8">${fmtDate(s.date)} · ${summary(s)}</p>
     ${s.prs?.length ? `<ul class="prlist">${s.prs.map((p) => `<li>${esc(p.text)}</li>`).join('')}</ul>` : ''}
     ${lifts ? `<h3 class="sec">Ridicări</h3><ul class="exlist">${lifts}</ul>` : ''}
@@ -527,13 +528,13 @@ function liftEntry(sess, id) {
   if (sess.lifts[id]) return sess.lifts[id];
   const slot = DAYS[sess.day].lifts.list.find((s) => s.id === id);
   const t = liftTarget(st, sess.day, slot, ctxOpts(sess));
-  return (sess.lifts[id] = { plan: t, sets: t.reps.map((r) => ({ w: t.w ?? '', r, done: false })) });
+  return (sess.lifts[id] = { plan: t, swap: st.swaps[id] || null, sets: t.reps.map((r) => ({ w: t.w ?? '', r, done: false })) });
 }
 function coreEntry(sess, id) {
   if (sess.core[id]) return sess.core[id];
   const slot = DAYS[sess.day].core.list.find((s) => s.id === id);
   const t = repTarget(st, id, slot.sets, ctxOpts(sess));
-  return (sess.core[id] = { t: t.per, test: t.mode === 'test', plan: t, sets: Array.from({ length: slot.sets }, () => ({ r: t.per ?? '', done: false })) });
+  return (sess.core[id] = { t: t.per, test: t.mode === 'test', plan: t, reduced: ctxOpts(sess).ready?.zone === 'red', sets: Array.from({ length: slot.sets }, () => ({ r: t.per ?? '', done: false })) });
 }
 const readRow = (sel) => document.querySelector(sel)?.value;
 
@@ -589,7 +590,11 @@ const actions = {
   },
   rq: (el) => { ui.rq[el.dataset.k] = +el.dataset.v; render(); },
   rqPain: () => { ui.rq.pain = !ui.rq.pain; render(); },
-  rqSave: () => { const s = ensureSess(curDay()); s.readiness = { ...ui.rq }; persist(); const r = readiness(s.readiness); toast(`Readiness ${r.score} — țintele s-au ajustat.`); render(); },
+  rqSave: () => {
+    const s = ensureSess(curDay()); s.readiness = { ...ui.rq };
+    // replanifică exercițiile încă neîncepute cu noul readiness
+    for (const k of ['lifts', 'core']) for (const [id, e] of Object.entries(s[k] || {})) if (!e.sets.some((x) => x.done)) delete s[k][id];
+    persist(); const r = readiness(s.readiness); toast(`Readiness ${r.score} — țintele s-au ajustat.`); render(); },
   rqReset: () => { const s = findSess(today(), curDay()); if (s) { delete s.readiness; persist(); } render(); },
   seg: (el) => {
     const s = ensureSess(curDay()); const v = el.dataset.v;
@@ -600,11 +605,12 @@ const actions = {
     const ph = DAYS[day].run?.type === 'long'
       ? [{ label: 'Încălzire', sec: 600, cls: 'easy' }, { label: 'Ritm constant · Zona 2', sec: Math.max(5, min - 15) * 60, cls: 'easy', sub: 'Conversațional. Nu urmări viteza.' }, { label: 'Revenire', sec: 300, cls: 'easy' }]
       : [{ label: 'Zona 2', sec: min * 60, cls: 'easy', sub: st.settings.lowImpact ? 'Alternează 4 min alergare / 1 min mers.' : 'Ritm conversațional, respirație pe nas cât poți.' }];
-    runPhases('Alergare ușoară', ph, { onDone: (ok, sec) => { const s = ensureSess(day); s.run ||= {}; s.run.min = Math.round(sec / 60) || s.run.min; persist(); render(); } });
+    runPhases('Alergare ușoară', ph, { onDone: (ok, sec) => { const m = Math.round(sec / 60); if (!m) return; const s = ensureSess(day); s.run ||= {}; if (ok || m > (+s.run.min || 0)) s.run.min = m; persist(); render(); } });
   },
   runDone: () => {
     const s = ensureSess(curDay()); const t = runTarget(st, s.day, ctxOpts(s));
-    s.run ||= {}; s.run.min = numOr(readRow('[data-f="run.min"]')) || t.min; s.run.done = !s.run.done; persist(); render();
+    const o = ctxOpts(s); s.run ||= {}; s.run.min = numOr(readRow('[data-f="run.min"]')) || t.min; s.run.reduced = !!(o.deload || o.ready?.zone === 'red');
+    s.run.done = !s.run.done; persist(); render();
   },
   thrTimer: () => {
     const s = findSess(today(), 'tue'); const t = thresholdTarget(st, ctxOpts(s));
@@ -614,11 +620,11 @@ const actions = {
       if (i < t.reps - 1) ph.push({ label: 'Jogging ușor', sec: t.rest, cls: 'rest' });
     }
     ph.push({ label: 'Revenire', sec: 600, cls: 'easy' });
-    runPhases('Threshold Run', ph, { onDone: (ok) => { if (ok) { const ss = ensureSess('tue'); ss.thr ||= {}; ss.thr.allReps = true; persist(); render(); } } });
+    runPhases('Threshold Run', ph);
   },
   thrDone: (el) => {
     const s = ensureSess(curDay()); const t = thresholdTarget(st, ctxOpts(s));
-    s.thr ||= {}; Object.assign(s.thr, { level: t.level, reps: t.reps, min: t.min, rest: t.rest, easySwap: !!el.dataset.easy || !!t.easy });
+    const o = ctxOpts(s); s.thr ||= {}; Object.assign(s.thr, { level: t.level, reps: t.reps, min: t.min, rest: t.rest, easySwap: !!el.dataset.easy || !!t.easy, reduced: !!o.deload });
     s.thr.totalMin = s.thr.easySwap ? 35 : Math.round(22 + t.reps * t.min + ((t.reps - 1) * t.rest) / 60);
     s.thr.done = !s.thr.done; persist(); render();
   },
@@ -643,7 +649,7 @@ const actions = {
   amrapTimer: () => {
     const s0 = findSess(today(), curDay()); const per = s0?.cond?.per || 10;
     runAmrap('Hybrid Circuit', 600, AMRAP_STATIONS.map((id) => `${per} ${EX[id].name}`).join(' · '), {
-      onDone: (rounds) => { const s = ensureSess(curDay()); s.cond ||= {}; s.cond.opt = 'B'; s.cond.rounds = rounds; persist(); render(); },
+      onDone: (rounds, complete) => { if (!complete) return; const s = ensureSess(curDay()); s.cond ||= {}; s.cond.opt = 'B'; s.cond.rounds = rounds; persist(); render(); },
     });
   },
   condDone: (el) => {

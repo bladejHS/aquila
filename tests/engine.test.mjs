@@ -113,3 +113,23 @@ test('PR detection + coach runs', () => {
   assert.equal(sessionPrs(s, n).length, 1);
   assert.ok(coachInsights(s).length > 0);
 });
+
+test('reduced (deload) sessions are not a progression baseline', () => {
+  const s = mk();
+  s.sessions.push({ id: 'n', date: ago(14), day: 'mon', done: true, lifts: { bench: { sets: [8, 7, 6, 6].map((r) => ({ w: 80, r, done: true })) } } });
+  s.sessions.push({ id: 'd', date: ago(7), day: 'mon', done: true, lifts: { bench: { plan: { action: 'deload' }, sets: [6, 6].map((r) => ({ w: 72.5, r, done: true })) } } });
+  assert.equal(liftTarget(s, 'mon', benchSlot).w, 80);
+});
+
+test('dumbbell isolation rounds to its own increment', () => {
+  const s = mk();
+  const slot = DAYS.mon.lifts.list.find((x) => x.id === 'latRaise');
+  s.sessions.push({ id: 'l', date: ago(7), day: 'mon', done: true, lifts: { latRaise: { sets: [15, 15, 15].map((r) => ({ w: 12, r, done: true })) } } });
+  assert.equal(liftTarget(s, 'mon', slot).w, 13);
+});
+
+test('threshold holds when RPE missing', () => {
+  const s = mk();
+  s.sessions.push({ id: 't', date: ago(7), day: 'tue', done: true, thr: { done: true, level: 2 } });
+  assert.equal(thresholdTarget(s).level, 2);
+});

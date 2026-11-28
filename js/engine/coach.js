@@ -39,11 +39,13 @@ export function coachInsights(st, today = iso()) {
 
   // 4. Stagnări la ridicări
   for (const id of ['bench', 'hackSquat', 'rdl', 'wPull', 'pushPress', 'inclineDb']) {
-    const pts = done.filter((s) => s.lifts?.[id]).slice(0, 4).map((s) => {
+    const firstDay = done.find((s) => s.lifts?.[id])?.day;
+    const pts = done.filter((s) => s.day === firstDay && s.lifts?.[id] && !['deload', 'ease'].includes(s.lifts[id].plan?.action) && !s.lifts[id].swap).slice(0, 4).map((s) => {
       const bw = latestBodyweight(st) || st.profile?.weight || 0;
       return Math.max(...s.lifts[id].sets.filter((x) => x.done).map((x) => ((EX[id].kind === 'wbw' ? bw : 0) + (+x.w || 0)) * (1 + Math.min(+x.r || 0, 12) / 30)), 0);
     });
-    if (pts.length >= 4 && pts[0] <= Math.max(...pts.slice(1)) + 0.5) {
+    // stagnare = ultimele 3 sesiuni nu depășesc sesiunea de acum 4 sesiuni
+    if (pts.length >= 4 && Math.max(pts[0], pts[1], pts[2]) <= pts[3] + 0.5) {
       add('act', `${EX[id].name} stagnează`, `Patru sesiuni fără progres la forța estimată. Scade 10%, refă intervalul de repetări în 2 săptămâni și verifică somnul + proteinele (1,8–2,2 g/kg).`);
     }
   }

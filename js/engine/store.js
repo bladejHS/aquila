@@ -19,12 +19,22 @@ export function load(storage = globalThis.localStorage) {
     const raw = storage?.getItem(KEY);
     if (!raw) return blank();
     return migrate(JSON.parse(raw));
-  } catch { return blank(); }
+  } catch {
+    try { storage?.setItem(KEY + ':corupt-' + Date.now(), storage.getItem(KEY)); } catch { /* */ }
+    return blank();
+  }
 }
 
 export function migrate(s) {
   const b = blank();
-  return { ...b, ...s, settings: { ...b.settings, ...(s.settings || {}) } };
+  const arr = (v) => (Array.isArray(v) ? v : []);
+  const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
+  const sessions = arr(s.sessions).filter((x) => obj(x) && typeof x.date === 'string' && typeof x.day === 'string')
+    .map((x) => ({ ...x, lifts: obj(x.lifts) || {}, core: obj(x.core) || {} }));
+  return {
+    ...b, ...s, profile: obj(s.profile), settings: { ...b.settings, ...(obj(s.settings) || {}) }, swaps: obj(s.swaps) || {},
+    sessions, tests: arr(s.tests), body: arr(s.body), deload: arr(s.deload), seen: obj(s.seen) || {},
+  };
 }
 
 export function save(state, storage = globalThis.localStorage) {
