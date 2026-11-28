@@ -1,0 +1,211 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" width="600" height="800">
+  <defs>
+    <!-- lumină: cheie rece-albă din dreapta-sus, contur albastru de cer din stânga -->
+    <radialGradient id="bgHaze" cx="78%" cy="8%" r="70%"><stop offset="0" stop-color="#9CC9F2" stop-opacity=".16"/><stop offset=".5" stop-color="#9CC9F2" stop-opacity=".04"/><stop offset="1" stop-color="#050505" stop-opacity="0"/></radialGradient>
+    <radialGradient id="headG" cx="64%" cy="30%" r="75%"><stop offset="0" stop-color="#2e3136"/><stop offset=".35" stop-color="#191b1f"/><stop offset=".75" stop-color="#0b0c0e"/><stop offset="1" stop-color="#050506"/></radialGradient>
+    <radialGradient id="torsoG" cx="66%" cy="10%" r="90%"><stop offset="0" stop-color="#25282d"/><stop offset=".4" stop-color="#131518"/><stop offset="1" stop-color="#040405"/></radialGradient>
+    <radialGradient id="neckG" cx="62%" cy="20%" r="80%"><stop offset="0" stop-color="#1d2024"/><stop offset="1" stop-color="#060607"/></radialGradient>
+    <linearGradient id="skinG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2b1e17"/><stop offset=".3" stop-color="#5d4535"/><stop offset=".62" stop-color="#8a6a54"/><stop offset=".85" stop-color="#765946"/><stop offset="1" stop-color="#3e2c22"/></linearGradient>
+    <linearGradient id="browShade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d0806" stop-opacity=".95"/><stop offset=".45" stop-color="#1a110c" stop-opacity=".55"/><stop offset="1" stop-color="#1a110c" stop-opacity="0"/></linearGradient>
+    <linearGradient id="lowShade" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#0d0806" stop-opacity=".7"/><stop offset=".5" stop-color="#0d0806" stop-opacity="0"/></linearGradient>
+    <radialGradient id="scleraL" cx="60%" cy="60%" r="70%"><stop offset="0" stop-color="#a89f94"/><stop offset=".7" stop-color="#7d746a"/><stop offset="1" stop-color="#3e362f"/></radialGradient>
+    <radialGradient id="scleraR" cx="45%" cy="60%" r="70%"><stop offset="0" stop-color="#bdb4a9"/><stop offset=".7" stop-color="#8f867b"/><stop offset="1" stop-color="#463d35"/></radialGradient>
+    <radialGradient id="iris" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#1b140e"/><stop offset=".38" stop-color="#4a3a28"/><stop offset=".75" stop-color="#6c5a3e"/><stop offset="1" stop-color="#241a12"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9c66a"/><stop offset="1" stop-color="#a77a28"/></linearGradient>
+
+    <filter id="b4" filterUnits="userSpaceOnUse" x="0" y="0" width="600" height="800"><feGaussianBlur stdDeviation="4"/></filter>
+    <filter id="b10" filterUnits="userSpaceOnUse" x="0" y="0" width="600" height="800"><feGaussianBlur stdDeviation="10"/></filter>
+    <filter id="b20" filterUnits="userSpaceOnUse" x="0" y="0" width="600" height="800"><feGaussianBlur stdDeviation="20"/></filter>
+    <filter id="b1" filterUnits="userSpaceOnUse" x="0" y="0" width="600" height="800"><feGaussianBlur stdDeviation="1"/></filter>
+    <!-- textura de tricot / bumbac -->
+    <filter id="knit" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".7 .35" numOctaves="2" seed="7" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 -.18"/>
+    </filter>
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="3" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .5 -.2"/>
+    </filter>
+    <filter id="skinTex" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="2.2" numOctaves="2" seed="11" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 .2  0 0 0 0 .12  0 0 0 0 .08  0 0 0 .6 -.25"/>
+    </filter>
+
+    <path id="headP" d="M300 122C370 122 405 170 403 236C402 292 396 336 377 370C357 404 330 420 300 420C270 420 243 404 223 370C204 336 198 292 197 236C195 170 230 122 300 122Z"/>
+    <path id="neckP" d="M238 372C242 410 236 438 218 462C258 476 342 476 382 462C364 438 358 410 362 372Z"/>
+    <path id="torsoP" d="M0 800V612C10 540 62 506 132 489C182 477 214 462 238 442C262 458 338 458 362 442C386 462 418 477 468 489C538 506 590 540 600 612V800Z"/>
+    <path id="eyeP" d="M222 233C256 219 344 219 378 233C381 246 379 258 375 267C340 276 260 276 225 267C221 258 219 246 222 233Z"/>
+    <clipPath id="cHead"><use href="#headP"/></clipPath>
+    <clipPath id="cTorso"><use href="#torsoP"/></clipPath>
+    <clipPath id="cNeck"><use href="#neckP"/></clipPath>
+    <clipPath id="cEye"><use href="#eyeP"/></clipPath>
+    <clipPath id="cAll"><use href="#headP"/><use href="#neckP"/><use href="#torsoP"/></clipPath>
+    <clipPath id="eyeLc"><path d="M241 251C252 243 274 243 285 250C274 256 252 257 241 251Z"/></clipPath>
+    <clipPath id="eyeRc"><path d="M315 250C326 243 348 243 359 251C348 257 326 256 315 250Z"/></clipPath>
+  </defs>
+
+  <rect width="600" height="800" fill="#050505"/>
+  <rect width="600" height="800" fill="url(#bgHaze)"/>
+
+  <g transform="translate(0 -26) scale(1 1.035)">
+  <!-- ===== TORS (bluză tactică neagră, mâneci lungi) ===== -->
+  <use href="#torsoP" fill="url(#torsoG)"/>
+  <g clip-path="url(#cTorso)">
+    <!-- deltoizi -->
+    <ellipse cx="505" cy="560" rx="78" ry="70" fill="#3a3e45" opacity=".55" filter="url(#b20)"/>
+    <ellipse cx="96" cy="566" rx="70" ry="64" fill="#23262b" opacity=".5" filter="url(#b20)"/>
+    <!-- trapezi -->
+    <path d="M362 444C392 466 430 478 470 488" stroke="#4a4f57" stroke-width="10" fill="none" opacity=".5" filter="url(#b10)"/>
+    <path d="M238 444C208 466 170 478 130 488" stroke="#2a2d32" stroke-width="10" fill="none" opacity=".45" filter="url(#b10)"/>
+    <!-- pectorali -->
+    <path d="M300 520C350 514 410 524 442 560C428 612 372 640 302 632Z" fill="#30343a" opacity=".55" filter="url(#b10)"/>
+    <path d="M300 520C250 514 190 524 158 560C172 612 228 640 298 632Z" fill="#1c1e22" opacity=".5" filter="url(#b10)"/>
+    <path d="M160 600C190 640 246 652 298 640M302 640C354 652 410 640 440 600" stroke="#020203" stroke-width="12" fill="none" opacity=".75" filter="url(#b10)"/>
+    <path d="M300 500V660" stroke="#020203" stroke-width="8" opacity=".6" filter="url(#b4)"/>
+    <!-- abdomen superior -->
+    <path d="M250 670C270 690 330 690 350 670" stroke="#2a2d32" stroke-width="6" fill="none" opacity=".5" filter="url(#b4)"/>
+    <!-- separarea brațelor de trunchi -->
+    <path d="M148 600C142 660 150 740 156 800" stroke="#000" stroke-width="18" fill="none" opacity=".9" filter="url(#b10)"/>
+    <path d="M452 600C458 660 450 740 444 800" stroke="#000" stroke-width="18" fill="none" opacity=".85" filter="url(#b10)"/>
+    <!-- biceps / brațe -->
+    <ellipse cx="520" cy="690" rx="52" ry="90" fill="#2e3238" opacity=".45" filter="url(#b20)"/>
+    <ellipse cx="82" cy="690" rx="50" ry="90" fill="#1d2024" opacity=".4" filter="url(#b20)"/>
+    <!-- cusături: raglan + guler -->
+    
+    
+    <!-- textură bumbac -->
+    <rect width="600" height="800" filter="url(#grain)" opacity=".16"/>
+  </g>
+  <!-- contururi de lumină -->
+  <path d="M600 612C590 540 538 506 468 489C418 477 386 462 362 442" stroke="#dfe7ef" stroke-width="2.2" fill="none" opacity=".5" filter="url(#b1)"/>
+  <path d="M0 612C10 540 62 506 132 489C182 477 214 462 238 442" stroke="#9CC9F2" stroke-width="2.4" fill="none" opacity=".55" filter="url(#b1)"/>
+
+  <!-- patch stema (brațul stâng al luptătorului = dreapta imaginii), brodat -->
+  <g transform="translate(482 548) rotate(9) scale(.56)">
+    <rect x="-10" y="-10" width="140" height="160" rx="18" fill="#0c0d0f"/>
+    <rect x="-10" y="-10" width="140" height="160" rx="18" fill="none" stroke="#33373d" stroke-width="3" stroke-dasharray="3 3"/>
+    <path d="M8 6h104v62c0 36-26 58-52 68C34 126 8 104 8 68Z" fill="#163a8a"/>
+    <path d="M8 6h104v62c0 36-26 58-52 68C34 126 8 104 8 68Z" fill="none" stroke="url(#gold)" stroke-width="4" stroke-dasharray="2 1.5"/>
+    <g fill="url(#gold)">
+      <path d="M56 46c-8-10-20-20-38-24 4 6 6 12 6 18-4-2-7-2-10-1 5 4 8 9 9 15-3 0-6 1-8 3 7 2 12 6 15 11-2 1-4 3-5 6 9-1 18 2 24 8Z"/>
+      <path d="M64 46c8-10 20-20 38-24-4 6-6 12-6 18 4-2 7-2 10-1-5 4-8 9-9 15 3 0 6 1 8 3-7 2-12 6-15 11 2 1 4 3 5 6-9-1-18 2-24 8Z"/>
+      <path d="M52 50c0-8 4-13 8-13s8 5 8 13l-1 34 7 14H46l7-14Z"/>
+      <path d="M55 40c-1-6 2-11 7-11 3 0 5 2 5 4l-6 2-2 6Z"/>
+      <path d="M47 24h3v-4h2v4h3v2h-3v8h-2v-8h-3Z"/>
+      <path d="M38 62l2-1 10 20-2 1Z"/><circle cx="37" cy="60" r="3"/>
+      <path d="M82 62l-2-1-10 20 2 1Z"/><circle cx="83" cy="60" r="4"/>
+    </g>
+    <path d="M53 58h7v11h-7Z" fill="#163a8a"/><path d="M60 58h7v11h-7Z" fill="#c8102e"/>
+    <path d="M53 69h14c0 6-4 9-7 10-3-1-7-4-7-10Z" fill="#d9a93e"/>
+    <rect x="-10" y="-10" width="140" height="160" rx="18" fill="#000" opacity=".18"/>
+    <rect x="-10" y="-10" width="140" height="160" filter="url(#grain)" opacity=".5"/>
+  </g>
+  <!-- steag discret pe brațul drept -->
+  <g transform="translate(70 560) rotate(-9)" opacity=".7">
+    <rect x="-3" y="-3" width="58" height="40" rx="5" fill="#0b0c0e"/>
+    <rect width="17" height="34" fill="#163a8a"/><rect x="17" width="18" height="34" fill="#c9a03a"/><rect x="35" width="17" height="34" fill="#b0122a"/>
+    <rect x="-3" y="-3" width="58" height="40" rx="5" fill="#000" opacity=".45"/>
+  </g>
+
+  </g>
+  <!-- ===== GÂT ===== -->
+  <use href="#neckP" fill="url(#neckG)"/>
+  <g clip-path="url(#cNeck)">
+    <path d="M250 400C270 412 330 412 350 400M246 428C272 442 328 442 354 428M240 456C268 470 332 470 360 456" stroke="#000" stroke-width="5" fill="none" opacity=".7" filter="url(#b4)"/>
+    <path d="M252 408C272 420 328 420 348 408M246 436C272 450 328 450 354 436" stroke="#3a3e45" stroke-width="2.5" fill="none" opacity=".5" filter="url(#b1)"/>
+    <ellipse cx="330" cy="420" rx="22" ry="40" fill="#2c3035" opacity=".5" filter="url(#b10)"/>
+    <rect width="600" height="800" filter="url(#knit)" opacity=".22"/>
+  </g>
+  <!-- guler rotund, tricotat -->
+  <g transform="translate(0 -26)"><path d="M214 478C258 500 342 500 386 478L392 492C346 516 254 516 208 492Z" fill="#101114"/>
+  <path d="M214 478C258 500 342 500 386 478" stroke="#3a3e45" stroke-width="1.6" fill="none" opacity=".6"/>
+  <path d="M210 494C254 516 346 516 390 494" stroke="#000" stroke-width="3" fill="none" opacity=".7" filter="url(#b1)"/></g>
+  <!-- cute pe umeri și piept -->
+  <path d="M410 520C440 528 470 546 490 570M420 560C446 566 466 580 478 596" stroke="#000" stroke-width="5" fill="none" opacity=".45" filter="url(#b4)"/>
+  <path d="M412 518C442 526 472 544 492 568" stroke="#4a4f57" stroke-width="2" fill="none" opacity=".35" filter="url(#b1)"/>
+  <path d="M190 520C160 528 130 546 110 570" stroke="#000" stroke-width="5" fill="none" opacity=".45" filter="url(#b4)"/>
+  <!-- umbra capului pe gât -->
+  <ellipse cx="300" cy="392" rx="78" ry="22" fill="#000" opacity=".75" filter="url(#b10)"/>
+
+  <!-- ===== CAP (cagulă) ===== -->
+  <use href="#headP" fill="url(#headG)"/>
+  <g clip-path="url(#cHead)">
+    <!-- volume: frunte, tâmple, pomeți, nas, bărbie sub material -->
+    <ellipse cx="318" cy="168" rx="70" ry="44" fill="#3a3e44" opacity=".45" filter="url(#b20)"/>
+    <ellipse cx="372" cy="240" rx="26" ry="70" fill="#2d3035" opacity=".55" filter="url(#b10)"/>
+    <ellipse cx="214" cy="250" rx="22" ry="80" fill="#000" opacity=".55" filter="url(#b10)"/>
+    <ellipse cx="356" cy="300" rx="26" ry="20" fill="#3a3e45" opacity=".6" filter="url(#b10)"/>
+    <ellipse cx="246" cy="300" rx="24" ry="18" fill="#22252a" opacity=".45" filter="url(#b10)"/>
+    <!-- nasul -->
+    <path d="M300 266C306 284 312 300 316 316C312 324 300 326 292 322" fill="#3d4148" opacity=".7" filter="url(#b4)"/>
+    <path d="M296 270C292 290 286 306 284 318" stroke="#000" stroke-width="7" fill="none" opacity=".55" filter="url(#b4)"/>
+    <ellipse cx="300" cy="330" rx="24" ry="7" fill="#000" opacity=".8" filter="url(#b4)"/>
+    <!-- gură / bărbie -->
+    <path d="M276 356C290 360 312 360 326 356" stroke="#000" stroke-width="5" fill="none" opacity=".7" filter="url(#b4)"/>
+    <ellipse cx="306" cy="370" rx="26" ry="8" fill="#2d3035" opacity=".55" filter="url(#b4)"/>
+    <ellipse cx="308" cy="394" rx="30" ry="14" fill="#30343a" opacity=".5" filter="url(#b10)"/>
+    <!-- maxilar -->
+    <path d="M236 330C248 362 270 388 296 398" stroke="#000" stroke-width="10" fill="none" opacity=".55" filter="url(#b10)"/>
+    <path d="M364 330C354 360 336 384 314 396" stroke="#4a4f57" stroke-width="4" fill="none" opacity=".4" filter="url(#b4)"/>
+    <!-- cute de material la creștet și ochi -->
+    <path d="M250 150C270 140 300 136 330 140" stroke="#000" stroke-width="4" fill="none" opacity=".4" filter="url(#b4)"/>
+    <path d="M226 218C250 206 290 202 300 204M300 204C312 202 350 206 374 218" stroke="#4a4f57" stroke-width="3" fill="none" opacity=".2" filter="url(#b4)"/>
+    <path d="M226 278C258 288 342 288 374 278" stroke="#4a4f57" stroke-width="3" fill="none" opacity=".4" filter="url(#b1)"/>
+    <!-- tricot -->
+    <rect width="600" height="800" filter="url(#knit)" opacity=".22"/>
+  </g>
+  <!-- contur de lumină pe cap -->
+  <path d="M403 236C402 292 396 336 377 370" stroke="#e9eff5" stroke-width="2.5" fill="none" opacity=".55" filter="url(#b1)"/>
+  <path d="M366 140C390 160 403 196 403 236" stroke="#e9eff5" stroke-width="2" fill="none" opacity=".35" filter="url(#b1)"/>
+  <path d="M197 236C198 292 204 336 223 370" stroke="#9CC9F2" stroke-width="2.5" fill="none" opacity=".55" filter="url(#b1)"/>
+  <path d="M234 140C210 160 197 196 197 236" stroke="#9CC9F2" stroke-width="2" fill="none" opacity=".35" filter="url(#b1)"/>
+
+  <!-- ===== FANTA OCHILOR ===== -->
+  <use href="#eyeP" fill="url(#skinG)"/>
+  <g clip-path="url(#cEye)">
+    <rect x="200" y="214" width="200" height="70" filter="url(#skinTex)" opacity=".9"/>
+    <!-- arcade, sprâncene -->
+    <rect x="200" y="216" width="200" height="30" fill="url(#browShade)"/>
+    <path d="M232 236C246 228 266 226 288 232" stroke="#120b07" stroke-width="7" fill="none" stroke-linecap="round" opacity=".85" filter="url(#b1)"/>
+    <path d="M312 232C334 226 354 228 368 236" stroke="#120b07" stroke-width="7" fill="none" stroke-linecap="round" opacity=".85" filter="url(#b1)"/>
+    <!-- orbite -->
+    <ellipse cx="263" cy="250" rx="28" ry="12" fill="#1c120c" opacity=".55" filter="url(#b4)"/>
+    <ellipse cx="337" cy="250" rx="28" ry="12" fill="#2a1a12" opacity=".45" filter="url(#b4)"/>
+    <!-- rădăcina nasului -->
+    <path d="M304 236C306 250 306 262 304 276" stroke="#a7846b" stroke-width="5" fill="none" opacity=".45" filter="url(#b4)"/>
+    <path d="M294 238C292 252 292 264 294 276" stroke="#1d130d" stroke-width="5" fill="none" opacity=".5" filter="url(#b4)"/>
+    <rect x="200" y="250" width="200" height="30" fill="url(#lowShade)"/>
+    <!-- ochiul stâng (al privitorului) -->
+    <path d="M241 251C252 243 274 243 285 250C274 256 252 257 241 251Z" fill="url(#scleraL)"/>
+    <g clip-path="url(#eyeLc)">
+      <circle cx="264" cy="249.5" r="7.2" fill="url(#iris)"/>
+      <circle cx="264" cy="249.5" r="3" fill="#050302"/>
+      <rect x="236" y="238" width="54" height="9" fill="#1a110b" opacity=".7" filter="url(#b1)"/>
+    </g>
+    <circle cx="266.4" cy="248" r="1.2" fill="#fff" opacity=".75"/>
+    <path d="M239 251C250 241 274 241 287 250" stroke="#0f0905" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    <path d="M243 244C252 236 272 236 284 243" stroke="#3a281c" stroke-width="1.6" fill="none" opacity=".7"/>
+    
+    <!-- ochiul drept -->
+    <path d="M315 250C326 243 348 243 359 251C348 257 326 256 315 250Z" fill="url(#scleraR)"/>
+    <g clip-path="url(#eyeRc)">
+      <circle cx="336" cy="249.5" r="7.2" fill="url(#iris)"/>
+      <circle cx="336" cy="249.5" r="3" fill="#050302"/>
+      <rect x="310" y="238" width="54" height="9" fill="#1a110b" opacity=".6" filter="url(#b1)"/>
+    </g>
+    <circle cx="338.4" cy="248" r="1.2" fill="#fff" opacity=".85"/>
+    <path d="M313 250C326 241 350 241 361 251" stroke="#0f0905" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    <path d="M316 243C328 236 348 236 357 244" stroke="#3a281c" stroke-width="1.6" fill="none" opacity=".7"/>
+    
+  </g>
+  <!-- marginea țesăturii peste piele -->
+  <path d="M222 233C256 219 344 219 378 233" stroke="#000" stroke-width="5" fill="none" opacity=".85" filter="url(#b1)"/>
+  <path d="M225 267C260 276 340 276 375 267" stroke="#000" stroke-width="5" fill="none" opacity=".8" filter="url(#b1)"/>
+  <path d="M230 270C262 279 338 279 370 270" stroke="#3f444b" stroke-width="1.6" fill="none" opacity=".55"/>
+
+  <!-- vinietă -->
+  <radialGradient id="vig" cx="50%" cy="38%" r="75%"><stop offset=".55" stop-color="#050505" stop-opacity="0"/><stop offset="1" stop-color="#050505" stop-opacity=".9"/></radialGradient>
+  <rect width="600" height="800" fill="url(#vig)"/>
+  <linearGradient id="fadeB" x1="0" y1="0" x2="0" y2="1"><stop offset=".7" stop-color="#050505" stop-opacity="0"/><stop offset="1" stop-color="#050505"/></linearGradient>
+  <rect width="600" height="800" fill="url(#fadeB)"/>
+</svg>

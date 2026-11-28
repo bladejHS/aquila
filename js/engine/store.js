@@ -11,6 +11,9 @@ export const blank = () => ({
   tests: [],      // { date, ex, value }
   body: [],       // { date, kg, waist? }
   deload: [],     // indicii săptămânilor marcate ca descărcare
+  testWeeks: [],  // săptămâni de test adăugate manual
+  testSkip: [],   // săptămâni de test automate anulate
+  bench: [],      // rezultate din săptămâna de test: { date, key, value, w?, r? }
   seen: {},
 });
 
@@ -33,7 +36,7 @@ export function migrate(s) {
     .map((x) => ({ ...x, lifts: obj(x.lifts) || {}, core: obj(x.core) || {} }));
   return {
     ...b, ...s, profile: obj(s.profile), settings: { ...b.settings, ...(obj(s.settings) || {}) }, swaps: obj(s.swaps) || {},
-    sessions, tests: arr(s.tests), body: arr(s.body), deload: arr(s.deload), seen: obj(s.seen) || {},
+    sessions, tests: arr(s.tests), body: arr(s.body), deload: arr(s.deload), testWeeks: arr(s.testWeeks), testSkip: arr(s.testSkip), bench: arr(s.bench), seen: obj(s.seen) || {},
   };
 }
 

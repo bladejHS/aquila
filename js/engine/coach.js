@@ -1,7 +1,8 @@
 // Antrenorul AQUILA: citește tot istoricul și produce recomandări concrete, ordonate după prioritate.
-import { EX, DAYS, DAY_KEYS, REPMAX } from '../data/program.js';
+import { EX, DAYS, DAY_KEYS, REPMAX, TEST_DAYS, CONDITIONING } from '../data/program.js';
 import { iso, parseIso, daysBetween, addDays, mondayOf } from './util.js';
-import { weekIndex, weekStats, bestE1rm, maxFor, readiness, latestBodyweight, isDeload, thresholdTarget } from './engine.js';
+import { startMonday } from './store.js';
+import { weekIndex, weekStats, maxFor, readiness, latestBodyweight, isDeload, thresholdTarget, isTestWeek, isTestWeekIdx, weeksToTest, benchHistory, benchFmt, benchBetter, hrRanges, hrStatus, liftTarget, runTarget, conditioningPick } from './engine.js';
 
 const PRIO = { alert: 0, act: 1, win: 2, info: 3 };
 
@@ -21,8 +22,14 @@ export function coachInsights(st, today = iso()) {
   const cur = weekStats(st, w);
   const prev = w > 0 ? weekStats(st, w - 1) : null;
   const dow = (parseIso(today).getDay() + 6) % 7;
-  const missed = DAY_KEYS.slice(0, dow).filter((d) => d !== 'sun' && !cur.days.has(d));
-  if (missed.length >= 2) add('alert', `${missed.length} sesiuni ratate săptămâna asta`, `Lipsesc: ${missed.map((d) => DAYS[d].name).join(', ')}. Nu le recupera pe toate — prioritizează pragul de marți și sesiunea de picioare, restul le lași.`);
+  const wkStart = iso(addDays(parseIso(startMonday(st)), w * 7));
+  const marked = st.sessions.filter((s) => s.missed && !s.done && s.date >= wkStart);
+  const missed = DAY_KEYS.slice(0, dow).filter((d) => d !== 'sun' && !cur.days.has(d) && !marked.some((m) => m.day === d));
+  const sick = marked.find((s) => /Boală|Accidentare/.test(s.missed.reason || ''));
+  if (sick) add('alert', `Zi ratată: ${sick.missed.reason.toLowerCase()}`, sick.missed.reason === 'Boală'
+    ? 'Revino gradual: prima sesiune după boală la ~70% volum, doar Zona 2 la alergare, fără prag sau teste până la 48 h după ce dispar simptomele.'
+    : 'Nu forța zona afectată. Înlocuiește exercițiile care dor (butonul „Alternativă”) și alergarea cu bicicletă sau ramat. Dacă durerea persistă peste 7 zile, mergi la medic.');
+  if (missed.length >= 2) add('alert', `${missed.length} zile fără nimic notat`, `Lipsesc: ${missed.map((d) => DAYS[d].name).join(', ')}. Nu le recupera pe toate — prioritizează pragul de marți și sesiunea de picioare, restul le lași.`);
   if (prev && prev.sessions >= 6) add('win', 'Săptămână completă', `${prev.sessions}/7 sesiuni săptămâna trecută. Asta construiește atleți hibrizi.`);
 
   // 2. Readiness: trend pe 7 zile
@@ -34,7 +41,9 @@ export function coachInsights(st, today = iso()) {
   }
 
   // 3. Descărcare programată la fiecare 6 săptămâni
-  if ((w + 1) % 6 === 0 && !isDeload(st, today)) add('act', `Săptămâna ${w + 1}: descărcare planificată`, 'După 5 săptămâni de progresie, o săptămână mai ușoară consolidează adaptările. Volumul scade, intensitatea rămâne.', { do: 'deload', label: 'Activează descărcarea' });
+  if (isTestWeek(st, today)) add('act', 'Săptămâna de test', 'Luni–sâmbătă ai teste în loc de antrenamentele obișnuite. Odihnește-te bine, încălzește-te complet și notează fiecare rezultat — antrenorul compară cu testul anterior.');
+  else if (weeksToTest(st, today) === 1) add('info', 'Săptămâna viitoare: test', 'Până la test: somn 8 h, fără serii până la epuizare. Rezultatele recalibrează țintele.');
+  if ((w + 2) % 8 === 0 && !isDeload(st, today) && !isTestWeek(st, today)) add('act', `Săptămâna ${w + 1}: descărcare planificată`, 'După 5 săptămâni de progresie, o săptămână mai ușoară consolidează adaptările. Volumul scade, intensitatea rămâne.', { do: 'deload', label: 'Activează descărcarea' });
   if (isDeload(st, today)) add('info', 'Ești în descărcare', 'Țintele din „Azi” sunt deja reduse. Bară rapidă, alergare relaxată, somn mult.', { do: 'undeload', label: 'Anulează descărcarea' });
 
   // 4. Stagnări la ridicări
@@ -52,7 +61,7 @@ export function coachInsights(st, today = iso()) {
 
   // 5. PR-uri recente
   const prs = done.filter((s) => daysBetween(s.date, today) <= 7).flatMap((s) => s.prs || []);
-  if (prs.length) add('win', `${prs.length} recorduri săptămâna asta`, prs.slice(0, 4).map((p) => p.text).join(' · '));
+  if (prs.length) add('win', prs.length === 1 ? 'Un record săptămâna asta' : `${prs.length} recorduri săptămâna asta`, prs.slice(0, 4).map((p) => p.text).join(' · '));
 
   // 6. Volum de alergare (regula de 10%)
   if (prev && prev.runMin > 0 && cur.runMin > prev.runMin * 1.25 && dow >= 5) add('alert', 'Volum de alergare în creștere bruscă', `${cur.runMin} min față de ${prev.runMin} săptămâna trecută. Ține creșterea sub ~10–15% ca să protejezi genunchii și tendoanele.`);
@@ -64,7 +73,7 @@ export function coachInsights(st, today = iso()) {
 
   // 8. Teste de maxim scadente
   const due = REPMAX.filter((id) => { const m = maxFor(st, id); return !m.testDate || daysBetween(m.testDate, today) >= 28; });
-  if (due.length) add('act', 'Test de repetări maxime', `${due.map((id) => EX[id].name).join(', ')} — ${due.length === REPMAX.length ? 'niciun test încă' : 'ultimul test e mai vechi de 4 săptămâni'}. Fă-l la începutul unei sesiuni ușoare (luni sau joi).`, { go: 'tests', label: 'Deschide testele' });
+  if (due.length && !isTestWeek(st, today)) add('act', 'Test de repetări maxime', `${due.map((id) => EX[id].name).join(', ')} — ${due.length === REPMAX.length ? 'niciun test încă' : 'ultimul test e mai vechi de 4 săptămâni'}. Fă-l la începutul unei sesiuni ușoare (luni sau joi).`, { go: 'tests', label: 'Deschide testele' });
 
   // 9. Greutate corporală
   const body = [...st.body].sort((a, b) => (a.date < b.date ? -1 : 1));
@@ -109,4 +118,64 @@ export function dayBrief(st, dayKey, ready) {
 export function nextWeekPlan(st) {
   const mon = addDays(mondayOf(new Date()), 7);
   return DAY_KEYS.map((k, i) => ({ k, date: iso(addDays(mon, i)) }));
+}
+
+
+/* ───────── feedback-ul de final de săptămână ───────── */
+export function weeklyReport(st, w) {
+  const start = addDays(parseIso(startMonday(st)), w * 7);
+  const from = iso(start), to = iso(addDays(start, 6));
+  const today = iso();
+  const ss = st.sessions.filter((s) => s.date >= from && s.date <= to);
+  const done = ss.filter((s) => s.done);
+  const doneDays = new Set(done.map((s) => s.day));
+  const marked = ss.filter((s) => s.missed && !s.done);
+  const pastDays = DAY_KEYS.filter((_, i) => iso(addDays(start, i)) <= today);
+  const skipped = pastDays.filter((d) => !doneDays.has(d) && !marked.some((m) => m.day === d));
+  const test = isTestWeekIdx(st, w);
+  const cur = weekStats(st, w), prev = w > 0 ? weekStats(st, w - 1) : null;
+  const ranges = hrRanges(st);
+  let inZone = 0, hrCount = 0;
+  for (const s of done) if (s.run?.done && s.run.hr) { hrCount++; if (hrStatus(+s.run.hr, ranges.z2).k === 'in') inZone++; }
+  const ready = done.filter((s) => s.readiness).map((s) => readiness(s.readiness).score);
+  const readyAvg = ready.length ? Math.round(ready.reduce((a, b) => a + b, 0) / ready.length) : null;
+  const prs = done.flatMap((s) => s.prs || []);
+  const score = Math.min(100, Math.round(doneDays.size / 7 * 70 + (hrCount ? inZone / hrCount : 0.7) * 15 + (prs.length ? 15 : (readyAvg ?? 60) / 100 * 15)));
+  const grade = doneDays.size >= 6 ? 'Excelentă' : doneDays.size >= 5 ? 'Bună' : doneDays.size >= 3 ? 'Incompletă' : 'Slabă';
+
+  const good = [], fix = [], next = [];
+  if (doneDays.size >= 6) good.push(`${doneDays.size}/7 zile bifate — constanța e baza progresului.`);
+  if (prs.length) good.push(`${prs.length === 1 ? 'Un record' : `${prs.length} recorduri`}: ${prs.slice(0, 3).map((p) => p.text).join(', ')}.`);
+  if (prev && prev.runMin && cur.runMin > prev.runMin && cur.runMin <= prev.runMin * 1.15) good.push(`Volum de alergare în creștere controlată: ${prev.runMin} → ${cur.runMin} min.`);
+  if (hrCount && inZone === hrCount) good.push('Toate alergările ușoare au stat în Zona 2.');
+  if (readyAvg != null && readyAvg >= 70) good.push(`Readiness mediu ${readyAvg}/100 — recuperezi bine.`);
+  const keyMiss = [...skipped, ...marked.map((m) => m.day)].filter((d) => ['tue', 'thu'].includes(d));
+  if (keyMiss.length && !test) fix.push(`Ai ratat ${keyMiss.map((d) => DAYS[d].name).join(' și ')} — sesiuni-cheie (prag / picioare). Pune-le pe primul loc săptămâna viitoare.`);
+  if (skipped.length) fix.push(`${skipped.length === 1 ? 'O zi' : `${skipped.length} zile`} fără nimic notat (${skipped.map((d) => DAYS[d].name).join(', ')}). Dacă nu poți, apasă „Zi ratată” — antrenorul ține cont de motiv.`);
+  for (const m of marked) if (m.missed.reason) fix.push(`${DAYS[m.day].name}: ratată (${m.missed.reason.toLowerCase()}).`);
+  if (hrCount && inZone < hrCount) fix.push(`${hrCount - inZone} din ${hrCount} alergări ușoare au ieșit din Zona 2 (${ranges.z2[0]}–${ranges.z2[1]} bpm). Mai încet — Zona 2 construiește motorul.`);
+  if (readyAvg != null && readyAvg < 55) fix.push(`Readiness mediu ${readyAvg}/100. Somnul și mesele sunt prioritatea săptămânii viitoare.`);
+  if (prev && prev.runMin && cur.runMin > prev.runMin * 1.25) fix.push('Alergarea a crescut cu peste 25% — riști genunchii. Ține creșterea sub 10–15%.');
+  if (!fix.length) fix.push('Nimic de corectat. Repetă exact ce ai făcut.');
+
+  if (isTestWeekIdx(st, w + 1)) next.push('Urmează săptămâna de test: odihnă bună, fără serii până la epuizare.');
+  else {
+    const tb = liftTarget(st, 'mon', DAYS.mon.lifts.list[0]);
+    if (tb.w != null) next.push(`Bench Press luni: ${tb.reps.length} × ${tb.reps[0]} @ ${tb.w} kg.`);
+    const th = liftTarget(st, 'thu', DAYS.thu.lifts.list[0]);
+    if (th.w != null) next.push(`Hack Squat joi: ${th.reps.length} × ${th.reps[0]} @ ${th.w} kg.`);
+    const thr = thresholdTarget(st); next.push(`Prag marți: ${thr.reps} × ${thr.min} min, ${thr.rest} s pauză.`);
+    next.push(`Alergarea lungă sâmbătă: ${runTarget(st, 'sat').min} min în Zona 2.`);
+    const cp = conditioningPick(st, iso(addDays(start, 7))); next.push(`Miercuri: ${CONDITIONING[cp].name}.`);
+  }
+
+  const tests = [];
+  if (test) for (const key of Object.values(TEST_DAYS).flatMap((d) => d.tests)) {
+    const h = benchHistory(st, key).filter((x) => x.date <= to);
+    const now = h.filter((x) => x.date >= from).pop();
+    if (!now) continue;
+    const before = h.filter((x) => x.date < from).pop();
+    tests.push({ key, now: benchFmt(key, now.value), before: before ? benchFmt(key, before.value) : null, better: before ? benchBetter(key, now.value, before.value) : null, same: !!before && now.value === before.value });
+  }
+  return { w, from, to, test, done: doneDays.size, score, grade, readyAvg, runMin: cur.runMin, prevRun: prev?.runMin ?? null, prs, good, fix, next, tests };
 }

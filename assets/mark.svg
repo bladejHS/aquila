@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1cd6c"/><stop offset="1" stop-color="#c2902f"/></linearGradient></defs>
+  <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#AEB7C1"/></linearGradient></defs>
   <g fill="url(#g)">
     <!-- aripa stângă: piciorul A-ului, cu trei pene -->
     <path d="M50 6 L44 18 L19 70 L3 63 L13 76 L0 74 L13 88 L30 88 L50 46 Z"/>

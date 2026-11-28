@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { blank } from '../js/engine/store.js';
 import { DAYS } from '../js/data/program.js';
 import { liftTarget, repTarget, runTarget, thresholdTarget, readiness, amrapTarget, conditioningPick, sessionPrs } from '../js/engine/engine.js';
-import { coachInsights } from '../js/engine/coach.js';
+import { coachInsights, weeklyReport } from '../js/engine/coach.js';
+import { isTestWeekIdx, hrStatus, dayPlan } from '../js/engine/engine.js';
 import { iso, addDays } from '../js/engine/util.js';
 
 const mk = () => { const s = blank(); s.profile = { name: 'T', age: 23, weight: 134, hrMax: 192, start: iso(addDays(new Date(), -30)) }; return s; };
@@ -132,4 +133,24 @@ test('threshold holds when RPE missing', () => {
   const s = mk();
   s.sessions.push({ id: 't', date: ago(7), day: 'tue', done: true, thr: { done: true, level: 2 } });
   assert.equal(thresholdTarget(s).level, 2);
+});
+
+test('test week every 8th week, manual on/off', () => {
+  const s = mk();
+  assert.equal(isTestWeekIdx(s, 7), true); assert.equal(isTestWeekIdx(s, 6), false);
+  s.testSkip.push(7); assert.equal(isTestWeekIdx(s, 7), false);
+  s.testWeeks.push(2); assert.equal(isTestWeekIdx(s, 2), true);
+});
+
+test('hr status in/above/below range', () => {
+  assert.equal(hrStatus(150, [115, 134]).k, 'hi'); assert.equal(hrStatus(120, [115, 134]).k, 'in'); assert.equal(hrStatus(100, [115, 134]).d, 15);
+});
+
+test('weekly report counts done and marked-missed days', () => {
+  const s = mk(); s.profile.start = ago(14);
+  const r0 = weeklyReport(s, 0);
+  s.sessions.push({ id: 'a', date: r0.from, day: 'mon', done: true, lifts: {}, core: {}, run: { done: true, min: 30, hr: 150 } });
+  s.sessions.push({ id: 'b', date: r0.from.replace(/..$/, (d) => String(+d + 1).padStart(2, '0')), day: 'tue', done: false, lifts: {}, core: {}, missed: { reason: 'Boală' } });
+  const r = weeklyReport(s, 0);
+  assert.equal(r.done, 1); assert.ok(r.fix.some((x) => /Boală|boală/.test(x))); assert.ok(r.fix.some((x) => /Zona 2/.test(x)));
 });

@@ -1,5 +1,5 @@
 // Motorul de progresie AQUILA — aplică regulile Hybrid365 sesiune cu sesiune.
-import { EX, DAYS, THRESHOLD_LADDER, ENGINE_LADDER, AMRAP_STATIONS } from '../data/program.js';
+import { EX, DAYS, TEST_DAYS, TESTS, THRESHOLD_LADDER, ENGINE_LADDER, AMRAP_STATIONS } from '../data/program.js';
 import { roundTo, e1rm, clamp, daysBetween, iso, parseIso, mondayOf, zones, hrMaxFromAge } from './util.js';
 import { startMonday } from './store.js';
 
@@ -10,6 +10,49 @@ export function weekIndex(st, date = iso()) {
   return Math.max(0, Math.floor(daysBetween(startMonday(st), iso(mondayOf(parseIso(date)))) / 7));
 }
 export const isDeload = (st, date = iso()) => st.deload.includes(weekIndex(st, date));
+
+/* ───────── săptămâna de test: automat la fiecare a 8-a săptămână, sau pornită manual ───────── */
+export const TEST_EVERY = 8;
+export const isTestWeekIdx = (st, w) => st.testWeeks.includes(w) || ((w + 1) % TEST_EVERY === 0 && !st.testSkip.includes(w));
+export const isTestWeek = (st, date = iso()) => isTestWeekIdx(st, weekIndex(st, date));
+export const dayPlan = (st, day, date = iso()) => (isTestWeek(st, date) && TEST_DAYS[day]) || DAYS[day];
+export function weeksToTest(st, date = iso()) {
+  const w = weekIndex(st, date);
+  for (let i = 0; i < 20; i++) if (isTestWeekIdx(st, w + i)) return i;
+  return null;
+}
+
+/* ───────── rezultate de test ───────── */
+export function benchHistory(st, key) {
+  if (TESTS[key]?.kind === 'rep') return st.tests.filter((t) => t.ex === key).sort((a, b) => (a.date < b.date ? -1 : 1)).map((t) => ({ date: t.date, value: t.value }));
+  return st.bench.filter((b) => b.key === key).sort((a, b) => (a.date < b.date ? -1 : 1));
+}
+export const vo2Cooper = (m) => Math.round(((m - 504.9) / 44.73) * 10) / 10;
+export function benchFmt(key, v) {
+  const T = TESTS[key];
+  if (v == null) return '—';
+  if (T.kind === 'rep') return `${v}${EX[T.ex].kind === 'hold' ? ' s' : ' rep'}`;
+  if (T.kind === 'rm') return `${Math.round(v)} kg e1RM`;
+  if (T.kind === 'dist') return `${v} m · VO₂max ~${vo2Cooper(v)}`;
+  if (T.kind === 'amrap') return `${v} rep`;
+  if (T.kind === 'time') return `${Math.floor(v / 60)}:${String(Math.round(v % 60)).padStart(2, '0')}`;
+  if (T.kind === 'z2') return `${v} km`;
+  return String(v);
+}
+// mai mare = mai bine, cu excepția timpului
+export const benchBetter = (key, a, b) => (TESTS[key].kind === 'time' ? a < b : a > b);
+
+/* ───────── încadrarea în zona de puls ───────── */
+export function hrStatus(hr, range) {
+  if (!hr || !range) return null;
+  if (hr > range[1]) return { k: 'hi', d: hr - range[1] };
+  if (hr < range[0]) return { k: 'lo', d: range[0] - hr };
+  return { k: 'in', d: 0 };
+}
+export function hrRanges(st) {
+  const hrMax = st.profile?.hrMax || hrMaxFromAge(st.profile?.age || 30);
+  return zones(hrMax, st.profile?.hrRest);
+}
 
 const stepFor = (kind, w) => {
   if (kind === 'db') return w >= 10 ? 2 : 1;
@@ -231,6 +274,8 @@ export function thresholdTarget(st, opts = {}) {
     const t = s.thr;
     const lv = t.level ?? 0;
     if (t.easySwap) { level = lv; note = 'Data trecută ai făcut varianta ușoară. Reluăm același nivel.'; break; }
+    const zz = zones(st.profile?.hrMax || hrMaxFromAge(st.profile?.age || 30), st.profile?.hrRest);
+    if (t.hr && t.hr > zz.thr[1] + 3) { level = lv; note = `Puls mediu ${t.hr} — peste zona de prag (${zz.thr[0]}–${zz.thr[1]}). Același nivel, ritm puțin mai lent.`; break; }
     if (t.allReps === false || (t.rpe && t.rpe >= 9)) { level = Math.max(0, lv - 1); note = 'Prea greu data trecută: un pas înapoi, split-uri egale.'; }
     else if (t.rpe && t.rpe <= 7 && t.even === true) { level = Math.min(THRESHOLD_LADDER.length - 1, lv + 1); note = lv + 1 >= THRESHOLD_LADDER.length ? 'Ai urcat toată scara. Acum crește ritmul cu 2–3 s/km la aceeași structură.' : 'Controlat și egal data trecută → următoarea treaptă.'; }
     else { level = lv; note = 'Aproape. Repetă structura și caută split-uri egale.'; }
