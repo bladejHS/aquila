@@ -57,7 +57,7 @@ export function coachInsights(st, today = iso()) {
   if (isDeload(st, today)) add('info', 'Ești în descărcare', 'Țintele din „Azi” sunt deja reduse. Bară rapidă, alergare relaxată, somn mult.', { do: 'undeload', label: 'Anulează descărcarea' });
 
   // 4. Stagnări la ridicări
-  for (const id of ['bench', 'hackSquat', 'rdl', 'wPull', 'pushPress', 'inclineDb']) {
+  for (const id of ['bench', 'declinePress', 'hackSquat', 'rdl', 'wPull', 'pushPress', 'hammerPress']) {
     const firstDay = done.find((s) => s.lifts?.[id])?.day;
     const pts = done.filter((s) => s.day === firstDay && s.lifts?.[id] && !['deload', 'ease'].includes(s.lifts[id].plan?.action) && !s.lifts[id].swap).slice(0, 4).map((s) => {
       const bw = latestBodyweight(st) || st.profile?.weight || 0;

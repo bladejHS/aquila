@@ -24,6 +24,12 @@ export const EX = {
 
   wPull:      { name: 'Weighted Pull Up', kind: 'wbw', inc: 2.5, main: true, muscle: 'spate', alt: ['Lat Pulldown greu', 'Pull Up asistat'],
     cue: 'Încărcare pozitivă = lest. Negativă = asistență (bandă/aparat). Bărbia peste bară, coborâre completă.' },
+  pecDeck:    { name: 'Pec Deck', kind: 'mc', inc: 5, muscle: 'piept', alt: ['Cable Fly', 'Dumbbell Fly'],
+    cue: 'Coatele ușor îndoite și la nivelul umerilor. Strânge pieptul la mijloc 1 s, revino lent până simți întinderea.' },
+  hammerPress: { name: 'Hammer Chest Press', kind: 'mc', inc: 5, muscle: 'piept', alt: ['Chest Press (aparat)', 'Incline Dumbbell Press'],
+    cue: 'Spatele lipit de spătar, omoplații strânși. Împinge până aproape de extensie, fără să blochezi coatele; coborâre în 2 s.' },
+  declinePress: { name: 'Decline Chest Press', kind: 'mc', inc: 5, main: true, muscle: 'piept jos', alt: ['Decline Bench Press', 'Bench Press'],
+    cue: 'Fixează picioarele, omoplații strânși. Coboară controlat spre partea de jos a pieptului, împinge exploziv.' },
   flatDb:     { name: 'Flat Dumbbell Press', kind: 'db', inc: 2, muscle: 'piept',
     cue: 'Ganterele coboară la nivelul pieptului, coatele la ~45°.' },
   seatedOhp:  { name: 'Seated Overhead Press', kind: 'db', inc: 2, muscle: 'umeri',
@@ -105,7 +111,7 @@ export const DAYS = {
     n: 3, name: 'Miercuri', title: 'Upper + Conditioning', short: 'Upper + Motor',
     tone: 'mix', focus: 'Forță upper + condiție hibridă',
     lifts: { label: 'Upper Body (forță)', rest: 90, list: [
-      L('wPull', 4, 5, 8), L('flatDb', 4, 6, 8), L('csRow', 4, 8, 10), L('seatedOhp', 3, 8, 10),
+      L('wPull', 4, 5, 8), L('pecDeck', 4, 6, 8), L('csRow', 4, 8, 10), L('seatedOhp', 3, 8, 10),
       L('facePull', 3, 12, 15), L('dbLat', 3, 12, 15), L('triRope', 3, 10, 12), L('altCurl', 3, 10, 12),
     ] },
     conditioning: true,
@@ -128,7 +134,7 @@ export const DAYS = {
     n: 5, name: 'Vineri', title: 'Upper Strength + Power', short: 'Forță + Putere',
     tone: 'lift', focus: 'Forță maximă + putere explozivă',
     lifts: { label: 'Upper Body (forță + putere)', rest: 90, list: [
-      L('bench', 5, 3, 5), L('wPull', 4, 4, 6), L('inclineDb', 4, 6, 8), L('csRow', 4, 6, 8),
+      L('declinePress', 5, 3, 5), L('wPull', 4, 4, 6), L('hammerPress', 4, 6, 8), L('csRow', 4, 6, 8),
       L('pushPress', 4, 3, 5), L('cgBench', 3, 8, 10), L('bbCurl', 3, 8, 10), L('triOh', 3, 10, 12),
     ] },
     finisher: { label: 'Power Finisher', emom: 10, odd: '6 Med Ball Chest Throws', even: '8 Plyo Push-ups' },

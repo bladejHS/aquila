@@ -39,9 +39,17 @@ test('lift: two failing sessions → reset −10%', () => {
 
 test('lift: friday slot estimated from monday e1RM', () => {
   const s = mk();
-  s.sessions.push({ id: 'a', date: ago(4), day: 'mon', done: true, lifts: { bench: { sets: [8, 8, 8, 8].map((r) => ({ w: 80, r, done: true })) } } });
-  const t = liftTarget(s, 'fri', DAYS.fri.lifts.list[0]);
-  assert.equal(t.action, 'start'); assert.ok(t.w > 80 && t.w < 95, String(t.w));
+  s.sessions.push({ id: 'a', date: ago(4), day: 'mon', done: true, lifts: { csRow: { sets: [10, 10, 10].map((r) => ({ w: 30, r, done: true })) } } });
+  const t = liftTarget(s, 'fri', DAYS.fri.lifts.list.find((x) => x.id === 'csRow'));
+  assert.equal(t.action, 'start'); assert.ok(t.w >= 28 && t.w <= 34, String(t.w));
+});
+
+test('chest swaps: Wed Pec Deck, Fri Decline + Hammer, sets unchanged', () => {
+  assert.deepEqual(DAYS.wed.lifts.list.map((x) => x.id).slice(0, 2), ['wPull', 'pecDeck']);
+  assert.equal(DAYS.wed.lifts.list[1].sets, 4);
+  const fri = DAYS.fri.lifts.list;
+  assert.equal(fri[0].id, 'declinePress'); assert.equal(fri[0].sets, 5); assert.equal(fri[0].max, 5);
+  assert.equal(fri[2].id, 'hammerPress'); assert.equal(fri[2].sets, 4);
 });
 
 test('lift: red readiness drops a set and 10%', () => {

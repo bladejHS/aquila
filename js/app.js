@@ -446,7 +446,7 @@ function recBlock(sess) {
 
 /* ───────── PLAN ───────── */
 const THUMB = {
-  bench: 'g-th0', inclineDb: 'g-th0', flatDb: 'g-th0', cgBench: 'g-th0', pushup: 'g-th0',
+  bench: 'g-th0', inclineDb: 'g-th0', flatDb: 'g-th0', pecDeck: 'g-th0', hammerPress: 'g-th0', declinePress: 'g-th0', cgBench: 'g-th0', pushup: 'g-th0',
   seatedOhp: 'g-th1', pushPress: 'g-th1', biCurl: 'g-th1', altCurl: 'g-th1', bbCurl: 'g-th1',
   latRaise: 'g-th2', dbLat: 'g-th2', facePull: 'g-th2', pullLat: 'g-th2', wPull: 'g-th2', csRow: 'g-th2', pullup: 'g-th2',
   triPush: 'g-th3', triRope: 'g-th3', triOh: 'g-th4',
@@ -537,7 +537,7 @@ function viewPlan() {
 }
 
 function dayInfoSheet(k) {
-  const D = DAYS[k]; const changed = new Set(['hackSquat', 'legExt']);
+  const D = DAYS[k]; const changed = new Set(['hackSquat', 'legExt', 'pecDeck', 'hammerPress', 'declinePress']);
   let h = `<h2>${D.name}: ${D.title}</h2><p class="mut mt8">${D.focus}</p>`;
   if (D.run) h += `<h3 class="sec">${D.run.label}</h3><p class="mut">${D.run.min}–${D.run.max} min · ${D.run.goal}</p>${D.run.structure ? `<ul class="bul">${D.run.structure.map((s) => `<li>${s}</li>`).join('')}</ul>` : ''}`;
   if (D.threshold) h += `<h3 class="sec">Threshold Run · 45–55 min</h3><ul class="bul"><li>Încălzire 10–15 min + drills</li><li>4 × 6 min la ritm de prag, 90 s jogging ușor</li><li>Revenire 10 min</li></ul>`;
