@@ -180,3 +180,13 @@ test('load stats: sRPE and monotony', async () => {
   const s = mk(); s.profile.start = iso(new Date());
   const l = loadStats(s, 0); assert.equal(l.total, 0);
 });
+
+test('xp: levels, session xp, badges', async () => {
+  const { levelOf, sessionXp, earnedBadges } = await import('../js/engine/xp.js');
+  assert.equal(levelOf(0).level, 1); assert.equal(levelOf(500).level, 2); assert.equal(levelOf(1499).level, 2); assert.equal(levelOf(1500).level, 3);
+  const s = { done: true, lifts: { bench: { sets: [{ done: true }, { done: true }, { done: false }] } }, core: {}, run: { done: true }, prs: [{ text: 'x' }], readiness: {} };
+  assert.equal(sessionXp(s).total, 100 + 10 + 20 + 50 + 25);
+  const st = mk(); st.xp = 0; st.badges = {}; st.races = []; st.bench = []; st.chal = {}; st.chalManual = {}; st.disc = { nofap: { start: null, best: 0, resets: [] }, dopa: { started: null, days: {} } };
+  st.sessions.push({ id: 'a', date: ago(1), day: 'mon', done: true, lifts: {}, core: {}, prs: [{ text: 'pr' }] });
+  const b = earnedBadges(st); assert.ok(b.includes('first') && b.includes('pr1'));
+});

@@ -22,7 +22,7 @@ export function openRace(app) {
     const pb = bestTime(app.st, run.ev, run.lvl);
     const bestRun = app.st.races.filter((e) => e.ev === run.ev && e.lvl === run.lvl).sort((a, b) => a.dur - b.dur)[0];
     app.st.races.push({ date: iso(), ev: run.ev, lvl: run.lvl, name: `${r.name}: ${level.name}`, dur, splits: [...run.splits] });
-    app.st.race = null; app.persist();
+    app.st.race = null; app.persist(); app.onRace?.(run.lvl);
     me.result = { dur, pb, splits: [...run.splits], best: bestRun?.splits };
     beep(1318, 0.6); buzz([300, 120, 300]);
     draw(); app.render();

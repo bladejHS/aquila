@@ -52,6 +52,6 @@ export function barChart(pts, { color = '#64D2FF', unit = '' } = {}) {
 export function ring(score, zone) {
   const r = 26, c = 2 * Math.PI * r, col = { green: '#30D158', amber: '#FFD60A', red: '#FF453A' }[zone];
   return `<svg class="ring" viewBox="0 0 64 64" aria-label="Readiness ${score} din 100"><circle cx="32" cy="32" r="${r}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="6"/>
-    <circle cx="32" cy="32" r="${r}" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(score / 100) * c} ${c}" transform="rotate(-90 32 32)"/>
+    <circle class="rp" cx="32" cy="32" r="${r}" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="round" style="stroke-dasharray:${c};stroke-dashoffset:${c * (1 - score / 100)};--c:${c}" transform="rotate(-90 32 32)"/>
     <text x="32" y="39" text-anchor="middle">${score}</text></svg>`;
 }

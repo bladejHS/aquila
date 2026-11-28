@@ -179,10 +179,10 @@ export function runEngine(title, rounds, rest, { onDone } = {}) {
 }
 
 /* ───── pauza dintre serii ───── */
-let restT; let restLeft = 0; let restLabel = '';
+let restT; let restLeft = 0; let restLabel = ''; let restTotal = 1;
 export function startRest(sec, label = 'Pauză') {
   unlockAudio();
-  restLeft = sec; restLabel = label; clearInterval(restT);
+  restLeft = sec; restTotal = sec; restLabel = label; clearInterval(restT);
   drawRest();
   let last = Date.now();
   restT = setInterval(() => {
@@ -199,15 +199,16 @@ function drawRest() {
     el = document.createElement('div'); el.className = 'restbar'; el.setAttribute('role', 'timer');
     el.addEventListener('click', (e) => {
       const x = e.target.closest('[data-r]')?.dataset.r;
-      if (x === 'add') restLeft += 15;
+      if (x === 'add') { restLeft += 15; restTotal = Math.max(restTotal, restLeft); }
       if (x === 'skip') stopRest();
     });
     document.body.appendChild(el);
-    el.innerHTML = '<div><span></span><div class="num"></div></div><button data-r="add">+15 s</button><button data-r="skip">Gata</button>';
+    el.innerHTML = '<svg class="rring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19"/><circle class="rr" cx="22" cy="22" r="19" transform="rotate(-90 22 22)"/></svg><div><span></span><div class="num"></div></div><button data-r="add">+15 s</button><button data-r="skip">Gata</button>';
   }
   // doar textul se schimbă; butoanele rămân aceleași, ca atingerile să nu se piardă
   el.querySelector('span').textContent = restLabel;
   el.querySelector('.num').textContent = fmtTime(restLeft);
+  const c = 2 * Math.PI * 19; const rr = el.querySelector('.rr'); rr.style.strokeDasharray = c; rr.style.strokeDashoffset = c * (1 - Math.max(0, restLeft) / restTotal);
 }
 
 const X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';

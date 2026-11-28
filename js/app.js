@@ -13,6 +13,8 @@ import { lineChart, barChart, ring } from './ui/charts.js';
 import { RACES, LEVEL_NAMES, raceById } from './data/races.js';
 import { newRun, bestTime, raceTime, CHALLENGES, CHALLENGE_DAYS, challengeDays, DOPA_RULES, MILESTONES, nofapDays, nextMilestone, dopaClean, dopaStreak, dopaBest, dayShort } from './engine/challenges.js';
 import { openRace } from './ui/race.js';
+import { levelOf, sessionXp, BADGES, earnedBadges } from './engine/xp.js';
+import { haptic, setHaptics, cinematicStart, countTo, celebrate, typeIn, parallax, reduced } from './ui/motion.js';
 
 let st = load();
 const ui = { tab: 'azi', day: null, open: new Set(['tests']), condPick: null, prog: 'bench', rep: 'pushup', missReason: 'Oboseală', rq: { sleep: 3, energy: 3, sore: 2, stress: 2, mood: 3, ill: 'no', pain: false } };
@@ -39,6 +41,7 @@ const I = {
   target: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>',
   right: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
   arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+  flame: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c1 4 5 5.5 5 11a5 5 0 01-10 0c0-2.5 1.2-4 2.5-5.2-.1 2 .8 3.2 2 3.2 0-3.6-.8-6.4.5-9z"/></svg>',
   bulb: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2V17h5v-1.1c0-.8.4-1.5 1-2A6 6 0 0012 3z"/></svg>',
   steps: '<svg viewBox="0 0 24 24" fill="currentColor"><ellipse cx="8" cy="7" rx="3" ry="4.5"/><ellipse cx="16" cy="12" rx="3" ry="4.5"/><rect x="5.5" y="12.5" width="5" height="3" rx="1.5"/><rect x="13.5" y="17.5" width="5" height="3" rx="1.5"/></svg>',
   crown: '<svg viewBox="0 0 64 48" fill="currentColor"><circle cx="6" cy="14" r="4"/><circle cx="20" cy="6" r="4"/><circle cx="32" cy="3" r="3.5"/><circle cx="44" cy="6" r="4"/><circle cx="58" cy="14" r="4"/><path d="M8 20l10 6 6-14 8 12 8-12 6 14 10-6-4 20H12z"/><rect x="12" y="42" width="40" height="5" rx="2.5"/></svg>',
@@ -89,8 +92,12 @@ function render() {
   const v = { azi: viewToday, plan: viewPlan, chal: viewChallenges, prog: viewProgress, coach: viewCoach }[ui.tab];
   main.innerHTML = shell(v());
   main.querySelectorAll('.flow').forEach(coverflow);
+  if (ui.justSet) { main.querySelector(ui.justSet)?.classList.add('just'); ui.justSet = null; }
   if (lastTab !== ui.tab) {
+    const order = ['azi', 'plan', 'chal', 'prog', 'coach'];
+    main.style.setProperty('--dx', `${lastTab && order.indexOf(ui.tab) < order.indexOf(lastTab) ? -18 : 18}px`);
     lastTab = ui.tab; main.classList.remove('enter'); void main.offsetWidth; main.classList.add('enter');
+    if (ui.tab === 'coach' && !ui.typed) { ui.typed = true; typeIn(main.querySelector('.cmsg-t')); }
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) countUp();
   }
 }
@@ -103,6 +110,7 @@ function coverflow(el) {
       const mid = li.offsetLeft + li.offsetWidth / 2; const k = Math.max(-1, Math.min(1, (mid - c) / (el.clientWidth * 0.8)));
       li.style.transform = `perspective(900px) rotateY(${(-k * 18).toFixed(2)}deg) scale(${(1 - Math.abs(k) * 0.12).toFixed(3)})`;
       li.style.opacity = (1 - Math.abs(k) * 0.55).toFixed(2);
+      li.firstElementChild?.classList.toggle('center', Math.abs(k) < 0.25);
     }
   };
   const on = el.querySelector('.on, .today')?.closest('li');
@@ -590,6 +598,7 @@ function viewProgress() {
   const loads = []; for (let i = Math.max(0, w - 7); i <= w; i++) loads.push({ x: `${i + 1}`, y: Math.round(loadStats(st, i).total) });
   const bodyNow = latestBodyweight(st); const body0 = st.body.length ? [...st.body].sort((a, b) => (a.date < b.date ? -1 : 1))[0].kg : null;
   return `<section class="pagehead"><h1>Progres</h1><p>Fiecare serie notată devine un punct pe grafic.</p></section>
+    ${xpHero()}
     <section class="phero">
       <div class="ph-ring">${ringSmall(wkDone, 7, 120)}<p>zile făcute<br>săptămâna asta</p></div>
       <div class="ph-stats">
@@ -681,7 +690,7 @@ function viewCoach() {
     </section>
     <article class="cmsg">
       <img src="assets/g-avatar.png" alt="">
-      <div><p class="cmsg-h"><b>Antrenorul tău</b><span>Azi, ${hhmm}</span></p><p class="cmsg-t">${esc(msg)}</p><p class="brush cmsg-go">Hai să-i dăm!</p></div>
+      <div><p class="cmsg-h"><b>Antrenorul tău</b><span>Azi, ${hhmm}</span></p><p class="cmsg-t" data-msg="${esc(msg)}">${esc(msg)}</p><p class="brush cmsg-go">Hai să-i dăm!</p></div>
     </article>
     <article class="ctip">${I.bulb}<div><p class="ctip-h">Sfatul zilei</p><p>${esc(tip)}</p></div></article>
     <div class="gsec"><h2>Planul antrenorului</h2></div>
@@ -759,7 +768,9 @@ function saveBench(key) {
   // un singur rezultat pe zi și test
   if (T.kind === 'rep') { st.tests = st.tests.filter((t) => !(t.ex === key && t.date === today())); st.tests.push({ date: today(), ex: key, value: rec.value }); }
   else { st.bench = st.bench.filter((b) => !(b.key === key && b.date === today())); st.bench.push({ date: today(), key, ...rec }); }
+  const firstToday = !s.tests[key];
   s.tests[key] = rec; persist(); render();
+  if (firstToday) award(40, 'Test salvat');
   const msg = prev ? (rec.value === prev.value ? 'egal cu testul anterior' : benchBetter(key, rec.value, prev.value) ? `mai bine decât ${benchFmt(key, prev.value)} ✓` : `sub ${benchFmt(key, prev.value)}`) : 'primul reper salvat';
   toast(`${T.name || EX[T.ex].name}: ${benchFmt(key, rec.value)} — ${msg}`);
 }
@@ -976,7 +987,7 @@ function libraryPanel() {
 const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
 const hm = (min) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ''}`);
 const zile = (n) => `${n} ${n === 1 ? 'zi' : 'zile'}`;
-const appCtx = { get st() { return st; }, persist: () => persist(), render: () => render(), toast: (m) => toast(m) };
+const appCtx = { get st() { return st; }, persist: () => persist(), render: () => render(), toast: (m) => toast(m), onRace: (lvl) => award(150 + 30 * lvl, 'Cursă terminată') };
 
 function viewChallenges() {
   const seg = ui.chSeg || 'races';
@@ -1071,9 +1082,17 @@ function confirmSheet(title, body, ok, fn) {
   sheet(`<h2>${esc(title)}</h2><p class="mut mt12">${esc(body)}</p><div class="row mt24"><button class="btn" data-a="closeSheet2">Renunță</button><button class="btn pri" style="flex:1" data-a="confirmOk">${esc(ok)}</button></div>`);
 }
 
+function xpHero() {
+  const L = levelOf(st.xp || 0); const got = BADGES.filter((b) => st.badges[b.id]).length;
+  return `<section class="xphero"><div class="xp-crown">${I.crown}</div><div class="xp-in"><p class="tagline">Nivelul ${L.level}</p><p class="brush xp-title">${L.title}</p>
+      <div class="xpbar big"><i style="--w:${Math.min(100, L.into / L.need * 100)}%"></i></div><p class="xp-num"><b class="num" data-count="${st.xp || 0}">${(st.xp || 0).toLocaleString('ro-RO')}</b> / ${L.to.toLocaleString('ro-RO')} XP</p></div></section>
+    <div class="gsec"><h2>Realizări · ${got}/${BADGES.length}</h2></div>
+    <div class="badges">${BADGES.map((b) => `<div class="bdg ${st.badges[b.id] ? 'on' : ''}" title="${esc(b.desc)}"><div class="badge ${st.badges[b.id] ? 'on' : ''}">${badgeIcon(b)}</div><b>${esc(b.name)}</b><small>${st.badges[b.id] ? fmtDate(st.badges[b.id]) : esc(b.desc)}</small></div>`).join('')}</div>`;
+}
+
 function ringSmall(n, of, size = 64) {
   const r = 26, c = 2 * Math.PI * r;
-  return `<svg class="ring-s" width="${size}" height="${size}" viewBox="0 0 64 64" aria-label="${n} din ${of}"><circle cx="32" cy="32" r="${r}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="5"/><circle cx="32" cy="32" r="${r}" fill="none" stroke="var(--acc)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(n / of) * c} ${c}" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle">${n}/${of}</text></svg>`;
+  return `<svg class="ring-s" width="${size}" height="${size}" viewBox="0 0 64 64" aria-label="${n} din ${of}"><circle cx="32" cy="32" r="${r}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="5"/><circle class="rp" cx="32" cy="32" r="${r}" fill="none" stroke="var(--acc)" stroke-width="5" stroke-linecap="round" style="stroke-dasharray:${c};stroke-dashoffset:${c * (1 - n / of)};--c:${c}" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle">${n}/${of}</text></svg>`;
 }
 
 /* ───────── sheets ───────── */
@@ -1081,7 +1100,10 @@ function sheet(html) {
   const o = document.getElementById('overlay');
   o.innerHTML = `<div class="scrim" data-a="closeSheet"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div><button class="sheet-x" data-a="closeSheet2" aria-label="Închide fereastra"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>${html}</div></div>`;
 }
-const closeSheet = () => { document.getElementById('overlay').querySelector('.scrim')?.remove(); };
+const closeSheet = () => {
+  document.getElementById('overlay').querySelector('.scrim')?.remove();
+  if (ui.pendingXp) { const x = ui.pendingXp; ui.pendingXp = 0; award(x, 'Sesiune', true); render(); }
+};
 
 function settingsSheet() {
   const p = st.profile; const s = st.settings;
@@ -1122,7 +1144,7 @@ function bodySheet() {
     <button class="btn pri wide mt12" data-a="saveBody">Salvează</button>`);
 }
 
-function finishSheet(s) {
+function finishSheet(s, gained) {
   const next = [];
   const D = dayPlan(st, s.day, s.date);
   if (D.lifts) for (const slot of D.lifts.list.slice(0, 3)) { const t = liftTarget(st, s.day, slot); next.push(`${EX[slot.id].name}: ${t.reps.length}×${t.reps[0]} @ ${fmtLoad(t.w, slot.id)}`); }
@@ -1130,9 +1152,49 @@ function finishSheet(s) {
   if (D.threshold) { const t = thresholdTarget(st); next.push(`Prag: ${t.reps} × ${t.min} min`); }
   sheet(`<h2>Sesiune finalizată</h2><p class="mut mt8">${summary(s)}</p>
     ${s.prs?.length ? `<h3 class="sec">Recorduri</h3><ul class="prlist">${s.prs.map((p) => `<li>${esc(p.text)}</li>`).join('')}</ul>` : ''}
+    ${gained ? xpBlock(gained) : ''}
     <h3 class="sec">Data viitoare</h3><ul class="bul">${next.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>
     <button class="btn pri wide mt24" data-a="closeSheet2">Gata</button>`);
+  if (gained) {
+    const before = (st.xp || 0); const L = levelOf(before + gained.total);
+    countTo(document.querySelector('.xpg b'), gained.total, 900);
+    countTo(document.querySelector('.xpl b'), before + gained.total, 1100, before);
+    requestAnimationFrame(() => { const bar = document.querySelector('.xpbar i'); if (bar) bar.style.width = `${Math.min(100, L.into / L.need * 100)}%`; });
+  }
 }
+
+function xpBlock(g) {
+  const L0 = levelOf(st.xp || 0);
+  return `<section class="xpbox"><p class="xpg">+<b>0</b> XP</p>
+    <ul class="xpparts">${g.parts.map((p) => `<li><span>${esc(p[0])}</span><b>+${p[1]}</b></li>`).join('')}</ul>
+    <p class="xpl">Nivelul ${L0.level} · ${L0.title} · <b>${(st.xp || 0).toLocaleString('ro-RO')}</b> XP</p>
+    <div class="xpbar"><i style="width:${Math.min(100, L0.into / L0.need * 100)}%"></i></div></section>`;
+}
+
+// XP, nivel nou și realizări (o singură dată fiecare)
+function award(amt, why, silent = false) {
+  if (!amt) return;
+  const before = levelOf(st.xp || 0);
+  st.xp = (st.xp || 0) + amt;
+  st.xpLog.push({ date: today(), amt, why }); if (st.xpLog.length > 400) st.xpLog.splice(0, st.xpLog.length - 400);
+  const after = levelOf(st.xp);
+  if (after.level > before.level) celebrate({ kind: 'level', level: after.level, title: after.title, icon: I.crown });
+  else if (!silent) toast(`+${amt} XP · ${why}`);
+  checkBadges(); persist();
+}
+function checkBadges() {
+  for (let k = 0; k < 3; k++) {
+    const fresh = earnedBadges(st).filter((id) => !st.badges[id]);
+    if (!fresh.length) return;
+    for (const id of fresh) {
+      st.badges[id] = today(); const b = BADGES.find((x) => x.id === id);
+      const before = levelOf(st.xp || 0); st.xp = (st.xp || 0) + 100; st.xpLog.push({ date: today(), amt: 100, why: b.name });
+      celebrate({ kind: 'badge', title: b.name, desc: b.desc, xp: 100, icon: badgeIcon(b) });
+      const after = levelOf(st.xp); if (after.level > before.level) celebrate({ kind: 'level', level: after.level, title: after.title, icon: I.crown });
+    }
+  }
+}
+const badgeIcon = (b) => ({ dumb: I.dumb, bars: I.bars, flame: I.flame, trophy: I.trophy, crown: I.crown, flag: I.chal, shield: I.coach, target: I.target }[b.icon] || I.trophy);
 
 function toast(msg) {
   const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg;
@@ -1167,7 +1229,10 @@ function finishSession() {
   }
   sess.prs = sessionPrs(st, sess);
   sess.done = true; sess.finishedAt = Date.now();
-  stopRest(); persist(); render(); finishSheet(sess);
+  let gained = null;
+  if (!sess.xpAwarded) { gained = sessionXp(sess); sess.xpAwarded = gained.total; }
+  stopRest(); haptic(40); persist(); render(); finishSheet(sess, gained);
+  if (gained) ui.pendingXp = gained.total; // XP-ul și celebrările vin după ce închizi foaia de final
 }
 
 const actions = {
@@ -1189,12 +1254,14 @@ const actions = {
     x.w = numOr(readRow(`[data-l="${id}:${i}:w"]`) ?? x.w); x.r = numOr(readRow(`[data-l="${id}:${i}:r"]`) ?? x.r);
     const rpe = readRow(`[data-l="${id}:${i}:rpe"]`); if (rpe) x.rpe = numOr(rpe);
     x.done = !x.done;
+    if (x.done) { haptic(12); ui.justSet = `[data-a="setDone"][data-id="${id}"][data-i="${i}"]`; }
     persist(); render();
     if (x.done) { const main = EX[id].main; startRest(main ? st.settings.restMain : st.settings.restAcc, EX[id].name); }
   },
   coreDone: (el) => {
     const s = ensureSess(curDay()); const id = el.dataset.id; const i = +el.dataset.i; const e = coreEntry(s, id);
     e.sets[i].r = numOr(readRow(`[data-c="${id}:${i}"]`) ?? e.sets[i].r); e.sets[i].done = !e.sets[i].done;
+    if (e.sets[i].done) { haptic(12); ui.justSet = `[data-a="coreDone"][data-id="${id}"][data-i="${i}"]`; }
     // după testul din seria 1, seriile 2–3 primesc 60% din rezultat
     if (e.test && i === 0 && e.sets[0].done && +e.sets[0].r > 0) {
       const hold = EX[id].kind === 'hold'; const per = Math.max(hold ? 15 : 3, Math.round((+e.sets[0].r * 0.6) / (hold ? 5 : 1)) * (hold ? 5 : 1));
@@ -1306,7 +1373,7 @@ const actions = {
   goChal: (el) => { ui.chSeg = el.dataset.v; ui.tab = 'chal'; render(); scrollTo(0, 0); },
   goSession: () => {
     const el = document.querySelector('#session') || document.querySelector('.ready') || document.querySelector('.finish');
-    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    cinematicStart('Să începem', () => el?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' }));
   },
   planTab: (el) => { ui.planTab = el.dataset.v; render(); },
   goAzi: (el) => { ui.day = el.dataset.v || null; ui.tab = 'azi'; render(); scrollTo(0, 0); },
@@ -1322,7 +1389,11 @@ const actions = {
   confirmOk: () => { const fn = ui.confirmFn; ui.confirmFn = null; closeSheet(); fn?.(); },
   chStart: (el) => { st.chal[el.dataset.v] = today(); persist(); render(); },
   chStop: (el) => confirmSheet('Închizi provocarea?', 'Zilele bifate rămân salvate în istoric.', 'Închide', () => { delete st.chal[el.dataset.v]; persist(); render(); }),
-  chTick: (el) => { const id = el.dataset.v; st.chalManual[id] ||= {}; const t = today(); if (st.chalManual[id][t]) delete st.chalManual[id][t]; else st.chalManual[id][t] = true; persist(); render(); },
+  chTick: (el) => {
+    const id = el.dataset.v; st.chalManual[id] ||= {}; const t = today();
+    if (st.chalManual[id][t]) delete st.chalManual[id][t]; else { st.chalManual[id][t] = true; haptic(12); if (!st.chalManual[id]['xp' + t]) { st.chalManual[id]['xp' + t] = true; award(10, 'Zi de provocare'); } }
+    persist(); render();
+  },
   nfStart: () => { st.disc.nofap.start = today(); persist(); render(); },
   nfReset: () => {
     if (!ui.nfArm || Date.now() - ui.nfArm > 4000) { ui.nfArm = Date.now(); render(); return; }
@@ -1357,7 +1428,7 @@ const actions = {
   saveTest: (el) => {
     const id = el.dataset.v; const v = +numOr(readRow(`[data-t="${id}"]`));
     if (!v) { toast('Scrie rezultatul testului.'); return; }
-    st.tests.push({ date: today(), ex: id, value: v }); persist(); testsSheet(); render(); toast(`${EX[id].name}: ${v} salvat.`);
+    st.tests.push({ date: today(), ex: id, value: v }); persist(); testsSheet(); render(); toast(`${EX[id].name}: ${v} salvat.`); award(40, 'Test salvat', true);
   },
   saveBody: () => {
     const kg = +numOr(readRow('#bkg')); if (!kg) { toast('Scrie greutatea.'); return; }
@@ -1467,4 +1538,9 @@ render();
 // deschiderea: fără muzică; ștergem și melodia salvată anterior pe dispozitiv
 try { indexedDB.deleteDatabase('aquila-media'); } catch { /* */ }
 setTimeout(() => document.querySelector('.splash')?.classList.add('out'), 1400);
+setHaptics(st.settings.vibrate !== false); parallax();
+if (st.profile && !st.xpInit) { // prima pornire cu XP: punctaj pentru ce era deja făcut, realizările vechi fără ceremonie
+  st.xpInit = true; for (const x of st.sessions) if (x.done && !x.xpAwarded) { x.xpAwarded = sessionXp(x).total; st.xp = (st.xp || 0) + x.xpAwarded; }
+  for (const id of earnedBadges(st)) st.badges[id] ||= today(); persist();
+}
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
