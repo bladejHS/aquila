@@ -19,7 +19,7 @@ export function coachInsights(st, today = iso()) {
   if (!p.v2) add('act', 'Completează profilul', 'Antrenorul are nevoie de câteva răspunsuri în plus (sănătate, accidentări, echipament, obiectiv) ca să decidă corect.', { do: 'profile', label: 'Completează profilul' });
   const cm = cardioMode(st);
   if (cm.auto && cm.level === 2) add('info', `Cardio: ${cm.label.toLowerCase()}`, `Antrenorul a mutat alergările pe ${cm.mode === 'bike' ? 'bicicletă' : 'bandă înclinată'} (${cm.why.join(', ')}): aceeași zonă de puls, mult mai puțin impact pe genunchi. ${cm.back || ''}`);
-  else if (cm.auto && cm.level === 1) add('info', 'Cardio: alergare-mers', `Alergările devin alergare-mers 4′/1′ (${cm.why.join(', ')}). ${cm.back || ''}`);
+  else if (cm.auto && cm.level === 1) add('info', 'Cardio: alergare-mers', `Alergările devin alergare-mers 4′/1′. ${cm.back || ''}`);
 
   if (!done.length) {
     add('act', 'Primul pas: o săptămână de bază', 'Fă sesiunile exact cum sunt scrise și notează tot. După primele 7 zile, recomandările devin personale: greutăți, durate, ținte de repetări.');

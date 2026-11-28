@@ -155,16 +155,18 @@ test('weekly report counts done and marked-missed days', () => {
   assert.equal(r.done, 1); assert.ok(r.fix.some((x) => /Boală|boală/.test(x))); assert.ok(r.fix.some((x) => /Zona 2/.test(x)));
 });
 
-test('cardio mode follows body mass and joints', async () => {
+test('cardio mode: run under 120 kg, low impact from 120 kg', async () => {
   const { cardioMode } = await import('../js/engine/engine.js');
   const s = mk(); s.profile.height = 200;
   assert.equal(cardioMode(s).level, 2); // 134 kg
   assert.equal(cardioMode(s, { hard: true }).mode, 'bike');
   assert.equal(cardioMode(s).mode, 'incline');
-  s.profile.weight = 105; assert.equal(cardioMode(s).mode, 'runwalk');
-  s.profile.injuries = ['knee']; assert.equal(cardioMode(s).level, 2);
-  s.profile.injuries = []; s.profile.weight = 85; assert.equal(cardioMode(s).mode, 'run');
-  s.settings.cardio = 'bike'; assert.equal(cardioMode(s).mode, 'bike');
+  assert.match(cardioMode(s).back, /120 kg/);
+  s.profile.weight = 119; assert.equal(cardioMode(s).mode, 'run');
+  s.profile.injuries = ['knee']; assert.equal(cardioMode(s).mode, 'run'); assert.ok(cardioMode(s).note);
+  assert.equal(cardioMode(s, { ready: { pain: true } }).mode, 'bike');
+  s.profile.weight = 120; assert.equal(cardioMode(s).level, 2);
+  s.profile.weight = 85; s.settings.cardio = 'bike'; assert.equal(cardioMode(s).mode, 'bike');
 });
 
 test('readiness: illness below neck forces rest', async () => {

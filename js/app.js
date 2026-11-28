@@ -176,6 +176,7 @@ function runBlock(day, sess, opts) {
     <div class="pills"><span class="pill run">Puls ${t.z2[0]}–${t.z2[1]}</span><span class="pill">Zona 2 · conversațional</span>${t.mode !== 'run' ? `<span class="pill gold">${t.cm.label}</span>` : ''}</div>
     <p class="note coach"><b>Antrenor:</b> ${esc(t.note)}</p>
     ${t.modeNote ? `<p class="note warn">${esc(t.modeNote)}${t.cm.auto && t.cm.why.length ? ` Decizia antrenorului: ${esc(t.cm.why.join(', '))}.` : ''}${t.cm.back ? ` ${esc(t.cm.back)}` : ''}</p>` : ''}
+    ${t.cm.note ? `<p class="note">${esc(t.cm.note)}</p>` : ''}
     ${t.structure ? `<ul class="steps">${t.structure.map((s, i) => `<li class="run"><b>${['Start', 'Bloc', 'Final'][i]}</b>${esc(s)}</li>`).join('')}</ul>` : ''}
     <div class="grid2 mt12">${field('data-f="run.min"', r.min ?? t.min, 'Minute', 'min', 'numeric')}${field('data-f="run.km"', r.km, 'Distanță', 'km')}</div>
     <div class="grid2 mt8">${field('data-f="run.pace"', r.pace, 'Ritm', '/km', 'text')}<span></span></div>
@@ -478,7 +479,7 @@ function viewCoach() {
       <p><b>Reset inteligent.</b> Două sesiuni la rând sub minimul intervalului înseamnă −10% și reconstrucție. Stagnarea pe 4 sesiuni declanșează o alertă.</p>
       <p><b>Readiness.</b> Somn, energie, febră, stres și dureri dau un scor 0–100. Verde: atacă. Galben: fără salturi de greutate. Roșu: o serie mai puțin, −10%, pragul devine alergare ușoară.</p>
       <p><b>Alergare.</b> +5–10 min pe săptămână doar dacă ai rămas în Zona 2. Pragul urcă o treaptă când RPE ≤ 7 și split-urile sunt egale. Norvegianul crește output-ul când ultimul interval a stat în 85–95% FCmax.</p>
-      <p><b>Cardio după greutate.</b> La fiecare pas de alergare, impactul e de ~2–3 ori greutatea corpului; la mers, ~1,2. Peste ~115 kg sau IMC 32 (ori cu dureri de genunchi, gleznă sau șold), antrenorul mută alergările pe bandă înclinată sau bicicletă, la aceeași zonă de puls. Între 100 și 115 kg, alergare-mers. Revii treptat la alergare pe măsură ce scade greutatea.</p>
+      <p><b>Cardio după greutate.</b> La fiecare pas de alergare, impactul e de ~2–3 ori greutatea corpului; la mers, ~1,2. De la 120 kg în sus, antrenorul mută alergările pe bandă înclinată (zilele ușoare) sau bicicletă (prag, 4×4), la aceeași zonă de puls. Sub 120 kg alergi. Dacă bifezi „Dureri articulare” la check-in, sesiunea zilei trece pe bicicletă.</p>
       <p><b>Încărcare.</b> RPE-ul sesiunii × durata dă încărcarea zilei. Antrenorul o compară cu media ta pe 4 săptămâni și urmărește monotonia (zile prea asemănătoare), nu raportul acut/cronic, care e criticat în literatură.</p>
       <p><b>HRV și puls de dimineață.</b> Contează doar media pe 7 zile față de intervalul tău normal, nu o singură valoare.</p>
       <p><b>Săptămâna de test.</b> La fiecare ${8} săptămâni (după descărcare) faci teste în loc de antrenamente: repetări maxime, Cooper 12 min, forță estimată, circuit, Engine Builder și ritmul aerob la puls fix. Rezultatele se compară cu testul anterior.</p>

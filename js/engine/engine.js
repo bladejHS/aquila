@@ -120,6 +120,7 @@ export function bodyStats(st) {
   const h = (st.profile?.height || 0) / 100;
   return { kg, bmi: h ? kg / (h * h) : null, h };
 }
+export const RUN_MAX_KG = 120;
 export const MODES = {
   run: { label: 'Alergare', how: null },
   runwalk: { label: 'Alergare-mers', how: 'Alternează 4 min alergare ușoară / 1 min mers alert, mereu în zonă.' },
@@ -133,10 +134,9 @@ export function cardioMode(st, opts = {}) {
   const hasT = !eq.length || eq.includes('tread'); const hasB = !eq.length || eq.includes('bike');
   const { kg, bmi, h } = bodyStats(st);
   const joints = (p.injuries || []).some((j) => ['knee', 'ankle', 'hip'].includes(j));
+  // pragul de alergare stabilit de sportiv: sub 120 kg aleargă, de la 120 kg cardio fără impact
   let level = 0; const why = [];
-  if (kg >= 115 || (bmi && bmi >= 32)) { level = 2; why.push(`${Math.round(kg)} kg${bmi ? `, IMC ${bmi.toFixed(1)}` : ''}`); }
-  else if (kg >= 100 || (bmi && bmi >= 28)) { level = 1; why.push(`${Math.round(kg)} kg${bmi ? `, IMC ${bmi.toFixed(1)}` : ''}`); }
-  if (joints) { level = Math.min(2, level + 1); why.push('istoric de dureri la genunchi, gleznă sau șold'); }
+  if (kg >= RUN_MAX_KG) { level = 2; why.push(`${Math.round(kg)} kg (peste pragul tău de ${RUN_MAX_KG} kg)`); if (joints) why.push('istoric de dureri la genunchi, gleznă sau șold'); }
   if (st.settings.lowImpact && level < 1) level = 1;
   const auto = set === 'auto';
   if (!auto) level = { run: 0, runwalk: 1, incline: 2, bike: 2, alt: 2 }[set] ?? level;
@@ -150,12 +150,9 @@ export function cardioMode(st, opts = {}) {
     if (opts.ready?.pain && hasB) mode = 'bike';
   }
   let back = null;
-  if (auto && level >= 1 && (kg >= 100 || (bmi && bmi >= 28))) {
-    const lim = level === 2 ? { kg: 115, bmi: 32 } : { kg: 100, bmi: 28 };
-    const target = Math.floor(Math.min(lim.kg, h ? lim.bmi * h * h : lim.kg) - 0.5);
-    back = `Treci la ${level === 2 ? 'alergare-mers' : 'alergare continuă'} când ajungi sub ~${target} kg${joints ? ' și ai 4 săptămâni fără dureri' : ''}.`;
-  }
-  return { mode, level, auto, why, back, label: MODES[mode].label, how: MODES[mode].how, hrAdj: mode === 'bike' ? -7 : 0 };
+  if (auto && level === 2 && kg >= RUN_MAX_KG && !opts.ready?.pain) back = `Treci la alergare când ajungi sub ${RUN_MAX_KG} kg — mai ai ~${Math.max(1, Math.ceil(kg - RUN_MAX_KG))} kg.`;
+  const note = level === 0 && joints && mode === 'run' ? 'Ai istoric de dureri articulare: dacă apare durere în timpul alergării, bifează „Dureri articulare” la check-in și antrenorul mută sesiunea pe bicicletă.' : null;
+  return { mode, level, auto, why, back, note, label: MODES[mode].label, how: MODES[mode].how, hrAdj: mode === 'bike' ? -7 : 0 };
 }
 const adj = (range, d) => range.map((x) => x + d);
 
