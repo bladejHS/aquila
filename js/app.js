@@ -10,7 +10,7 @@ import {
 import { coachInsights, dayBrief, weeklyReport } from './engine/coach.js';
 import { runPhases, runAmrap, runEngine, startRest, stopRest, sound } from './ui/timer.js';
 import { lineChart, barChart, ring } from './ui/charts.js';
-import { putSong, getSong, delSong, playSong, stopSong, parseLink, prepareLink } from './ui/intro.js';
+import { putSong, getSong, delSong, playSong, stopSong, parseLink, prepareLink, unlockBundled } from './ui/intro.js';
 import { RACES, LEVEL_NAMES, raceById } from './data/races.js';
 import { newRun, bestTime, raceTime, CHALLENGES, CHALLENGE_DAYS, challengeDays, DOPA_RULES, MILESTONES, nofapDays, nextMilestone, dopaClean, dopaStreak, dopaBest, dayShort } from './engine/challenges.js';
 import { openRace } from './ui/race.js';
@@ -876,6 +876,8 @@ function settingsSheet() {
     <p class="mut" style="font-size:13.5px">Automat la fiecare 8 săptămâni. ${isTestWeek(st) ? 'Săptămâna asta e de test.' : `Următoarea: ${weeksToTest(st) === 1 ? 'săptămâna viitoare' : `peste ${weeksToTest(st)} săptămâni`}.`}</p>
     <div class="row wrap mt8">${isTestWeek(st) ? '<button class="btn sm" data-a="testOff">Anulează testul săptămâna asta</button>' : '<button class="btn sm" data-a="testOn">Fă săptămâna asta de test</button>'}</div>
     <h3 class="sec">Melodia de pornire</h3>
+    ${ui.songName === 'Câștig fiecare secundă.mp3' ? '<div class="songbox"><p><b>Câștig fiecare secundă</b> e activă ✓ și pornește când atingi ecranul de deschidere.</p></div>' : `<div class="songbox"><p><b>Câștig fiecare secundă</b> e deja în aplicație, criptată. Scrie codul primit de la antrenor o singură dată și devine melodia de pornire.</p>
+      <div class="row mt8"><label class="field" style="flex:1"><span class="sr">Codul melodiei</span><input id="songCode" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-…" style="text-align:left;letter-spacing:.06em"></label><button class="btn sm pri" data-a="songUnlock">Activează</button></div></div>`}
     <label class="lbl" for="introUrl">Link spre piesă (YouTube sau fișier MP3)</label>
     <input class="in" id="introUrl" data-link="1" type="url" inputmode="url" autocomplete="off" placeholder="https://youtu.be/…" style="text-align:left" value="${esc(s.introUrl || '')}">
     <p class="mut mt8" style="font-size:13px">${(() => { const l = parseLink(s.introUrl); if (!s.introUrl) return 'Lipește linkul piesei de pe YouTube. Dacă linkul are „?t=…”, secunda de start se completează singură.'; if (!l) return 'Linkul nu e recunoscut. Folosește un link YouTube sau unul direct spre un fișier .mp3 / .m4a.'; if (l.type === 'unsupported') return 'Spotify, Apple Music și altele nu permit redarea în alte aplicații. Folosește linkul piesei de pe YouTube.'; return l.type === 'yt' ? 'Link YouTube recunoscut. Clipul apare pe ecranul de deschidere cât cântă fragmentul.' : 'Fișier audio recunoscut.'; })()}</p>
@@ -1148,6 +1150,14 @@ const actions = {
   qBack: () => { collectQ(); ui.qStep = Math.max(0, (ui.qStep || 0) - 1); qRender(); },
   qSave: () => { collectQ(); const err = qValidate(); if (err) { toast(err); return; } saveProfile(); },
   profile: () => { ui.qMode = 'sheet'; ui.qStep = 0; ui.q = JSON.parse(JSON.stringify(st.profile || {})); profileSheet(); },
+  songUnlock: (el) => {
+    const code = (readRow('#songCode') || '').trim(); if (!code) { toast('Scrie codul melodiei.'); return; }
+    el.disabled = true; el.textContent = 'Se activează…';
+    unlockBundled(code).then((name) => {
+      ui.songName = name; st.settings.introUrl = ''; st.settings.introOn = true; persist(); settingsSheet();
+      toast('Melodia e activă. Pornește când atingi ecranul de deschidere.');
+    }).catch((e) => { el.disabled = false; el.textContent = 'Activează'; toast(/rețea/.test(e?.message) ? 'Nu am putut descărca melodia. Verifică internetul.' : 'Cod greșit. Verifică literele și cifrele.'); });
+  },
   songTest: () => { getSong().then((r) => { if (r) playSong(r, st.settings.introStart || 0, Math.min(10, st.settings.introDur || 25)); }); },
   songDel: () => { delSong().then(() => { ui.songName = null; stopSong(true); settingsSheet(); toast('Melodia a fost ștearsă.'); }); },
   cardioSet: (el) => { st.settings.cardio = el.dataset.v; persist(); settingsSheet(); render(); },

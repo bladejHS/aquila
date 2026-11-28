@@ -142,3 +142,28 @@ export function prepareLink(link, el, start, dur, { onEnd } = {}) {
   }).catch(() => {});
   return api;
 }
+
+/* ───────── melodia AQUILA, criptată în aplicație: se deblochează o singură dată cu codul primit ───────── */
+function b32(code) {
+  const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const s = String(code).toUpperCase().replace(/[^A-Z2-7]/g, '');
+  let bits = 0, val = 0; const out = [];
+  for (const c of s) { val = (val << 5) | A.indexOf(c); bits += 5; if (bits >= 8) { out.push((val >>> (bits - 8)) & 255); bits -= 8; } }
+  return new Uint8Array(out);
+}
+export async function decryptBundled(code, bytes) {
+  const key = b32(code);
+  if (key.length !== 16) throw new Error('cod');
+  const buf = new Uint8Array(bytes);
+  if (String.fromCharCode(...buf.slice(0, 4)) !== 'AQI1') throw new Error('fișier');
+  const k = await crypto.subtle.importKey('raw', key, 'AES-GCM', false, ['decrypt']);
+  return crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(4, 16), additionalData: new TextEncoder().encode('aquila-intro-v1') }, k, buf.slice(16));
+}
+export async function unlockBundled(code) {
+  const res = await fetch('assets/intro.bin', { cache: 'no-store' });
+  if (!res.ok) throw new Error('rețea');
+  const pt = await decryptBundled(code, await res.arrayBuffer());
+  const file = new File([pt], 'Câștig fiecare secundă.mp3', { type: 'audio/mpeg' });
+  await putSong(file);
+  return file.name;
+}
