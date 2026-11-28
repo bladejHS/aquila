@@ -59,17 +59,32 @@ test('lift: red readiness drops a set and 10%', () => {
   assert.equal(t.sets, 3); assert.equal(t.w, 72.5);
 });
 
-test('core weekly: sit-ups 15 +5, HLR 5 +2, plank 45 +10 s', () => {
+test('core weekly: HLR 5 +2, plank 45 +10 s', () => {
   const s = mk(); s.profile.start = ago(15);
-  assert.equal(repTarget(s, 'situp', 2).per, 15); assert.equal(repTarget(s, 'hlr', 2).per, 5); assert.equal(repTarget(s, 'plank', 2).per, 45);
-  s.sessions.push({ id: 'c1', date: ago(14), day: 'fri', done: true, core: { situp: { sets: [{ r: 15, done: true }] }, hlr: { sets: [{ r: 5, done: true }] } } });
-  s.sessions.push({ id: 'c2', date: ago(7), day: 'fri', done: true, core: { situp: { sets: [{ r: 20, done: true }] } } });
-  assert.equal(repTarget(s, 'situp', 2).per, 25); assert.equal(repTarget(s, 'hlr', 2).per, 7); assert.equal(repTarget(s, 'plank', 2).per, 45);
+  assert.equal(repTarget(s, 'hlr', 2).per, 5); assert.equal(repTarget(s, 'plank', 2).per, 45);
+  s.sessions.push({ id: 'c1', date: ago(14), day: 'fri', done: true, core: { hlr: { sets: [{ r: 5, done: true }] } } });
+  s.sessions.push({ id: 'c2', date: ago(7), day: 'fri', done: true, core: { hlr: { sets: [{ r: 7, done: true }] } } });
+  assert.equal(repTarget(s, 'hlr', 2).per, 9); assert.equal(repTarget(s, 'plank', 2).per, 45);
 });
 
-test('ab days: 2 sets each, Thursday sit-ups + plank', () => {
+test('sit-ups: test max, 60%, +2/week when all sets hit, cap 70%, retest after 3 weeks', () => {
+  const s = mk(); s.profile.start = ago(20);
+  assert.equal(repTarget(s, 'situp', 4).mode, 'test');
+  s.sessions.push({ id: 't', date: ago(20), day: 'mon', done: true, core: { situp: { test: true, t: 18, sets: [{ r: 30, done: true }, { r: 18, done: true }, { r: 18, done: true }, { r: 18, done: true }] } } });
+  const four = (r) => [r, r, r, r].map((x) => ({ r: x, done: true }));
+  assert.equal(repTarget(s, 'situp', 4).per, 18);
+  s.sessions.push({ id: 'a', date: ago(14), day: 'thu', done: true, core: { situp: { t: 18, sets: four(18) } } });
+  s.sessions.push({ id: 'b', date: ago(7), day: 'mon', done: true, core: { situp: { t: 20, sets: four(20) } } });
+  assert.equal(repTarget(s, 'situp', 4).per, 21); // cap 70% of 30
+  s.sessions.find((x) => x.id === 't').date = ago(22);
+  assert.equal(repTarget(s, 'situp', 4).mode, 'test');
+});
+
+test('ab days: sit-ups Mon/Thu x4, HLR Mon/Fri, plank Thu/Fri', () => {
+  assert.deepEqual(DAYS.mon.core.list.map((x) => x.id), ['hlr', 'situp']);
   assert.deepEqual(DAYS.thu.core.list.map((x) => x.id), ['situp', 'plank']);
-  assert.ok(['mon', 'thu', 'fri'].every((d) => DAYS[d].core.list.every((x) => x.sets === 2)));
+  assert.deepEqual(DAYS.fri.core.list.map((x) => x.id), ['hlr', 'plank']);
+  for (const d of ['mon', 'thu', 'fri']) for (const x of DAYS[d].core.list) assert.equal(x.sets, x.id === 'situp' ? 4 : 2);
 });
 
 test('run: +5 min after easy week, capped', () => {

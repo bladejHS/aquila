@@ -103,7 +103,7 @@ export const DAYS = {
       L('bench', 4, 6, 8), L('pullLat', 4, 6, 10), L('inclineDb', 3, 8, 10), L('csRow', 3, 8, 10),
       L('latRaise', 3, 12, 15), L('triPush', 3, 10, 12), L('biCurl', 3, 10, 12),
     ] },
-    core: { label: 'Abdomen', list: [L('hlr', 2, 0, 0), L('plank', 2, 0, 0)] },
+    core: { label: 'Abdomen', list: [L('hlr', 2, 0, 0), L('situp', 4, 0, 0)] },
     points: ['Alergarea rămâne UȘOARĂ — stai în Zona 2.', 'Tempo controlat și amplitudine completă la ridicări.', 'Construiești elan pentru săptămână, nu oboseală.'],
     progression: ['+5–10 min la alergare în fiecare săptămână.', 'Ridicări: întâi repetări, apoi greutate.'],
   },
@@ -133,7 +133,7 @@ export const DAYS = {
       L('hackSquat', 4, 4, 6), L('rdl', 4, 6, 8), L('legExt', 3, 8, 10), L('hipThrust', 3, 8, 10),
       L('legPress', 3, 10, 12), L('hamCurl', 3, 10, 12), L('calf', 3, 12, 15),
     ] },
-    core: { label: 'Abdomen', list: [L('situp', 2, 0, 0), L('plank', 2, 0, 0)] },
+    core: { label: 'Abdomen', list: [L('situp', 4, 0, 0), L('plank', 2, 0, 0)] },
     points: ['Alergarea e ușoară — e o sesiune de „flush”, nu un antrenament.', 'Forță și calitate la ridicări, nu volum.', 'Lasă 1–2 repetări în rezervă la exercițiile compuse.', 'Mișcă-te bine, ridică puternic, recuperează inteligent.'],
     progression: ['+5 min la alergarea ușoară, sau păstrează și mergi mai relaxat.', 'Greutate în plus când toate seriile/repetările sunt atinse.', 'Calitatea mișcării crește săptămânal.'],
   },
@@ -145,7 +145,7 @@ export const DAYS = {
       L('pushPress', 4, 3, 5), L('cgBench', 3, 8, 10), L('bbCurl', 3, 8, 10), L('triOh', 3, 10, 12),
     ] },
     finisher: { label: 'Power Finisher', emom: 10, odd: '6 Med Ball Chest Throws', even: '8 Plyo Push-ups' },
-    core: { label: 'Abdomen', list: [L('hlr', 2, 0, 0), L('situp', 2, 0, 0)] },
+    core: { label: 'Abdomen', list: [L('hlr', 2, 0, 0), L('plank', 2, 0, 0)] },
     points: ['Intenție grea și explozivă la ridicările principale.', 'Amplitudine completă la fiecare repetare.', 'Odihnește-te corect și ridică cu scop.', 'Calitate > cantitate.', 'Mănâncă bine, antrenează-te tare.'],
     progression: ['Greutate în plus la ridicările principale, săptămânal.', 'Bate seria de top de săptămâna trecută.', 'Viteză mai bună a barei la mișcările de putere.', 'Urmărește forța și țintește PR-uri pe parcursul blocului.'],
   },
@@ -240,7 +240,6 @@ export const TEST_DAYS = {
 
 // abdomen: progresie săptămânală fixă (alegerea utilizatorului, 2026-11-28)
 export const CORE_WEEKLY = {
-  situp: { base: 15, step: 5, unit: 'rep' },
   hlr: { base: 5, step: 2, unit: 'rep' },
   plank: { base: 45, step: 10, unit: 's' },
 };

@@ -383,8 +383,8 @@ function coreBlock(day, sess, opts) {
     </div>`;
   }).join('');
   const mc = D.core.list.some((s) => EX[s.id].pyr);
-  return blockWrap('core', 'core', D.core.label, mc ? 'Curl-up · Side Plank · Bird Dog — stabilitate pentru spate' : `${D.core.list.map((s) => EX[s.id].name).join(' + ')} · ${D.core.list[0].sets} serii · progresie săptămânală`, all && !!sess?.core && Object.keys(sess.core).length,
-    `<p class="mut" style="font-size:13px">${mc ? 'McGill Big 3: ținute scurte de 8–10 s, respirație normală. Protejează coloana și pregătește core-ul pentru ridicări grele.' : '60–90 s pauză. Ținta crește automat în fiecare săptămână.'}</p>${exs}`);
+  return blockWrap('core', 'core', D.core.label, mc ? 'Curl-up · Side Plank · Bird Dog — stabilitate pentru spate' : `${D.core.list.map((s) => EX[s.id].name).join(' + ')} · progresie săptămânală`, all && !!sess?.core && Object.keys(sess.core).length,
+    `<p class="mut" style="font-size:13px">${mc ? 'McGill Big 3: ținute scurte de 8–10 s, respirație normală. Protejează coloana și pregătește core-ul pentru ridicări grele.' : D.core.list.some((x) => x.id === 'situp') ? 'Sit-ups: 45–60 s pauză, ~60% din maxim, retest la 3 săptămâni. Restul: 60–90 s pauză, țintă care crește săptămânal.' : '60–90 s pauză. Ținta crește automat în fiecare săptămână.'}</p>${exs}`);
 }
 
 /* condiție (miercuri) */
@@ -1270,7 +1270,7 @@ const actions = {
       e.t = per; for (let k = 1; k < e.sets.length; k++) if (!e.sets[k].done) e.sets[k].r = per;
     }
     persist(); render();
-    if (e.sets[i].done) startRest(75, EX[id].name);
+    if (e.sets[i].done) startRest(id === 'situp' ? 50 : 75, EX[id].name);
   },
   holdTimer: (el) => {
     const id = el.dataset.v; const i = +el.dataset.i; const sec = +readRow(`[data-c="${id}:${i}"]`) || 30;

@@ -316,11 +316,40 @@ export function maxFor(st, exId) {
 }
 
 /* ───────── repetări maxime (abdomen + greutatea corpului) ───────── */
+// Sit-ups (metoda aleasă de utilizator): test de maxim fără pauză → 4 serii la ~60% din maxim (plaja 50–70%),
+// +2 repetări pe serie după fiecare săptămână în care ai bifat toate seriile, plafon 70%; retest la 3 săptămâni.
+export function situpTest(st) {
+  const c = st.tests.filter((t) => t.ex === 'situp').map((t) => ({ date: t.date, value: +t.value }));
+  for (const s of st.sessions) { const e = s.core?.situp; if (s.done && e?.test && e.sets[0]?.done && +e.sets[0].r > 0) c.push({ date: s.date, value: +e.sets[0].r, sid: s.id }); }
+  return c.sort((a, b) => (a.date < b.date ? 1 : -1))[0] || null;
+}
+function situpTarget(st, sets, opts) {
+  const test = situpTest(st);
+  const age = test ? daysBetween(test.date, iso()) : 999;
+  if (!test || age >= 21) {
+    return { mode: 'test', per: null, sets, note: test ? `Au trecut ${Math.floor(age / 7)} săptămâni de la ultimul test (${test.value}). Seria 1: retestează maximul — cât mai multe sit-ups corecte, fără pauză. Restul seriilor se calculează la ~60%.` : 'Seria 1: test de maxim — cât mai multe sit-ups corecte, fără pauză. Notează cifra; restul seriilor se calculează la ~60%.' };
+  }
+  const max = test.value; const base = Math.max(3, Math.round(max * 0.6)); const cap = Math.max(base, Math.round(max * 0.7));
+  const now = weekIndex(st); const weeks = new Set();
+  for (const s of st.sessions) {
+    const e = s.core?.situp;
+    if (!s.done || !e || e.test || s.date <= test.date || s.id === test.sid) continue;
+    const w = weekIndex(st, s.date); if (w >= now) continue;
+    const done = e.sets.filter((x) => x.done).map((x) => +x.r || 0);
+    if (done.length >= sets && e.t != null && done.every((r) => r >= e.t)) weeks.add(w);
+  }
+  let per = Math.min(cap, base + 2 * weeks.size);
+  let note = per >= cap && weeks.size ? `Ai ajuns la ~70% din maxim (${max}): ${per} pe serie până la retest.` : weeks.size ? `${per} pe serie (~${Math.round(per / max * 100)}% din maximul ${max}) — +2 față de săptămâna trecută. Doar cu formă bună.` : `Maxim ${max} → ${per} pe serie (~60%). Săptămâna viitoare +2 dacă bifezi toate seriile curat.`;
+  if (opts.ready?.zone === 'red') { per = Math.max(Math.round(max * 0.5), per - 2); note = 'Readiness roșu: aproape de 50% din maxim azi, formă perfectă.'; }
+  return { mode: 'train', per, sets, max, note, weekly: true, retestIn: 21 - age };
+}
+
 export function repTarget(st, exId, sets = 3, opts = {}) {
   const ex = EX[exId];
   // McGill Big 3: piramidă fixă de ținute de 10 s
   if (ex.pyr) return { mode: 'train', per: null, pyr: ex.pyr.slice(0, sets), sets, note: `Ținute de 8–10 s: ${ex.pyr.join(' · ')}${ex.side ? ' pe fiecare parte' : ''}, 20–30 s pauză între serii. Calitate, nu oboseală.` };
-  // sit-ups, hanging leg raises, plank: +pas în fiecare săptămână în care ai lucrat exercițiul
+  if (exId === 'situp') return situpTarget(st, sets, opts);
+  // hanging leg raises, plank: +pas în fiecare săptămână în care ai lucrat exercițiul
   const W = CORE_WEEKLY[exId];
   if (W) {
     const now = weekIndex(st);
