@@ -75,3 +75,70 @@ export function stopSong(fast = false) {
   if (!cur) return;
   fadeOut(cur, fast ? 200 : 800); cur = null;
 }
+
+/* ───────── melodie din link: YouTube (player oficial, vizibil) sau fișier audio direct ───────── */
+export function parseLink(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return null;
+  let u;
+  try { u = new URL(s); } catch { return null; }
+  const host = u.hostname.replace(/^www\.|^m\./, '');
+  const t = u.searchParams.get('t') || u.searchParams.get('start');
+  const start = t ? (/^\d+$/.test(t) ? +t : ((+(t.match(/(\d+)m/) || [])[1] || 0) * 60 + (+(t.match(/(\d+)s/) || [])[1] || 0))) : null;
+  let id = null;
+  if (host === 'youtu.be') id = u.pathname.slice(1).split('/')[0];
+  else if (/(^|\.)youtube\.com$/.test(host) || host === 'music.youtube.com') {
+    id = u.searchParams.get('v') || (u.pathname.match(/^\/(shorts|embed|live)\/([\w-]{6,})/) || [])[2] || null;
+  }
+  if (id && /^[\w-]{6,20}$/.test(id)) return { type: 'yt', id, start };
+  if (/^https?:$/.test(u.protocol) && /\.(mp3|m4a|aac|ogg|oga|wav|opus)(\?|$)/i.test(u.pathname + u.search)) return { type: 'audio', url: u.href, start };
+  if (/spotify\.com|apple\.com|deezer\.com|soundcloud\.com/.test(host)) return { type: 'unsupported', host };
+  return null;
+}
+
+let ytReady = null;
+function loadYT() {
+  if (window.YT?.Player) return Promise.resolve(window.YT);
+  if (ytReady) return ytReady;
+  ytReady = new Promise((res, rej) => {
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => { prev?.(); res(window.YT); };
+    const sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api'; sc.async = true;
+    sc.onerror = () => rej(new Error('yt')); document.head.appendChild(sc);
+  });
+  return ytReady;
+}
+
+// Pregătește playerul (fără sunet încă). play() trebuie chemat din atingerea utilizatorului.
+export function prepareLink(link, el, start, dur, { onEnd } = {}) {
+  if (link.type === 'audio') {
+    const a = new Audio(); a.src = link.url; a.preload = 'auto'; a.playsInline = true;
+    let timer;
+    const stop = () => { clearTimeout(timer); try { a.pause(); } catch { /* */ } };
+    return {
+      play() {
+        a.play().then(() => { try { a.currentTime = start; } catch { /* */ } }).catch(() => {});
+        timer = setTimeout(() => { stop(); onEnd?.(); }, dur * 1000);
+      },
+      playing: () => !a.paused, stop,
+    };
+  }
+  let player = null; let want = false; let timer;
+  const api = {
+    play() { want = true; if (player) { try { player.playVideo(); } catch { /* */ } } timer = setTimeout(() => { api.stop(); onEnd?.(); }, (dur + 1) * 1000); },
+    playing: () => { try { return player?.getPlayerState?.() === 1; } catch { return false; } },
+    stop() { clearTimeout(timer); try { player?.stopVideo?.(); player?.destroy?.(); } catch { /* */ } player = null; },
+  };
+  loadYT().then((YT) => {
+    player = new YT.Player(el, {
+      width: '100%', height: '100%', videoId: link.id,
+      host: 'https://www.youtube-nocookie.com',
+      playerVars: { start: Math.floor(start), end: Math.floor(start + dur), playsinline: 1, rel: 0, controls: 1, modestbranding: 1 },
+      events: {
+        onReady: () => { if (want) { try { player.playVideo(); } catch { /* */ } } },
+        onStateChange: (e) => { if (e.data === 0) { api.stop(); onEnd?.(); } },
+      },
+    });
+  }).catch(() => {});
+  return api;
+}

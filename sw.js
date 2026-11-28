@@ -1,5 +1,5 @@
 // AQUILA service worker: app shell offline, fonturi în cache la prima folosire.
-const V = 'aquila-v6';
+const V = 'aquila-v7';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/data/program.js', 'js/engine/util.js', 'js/engine/store.js', 'js/engine/engine.js', 'js/engine/coach.js', 'js/ui/timer.js', 'js/ui/charts.js',
   'assets/mark.svg', 'assets/operator.webp', 'assets/operator-full.webp', 'js/ui/intro.js', 'assets/icon.svg', 'assets/icons/icon-192.png', 'assets/icons/icon-512.png', 'assets/icons/apple-touch-icon.png', 'manifest.webmanifest'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });

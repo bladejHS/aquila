@@ -10,7 +10,7 @@ import {
 import { coachInsights, dayBrief, weeklyReport } from './engine/coach.js';
 import { runPhases, runAmrap, runEngine, startRest, stopRest, sound } from './ui/timer.js';
 import { lineChart, barChart, ring } from './ui/charts.js';
-import { putSong, getSong, delSong, playSong, stopSong } from './ui/intro.js';
+import { putSong, getSong, delSong, playSong, stopSong, parseLink, prepareLink } from './ui/intro.js';
 
 let st = load();
 const ui = { tab: 'azi', day: null, open: new Set(['tests']), condPick: null, prog: 'bench', rep: 'pushup', missReason: 'Oboseală', rq: { sleep: 3, energy: 3, sore: 2, stress: 2, mood: 3, ill: 'no', pain: false } };
@@ -779,7 +779,10 @@ function settingsSheet() {
     <p class="mut" style="font-size:13.5px">Automat la fiecare 8 săptămâni. ${isTestWeek(st) ? 'Săptămâna asta e de test.' : `Următoarea: ${weeksToTest(st) === 1 ? 'săptămâna viitoare' : `peste ${weeksToTest(st)} săptămâni`}.`}</p>
     <div class="row wrap mt8">${isTestWeek(st) ? '<button class="btn sm" data-a="testOff">Anulează testul săptămâna asta</button>' : '<button class="btn sm" data-a="testOn">Fă săptămâna asta de test</button>'}</div>
     <h3 class="sec">Melodia de pornire</h3>
-    <p class="mut" style="font-size:13.5px">Alegi un fișier audio de pe telefon. Rămâne doar pe acest dispozitiv și pornește când atingi ecranul de deschidere.</p>
+    <label class="lbl" for="introUrl">Link spre piesă (YouTube sau fișier MP3)</label>
+    <input class="in" id="introUrl" data-link="1" type="url" inputmode="url" autocomplete="off" placeholder="https://youtu.be/…" style="text-align:left" value="${esc(s.introUrl || '')}">
+    <p class="mut mt8" style="font-size:13px">${(() => { const l = parseLink(s.introUrl); if (!s.introUrl) return 'Lipește linkul piesei de pe YouTube. Dacă linkul are „?t=…”, secunda de start se completează singură.'; if (!l) return 'Linkul nu e recunoscut. Folosește un link YouTube sau unul direct spre un fișier .mp3 / .m4a.'; if (l.type === 'unsupported') return 'Spotify, Apple Music și altele nu permit redarea în alte aplicații. Folosește linkul piesei de pe YouTube.'; return l.type === 'yt' ? 'Link YouTube recunoscut. Clipul apare pe ecranul de deschidere cât cântă fragmentul.' : 'Fișier audio recunoscut.'; })()}</p>
+    <p class="mut mt12" style="font-size:13.5px">Sau alegi un fișier audio de pe telefon (rămâne doar pe acest dispozitiv). Linkul are prioritate.</p>
     <p class="mt8" style="font-size:14px">${ui.songName ? `Fișier: <b>${esc(ui.songName)}</b>` : 'Niciun fișier ales.'}</p>
     <div class="row wrap mt8"><label class="btn sm">${ui.songName ? 'Schimbă' : 'Alege fișierul'}<input type="file" accept="audio/*" data-a="songFile" hidden></label>${ui.songName ? '<button class="btn sm" data-a="songTest">Ascultă</button><button class="btn sm danger" data-a="songDel">Șterge</button>' : ''}</div>
     <div class="grid2"><div><label class="lbl">Pornește de la secunda</label><input class="in" data-s="introStart" inputmode="numeric" value="${s.introStart ?? 0}"></div><div><label class="lbl">Durata fragmentului (s)</label><input class="in" data-s="introDur" inputmode="numeric" value="${s.introDur ?? 25}"></div></div>
@@ -1069,6 +1072,14 @@ document.addEventListener('change', (e) => {
   const t = e.target;
   if (t.dataset.a === 'progSel') { ui.prog = t.value; render(); return; }
   if (t.dataset.a === 'repSel') { ui.rep = t.value; render(); return; }
+  if (t.dataset.link) {
+    st.settings.introUrl = t.value.trim();
+    const l = parseLink(st.settings.introUrl);
+    if (l?.start != null && !st.settings.introStart) st.settings.introStart = l.start;
+    persist(); settingsSheet();
+    toast(!st.settings.introUrl ? 'Link șters.' : l?.type === 'yt' ? 'Link YouTube salvat.' : l?.type === 'audio' ? 'Link audio salvat.' : 'Linkul nu poate fi redat.');
+    return;
+  }
   if (t.dataset.a === 'songFile') {
     const f = t.files[0]; if (!f) return;
     if (f.size > 40 * 1024 * 1024) { toast('Fișierul e prea mare (peste 40 MB). Alege un MP3 sau M4A.'); return; }
@@ -1120,7 +1131,23 @@ render();
   const splash = document.querySelector('.splash');
   const rec = await getSong();
   ui.songName = rec?.name || null;
-  if (rec && st.settings.introOn !== false && st.profile) {
+  const link = parseLink(st.settings.introUrl);
+  const on = st.settings.introOn !== false && st.profile;
+  if (on && link && (link.type === 'yt' || link.type === 'audio')) {
+    const start = st.settings.introStart || 0; const dur = st.settings.introDur || 25;
+    let entered = false;
+    const enter = () => { if (entered) return; entered = true; if (link.type === 'yt') pl.stop(); splash.classList.add('out'); };
+    const pl = prepareLink(link, document.getElementById('ytplayer'), start, dur, { onEnd: enter });
+    splash.classList.add('tap'); splash.querySelector('.tapmsg').hidden = false; splash.removeAttribute('aria-hidden');
+    splash.addEventListener('click', () => {
+      pl.play();
+      if (link.type === 'audio') { entered = true; splash.classList.add('out'); return; }
+      splash.classList.add('playing'); splash.querySelector('.tapmsg').hidden = true; splash.querySelector('.ytcard').hidden = false;
+      document.getElementById('ytEnter').addEventListener('click', (e) => { e.stopPropagation(); enter(); });
+    }, { once: true });
+    return;
+  }
+  if (rec && on) {
     splash.classList.add('tap'); splash.querySelector('.tapmsg').hidden = false; splash.removeAttribute('aria-hidden');
     const enter = () => { playSong(rec, st.settings.introStart || 0, st.settings.introDur || 25); splash.classList.add('out'); };
     splash.addEventListener('click', enter, { once: true });
