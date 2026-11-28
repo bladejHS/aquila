@@ -136,7 +136,7 @@ export function cardioMode(st, opts = {}) {
   const joints = (p.injuries || []).some((j) => ['knee', 'ankle', 'hip'].includes(j));
   // pragul de alergare stabilit de sportiv: sub 120 kg aleargă, de la 120 kg cardio fără impact
   let level = 0; const why = [];
-  if (kg >= RUN_MAX_KG) { level = 2; why.push(`${Math.round(kg)} kg (peste pragul tău de ${RUN_MAX_KG} kg)`); if (joints) why.push('istoric de dureri la genunchi, gleznă sau șold'); }
+  if (kg >= RUN_MAX_KG) { level = 2; why.push(`${Math.round(kg)} kg, peste pragul tău de ${RUN_MAX_KG} kg`); if (joints) why.push('istoric de dureri la genunchi, gleznă sau șold'); }
   if (st.settings.lowImpact && level < 1) level = 1;
   const auto = set === 'auto';
   if (!auto) level = { run: 0, runwalk: 1, incline: 2, bike: 2, alt: 2 }[set] ?? level;

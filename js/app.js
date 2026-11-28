@@ -10,6 +10,7 @@ import {
 import { coachInsights, dayBrief, weeklyReport } from './engine/coach.js';
 import { runPhases, runAmrap, runEngine, startRest, stopRest, sound } from './ui/timer.js';
 import { lineChart, barChart, ring } from './ui/charts.js';
+import { putSong, getSong, delSong, playSong, stopSong } from './ui/intro.js';
 
 let st = load();
 const ui = { tab: 'azi', day: null, open: new Set(['tests']), condPick: null, prog: 'bench', rep: 'pushup', missReason: 'Oboseală', rq: { sleep: 3, energy: 3, sore: 2, stress: 2, mood: 3, ill: 'no', pain: false } };
@@ -76,7 +77,7 @@ function render() {
 /* ───────── onboarding ───────── */
 function onboarding() {
   return `<div class="onb">
-    <div class="art"><img src="assets/fighter.webp" alt="Luptător al forțelor speciale române, în negru, cu cagulă și stema României pe umăr"></div>
+    <div class="art"><img src="assets/operator.webp" alt="Operator al forțelor speciale, în negru, cu cagulă"></div>
     <div class="wm"><h1>AQUILA</h1><p>Antrenament hibrid cu progresie automată și un antrenor care citește fiecare serie.</p></div>
     <ul class="feats"><li>${I.azi}<span>Antrenament live: serii, pauze, cronometre</span></li><li>${I.prog}<span>Progres pe grafice, recorduri, teste periodice</span></li><li>${I.coach}<span>Feedback la final de săptămână</span></li></ul>
     <div class="qwrap">${questionnaire('onb')}</div>
@@ -415,10 +416,10 @@ function viewProgress() {
       <div class="kpi"><b class="num">${prCount}</b><span>recorduri personale</span></div>
     </div>
     <div class="panel"><div class="ph"><h3>Constanță · 12 săptămâni</h3></div><div class="heat">${cols.join('')}</div></div>
-    <div class="panel"><div class="ph"><h3>Forță estimată (e1RM)</h3>${lifts.length ? `<select class="in" data-a="progSel" aria-label="Exercițiu">${lifts.map((id) => `<option value="${id}" ${id === selL ? 'selected' : ''}>${EX[id].name}</option>`).join('')}</select>` : ''}</div>${lineChart(e1, { unit: ' kg', color: '#DCE4EC' })}</div>
+    <div class="panel"><div class="ph"><h3>Forță estimată (e1RM)</h3>${lifts.length ? `<select class="in" data-a="progSel" aria-label="Exercițiu">${lifts.map((id) => `<option value="${id}" ${id === selL ? 'selected' : ''}>${EX[id].name}</option>`).join('')}</select>` : ''}</div>${lineChart(e1, { unit: ' kg', color: '#EDEAE3' })}</div>
     <div class="panel"><div class="ph"><h3>Minute de alergare pe săptămâna programului</h3></div>${barChart(runs, { unit: 'min' })}</div>
-    <div class="panel"><div class="ph"><h3>Treapta de prag</h3></div>${lineChart(thr, { color: '#9CC9F2', step: true })}</div>
-    <div class="panel"><div class="ph"><h3>AMRAP 10 min · repetări</h3></div>${lineChart(amrap, { color: '#E59389' })}</div>
+    <div class="panel"><div class="ph"><h3>Treapta de prag</h3></div>${lineChart(thr, { color: '#8FA3B8', step: true })}</div>
+    <div class="panel"><div class="ph"><h3>AMRAP 10 min · repetări</h3></div>${lineChart(amrap, { color: '#D7263D' })}</div>
     <div class="panel"><div class="ph"><h3>Repetări maxime</h3><select class="in" data-a="repSel" aria-label="Exercițiu">${REPMAX.map((id) => `<option value="${id}" ${id === ui.rep ? 'selected' : ''}>${EX[id].name}</option>`).join('')}</select></div>${lineChart(repPts, { unit: EX[ui.rep].kind === 'hold' ? ' s' : '' })}
       <button class="btn sm mt12" data-a="tests">Fă un test</button></div>
     <div class="panel"><div class="ph"><h3>Greutate corporală</h3><button class="btn sm" data-a="body">Adaugă</button></div>${lineChart(body, { color: '#A3AAB3', unit: ' kg' })}</div>
@@ -467,7 +468,7 @@ function viewCoach() {
   const wNow = weekIndex(st); const sunday = new Date().getDay() === 0;
   const repW = sunday ? wNow : wNow - 1;
   const older = []; for (let i = repW - 1; i >= Math.max(0, repW - 8); i--) older.push(i);
-  return `<section class="coachhero"><img src="assets/fighter.webp" alt="Luptător al forțelor speciale române, în negru, cu cagulă și stema României pe umăr"><div class="cap"><h1>Antrenorul</h1><p>${esc(name)}, ${esc(quote.charAt(0).toLowerCase() + quote.slice(1))}</p></div></section>
+  return `<section class="coachhero"><img src="assets/operator.webp" alt="Operator al forțelor speciale, în negru, cu cagulă"><div class="cap"><h1>Antrenorul</h1><p>${esc(name)}, ${esc(quote.charAt(0).toLowerCase() + quote.slice(1))}</p></div></section>
     ${repW >= 0 ? reportCard(weeklyReport(st, repW), true) : `<div class="panel"><h3>Feedback-ul săptămânii</h3><p class="mut mt8" style="font-size:14px">Duminică seara primești primul raport: ce a mers, ce corectezi și țintele pentru săptămâna următoare.</p></div>`}
     ${ins.map((x) => `<article class="ins ${x.tone}"><i></i><div><h3>${esc(x.title)}</h3><p>${esc(x.body)}</p>${x.action ? `<button class="btn sm" data-a="${x.action.do ? x.action.do : 'go'}" data-v="${x.action.go || ''}">${x.action.label}</button>` : ''}</div></article>`).join('')}
     <div class="panel"><h3>Țintele următoare</h3>${tg.map((t) => `<div class="tgt"><b>${esc(t.n)}</b><span>${esc(t.v)}</span><small>${esc(t.s)}</small></div>`).join('')}</div>
@@ -777,6 +778,12 @@ function settingsSheet() {
     <h3 class="sec">Săptămâna de test</h3>
     <p class="mut" style="font-size:13.5px">Automat la fiecare 8 săptămâni. ${isTestWeek(st) ? 'Săptămâna asta e de test.' : `Următoarea: ${weeksToTest(st) === 1 ? 'săptămâna viitoare' : `peste ${weeksToTest(st)} săptămâni`}.`}</p>
     <div class="row wrap mt8">${isTestWeek(st) ? '<button class="btn sm" data-a="testOff">Anulează testul săptămâna asta</button>' : '<button class="btn sm" data-a="testOn">Fă săptămâna asta de test</button>'}</div>
+    <h3 class="sec">Melodia de pornire</h3>
+    <p class="mut" style="font-size:13.5px">Alegi un fișier audio de pe telefon. Rămâne doar pe acest dispozitiv și pornește când atingi ecranul de deschidere.</p>
+    <p class="mt8" style="font-size:14px">${ui.songName ? `Fișier: <b>${esc(ui.songName)}</b>` : 'Niciun fișier ales.'}</p>
+    <div class="row wrap mt8"><label class="btn sm">${ui.songName ? 'Schimbă' : 'Alege fișierul'}<input type="file" accept="audio/*" data-a="songFile" hidden></label>${ui.songName ? '<button class="btn sm" data-a="songTest">Ascultă</button><button class="btn sm danger" data-a="songDel">Șterge</button>' : ''}</div>
+    <div class="grid2"><div><label class="lbl">Pornește de la secunda</label><input class="in" data-s="introStart" inputmode="numeric" value="${s.introStart ?? 0}"></div><div><label class="lbl">Durata fragmentului (s)</label><input class="in" data-s="introDur" inputmode="numeric" value="${s.introDur ?? 25}"></div></div>
+    ${sw('introOn', 'Melodia la deschidere')}
     <h3 class="sec">Date</h3>
     <div class="row wrap"><button class="btn sm" data-a="export">Exportă backup</button><button class="btn sm" data-a="csv">Export CSV</button><label class="btn sm">Importă<input type="file" accept="application/json" data-a="import" hidden></label><button class="btn sm danger" data-a="reset">Șterge tot</button></div>
     <p class="dim mt16" style="font-size:12.5px">AQUILA rulează offline. Datele stau doar în acest browser — exportă un backup periodic. Instrument de coaching sportiv, nu dispozitiv medical.</p>`);
@@ -1020,6 +1027,8 @@ const actions = {
   qBack: () => { collectQ(); ui.qStep = Math.max(0, (ui.qStep || 0) - 1); qRender(); },
   qSave: () => { collectQ(); const err = qValidate(); if (err) { toast(err); return; } saveProfile(); },
   profile: () => { ui.qMode = 'sheet'; ui.qStep = 0; ui.q = JSON.parse(JSON.stringify(st.profile || {})); profileSheet(); },
+  songTest: () => { getSong().then((r) => { if (r) playSong(r, st.settings.introStart || 0, Math.min(10, st.settings.introDur || 25)); }); },
+  songDel: () => { delSong().then(() => { ui.songName = null; stopSong(true); settingsSheet(); toast('Melodia a fost ștearsă.'); }); },
   cardioSet: (el) => { st.settings.cardio = el.dataset.v; persist(); settingsSheet(); render(); },
   reds: () => { ui.reds = {}; redsSheet(); },
   redsAns: (el) => { ui.reds[el.dataset.k] = el.dataset.v === 'true'; redsSheet(); },
@@ -1060,6 +1069,12 @@ document.addEventListener('change', (e) => {
   const t = e.target;
   if (t.dataset.a === 'progSel') { ui.prog = t.value; render(); return; }
   if (t.dataset.a === 'repSel') { ui.rep = t.value; render(); return; }
+  if (t.dataset.a === 'songFile') {
+    const f = t.files[0]; if (!f) return;
+    if (f.size > 40 * 1024 * 1024) { toast('Fișierul e prea mare (peste 40 MB). Alege un MP3 sau M4A.'); return; }
+    putSong(f).then(() => { ui.songName = f.name; settingsSheet(); toast('Melodia de pornire a fost salvată.'); }).catch(() => toast('Nu am putut salva fișierul pe dispozitiv.'));
+    return;
+  }
   if (t.dataset.a === 'import') {
     const f = t.files[0]; if (!f) return;
     f.text().then((txt) => { try { const d = JSON.parse(txt); if (!d.v || !Array.isArray(d.sessions)) throw new Error(); st = migrate(d); persist(); closeSheet(); render(); toast('Backup importat.'); } catch { toast('Fișierul nu e un backup AQUILA valid.'); } });
@@ -1087,7 +1102,7 @@ document.addEventListener('change', (e) => {
   if (t.dataset.p) {
     const k = t.dataset.p; st.profile[k] = ['name', 'start'].includes(k) ? t.value : numOr(t.value) || null; persist(); render(); return;
   }
-  if (t.dataset.s) { st.settings[t.dataset.s] = +t.value || st.settings[t.dataset.s]; persist(); }
+  if (t.dataset.s) { const v = +numOr(t.value); if (Number.isFinite(v) && t.value !== '') st.settings[t.dataset.s] = v; persist(); }
 });
 
 // fără zoom: blocăm pinch și dublu-tap (iOS ignoră user-scalable=no)
@@ -1100,5 +1115,15 @@ document.addEventListener('touchend', (e) => { const n = Date.now(); if (n - las
 /* ───────── pornire ───────── */
 ui.open.add(DAYS[todayKey()].run ? 'run' : DAYS[todayKey()].threshold ? 'thr' : DAYS[todayKey()].lifts ? 'lifts' : 'rec');
 render();
-setTimeout(() => document.querySelector('.splash')?.classList.add('out'), 1100);
+// deschiderea: cu melodie (atingere obligatorie pentru sunet) sau fără
+(async () => {
+  const splash = document.querySelector('.splash');
+  const rec = await getSong();
+  ui.songName = rec?.name || null;
+  if (rec && st.settings.introOn !== false && st.profile) {
+    splash.classList.add('tap'); splash.querySelector('.tapmsg').hidden = false; splash.removeAttribute('aria-hidden');
+    const enter = () => { playSong(rec, st.settings.introStart || 0, st.settings.introDur || 25); splash.classList.add('out'); };
+    splash.addEventListener('click', enter, { once: true });
+  } else setTimeout(() => splash.classList.add('out'), 1300);
+})();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
