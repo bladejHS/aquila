@@ -11,6 +11,9 @@ import { coachInsights, dayBrief, weeklyReport } from './engine/coach.js';
 import { runPhases, runAmrap, runEngine, startRest, stopRest, sound } from './ui/timer.js';
 import { lineChart, barChart, ring } from './ui/charts.js';
 import { putSong, getSong, delSong, playSong, stopSong, parseLink, prepareLink } from './ui/intro.js';
+import { RACES, LEVEL_NAMES, raceById } from './data/races.js';
+import { newRun, bestTime, raceTime, CHALLENGES, CHALLENGE_DAYS, challengeDays, DOPA_RULES, MILESTONES, nofapDays, nextMilestone, dopaClean, dopaStreak, dopaBest, dayShort } from './engine/challenges.js';
+import { openRace } from './ui/race.js';
 
 let st = load();
 const ui = { tab: 'azi', day: null, open: new Set(['tests']), condPick: null, prog: 'bench', rep: 'pushup', missReason: 'Oboseală', rq: { sleep: 3, energy: 3, sore: 2, stress: 2, mood: 3, ill: 'no', pain: false } };
@@ -31,6 +34,7 @@ const I = {
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   chev: '<svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>',
   play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>',
+  chal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>',
 };
 
 /* ───────── sesiuni ───────── */
@@ -62,7 +66,7 @@ function shell(inner) {
 }
 
 function nav() {
-  const t = [['azi', 'Azi'], ['plan', 'Plan'], ['prog', 'Progres'], ['coach', 'Antrenor']];
+  const t = [['azi', 'Azi'], ['plan', 'Plan'], ['chal', 'Provocări'], ['prog', 'Progres'], ['coach', 'Antrenor']];
   document.getElementById('nav').innerHTML = `<div class="in">${t.map(([k, l]) => `<button data-a="tab" data-v="${k}" ${ui.tab === k ? 'aria-current="page"' : ''}>${I[k]}<span>${l}</span></button>`).join('')}</div>`;
   document.getElementById('nav').hidden = !st.profile;
 }
@@ -70,7 +74,7 @@ function nav() {
 function render() {
   nav();
   if (!st.profile) { main.innerHTML = onboarding(); return; }
-  const v = { azi: viewToday, plan: viewPlan, prog: viewProgress, coach: viewCoach }[ui.tab];
+  const v = { azi: viewToday, plan: viewPlan, chal: viewChallenges, prog: viewProgress, coach: viewCoach }[ui.tab];
   main.innerHTML = shell(v());
 }
 
@@ -752,6 +756,99 @@ function libraryPanel() {
   </details></div>`;
 }
 
+
+/* ───────── PROVOCĂRI ───────── */
+const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
+const hm = (min) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ''}`);
+const zile = (n) => `${n} ${n === 1 ? 'zi' : 'zile'}`;
+const appCtx = { get st() { return st; }, persist: () => persist(), render: () => render(), toast: (m) => toast(m) };
+
+function viewChallenges() {
+  const seg = ui.chSeg || 'races';
+  const segs = [['races', 'Curse'], ['days', '30 de zile'], ['disc', 'Disciplină']];
+  const body = seg === 'days' ? daysSeg() : seg === 'disc' ? discSeg() : racesSeg();
+  return `<section class="pagehead"><h1>Provocări</h1><p>Curse simulate, provocări de 30 de zile și disciplină.</p></section>
+    <div class="seg chseg" role="tablist">${segs.map(([k, l]) => `<button role="tab" data-a="chSeg" data-v="${k}" aria-pressed="${seg === k}">${l}</button>`).join('')}</div>
+    ${body}`;
+}
+
+function racesSeg() {
+  const run = st.race; const cur = run ? raceById(run.ev) : null;
+  let pbs = 0, high = -1;
+  for (const r of RACES) r.levels.forEach((_, j) => { if (bestTime(st, r.id, j) !== undefined) { pbs++; high = Math.max(high, j); } });
+  const open = RACES.find((r) => r.id === ui.raceOpen);
+  const cards = RACES.map((r, i) => {
+    const pb = r.levels.map((_, j) => bestTime(st, r.id, j));
+    const top = pb.reduce((b, v, j) => (v !== undefined ? j : b), -1);
+    const on = ui.raceOpen === r.id;
+    return `<li><article class="rc ${on ? 'on' : ''}">
+      <i class="rc-n" aria-hidden="true">${String(i + 1).padStart(2, '0')}</i>
+      <p class="rc-k">Misiunea ${String(i + 1).padStart(2, '0')}</p>
+      <h3>${esc(r.name.replace(/ Simulation$/, ''))}</h3><p class="rc-s">${esc(r.sub)}</p>
+      <div class="rc-lad" aria-label="Niveluri cu record: ${pb.filter((v) => v !== undefined).length} din 5">${pb.map((v, j) => `<i class="${v !== undefined ? 'on' : ''}">${ROMAN[j]}</i>`).join('')}</div>
+      <p class="rc-pb">${top >= 0 ? `<b>${LEVEL_NAMES[top]}</b> ${raceTime(pb[top])}` : 'Niciun record încă'}</p>
+      <button class="btn sm ${on ? '' : 'pri'}" data-a="raceOpen" data-v="${r.id}">${on ? 'Ascunde nivelurile' : 'Alege nivelul'}</button>
+    </article></li>`;
+  }).join('');
+  const levels = open ? `<section class="panel"><h3>${esc(open.name)}</h3><p class="mut mt8" style="font-size:13.5px">${esc(open.note)}</p>
+    <ol class="lvs">${open.levels.map((l, i) => { const pb = bestTime(st, open.id, i); return `<li class="${pb !== undefined ? 'done' : ''}"><i>${ROMAN[i]}</i><div><b>${LEVEL_NAMES[i]} · ${esc(l.name)}</b><span>Cam ${hm(l.est)}${pb !== undefined ? ` · recordul tău ${raceTime(pb)}` : ''}</span></div><button class="btn sm" data-a="raceGo" data-v="${open.id}" data-i="${i}">Start</button></li>`; }).join('')}</ol></section>` : '';
+  const done = [...st.races].slice(-6).reverse();
+  return `<div class="kpis kpi3"><div class="kpi"><b class="num">${st.races.length}</b><span>curse terminate</span></div><div class="kpi"><b class="num">${pbs}</b><span>recorduri din ${RACES.length * 5}</span></div><div class="kpi"><b>${high >= 0 ? ROMAN[high] : '–'}</b><span>${high >= 0 ? LEVEL_NAMES[high] : 'nivel atins'}</span></div></div>
+    ${run && cur ? `<button class="banner mt12" data-a="raceResume"><span>${esc(cur.name)} · ${esc(cur.levels[run.lvl].name)} e în desfășurare</span><b>Continuă</b></button>` : ''}
+    <h3 class="sec">Alege misiunea</h3><p class="mut" style="font-size:13.5px">Glisează prin curse. Alege nivelul care te provoacă, nu pe cel mai mare.</p>
+    <ol class="rcs">${cards}</ol>
+    ${levels}
+    ${done.length ? `<div class="panel"><h3>Terminate</h3><ul class="hist">${done.map((e) => `<li><button><span class="dd">${fmtDate(e.date)}</span><span><b>${esc(e.name)}</b><small>${raceTime(e.dur)}</small></span><span></span></button></li>`).join('')}</ul></div>` : ''}
+    <p class="dim mt16" style="font-size:12.5px">Simulări de antrenament, fără legătură cu organizatorii acestor curse. Oprește-te dacă simți durere în piept, amețeală sau o accidentare.</p>`;
+}
+
+function daysSeg() {
+  const t = today();
+  return `<p class="mut" style="font-size:13.5px">Unele se bifează singure din ce notezi în AQUILA; la celelalte bifezi tu ziua.</p>` + CHALLENGES.map((c) => {
+    const start = st.chal[c.id];
+    if (!start) return `<div class="panel"><div class="ph"><div><h3>${esc(c.name)}</h3><p class="mut" style="font-size:13px;margin-top:4px">${esc(c.sub)}</p></div><button class="btn sm" data-a="chStart" data-v="${c.id}">Start</button></div></div>`;
+    const days = challengeDays(st, c, start); const n = days.filter(Boolean).length;
+    const day = Math.min(CHALLENGE_DAYS + 1, daysBetween(start, t) + 1); const over = day > CHALLENGE_DAYS;
+    const todayHit = days[day - 1]; const manualToday = !!st.chalManual?.[c.id]?.[t];
+    return `<div class="panel ${n === CHALLENGE_DAYS ? 'won' : ''}"><div class="ph"><h3>${esc(c.name)}</h3><span class="pill">${n} din ${CHALLENGE_DAYS}</span></div>
+      <p class="mut mt8" style="font-size:13px">${over ? 'Provocare încheiată.' : `Ziua ${day}. ${esc(c.sub)}`}</p>
+      <div class="ch-grid" aria-hidden="true">${days.map((d, i) => `<i class="${d ? 'on' : i + 1 === day ? 'now' : ''}"></i>`).join('')}</div>
+      <div class="row mt12">${!over ? `<button class="btn sm ${todayHit ? '' : 'pri'}" data-a="chTick" data-v="${c.id}">${manualToday ? 'Debifează azi' : todayHit ? 'Bifat azi ✓' : 'Bifează azi'}</button>` : ''}<button class="linkbtn" data-a="chStop" data-v="${c.id}">${over ? 'Închide' : 'Oprește'}</button></div></div>`;
+  }).join('');
+}
+
+function discSeg() {
+  const t = today(); const n = st.disc.nofap; const d = st.disc.dopa;
+  let nf;
+  if (!n.start) nf = `<div class="panel"><h3>No Fap</h3><p class="mut mt8" style="font-size:14px">Fără pornografie și fără masturbare. Numeri zilele, iar energia o pui în antrenament.</p><button class="btn pri sm mt12" data-a="nfStart">Începe de azi</button></div>`;
+  else {
+    const days = nofapDays(n, t); const next = nextMilestone(days); const prev = [...MILESTONES].reverse().find((m) => m <= days) ?? 0; const best = Math.max(n.best, days);
+    nf = `<div class="panel won"><div class="ph"><h3>No Fap</h3><span class="pill">record ${zile(best)}</span></div>
+      <div class="bigcount">${zile(days)}</div><p class="mut" style="font-size:13.5px">Următorul prag: ${zile(next)}, mai ai ${zile(next - days)}.</p>
+      <div class="pbar"><i style="width:${(((days - prev) / (next - prev)) * 100).toFixed(1)}%"></i></div>
+      <details class="rules"><summary>Când vine impulsul ${I.chev}</summary><ul class="bul"><li>Te ridici și ieși din cameră; nu negocia cu el.</li><li>20 de flotări sau 2 minute de mers alert, pe loc.</li><li>Duș rece, 1 minut.</li><li>Telefonul în altă cameră, mai ales seara în pat.</li></ul></details>
+      <button class="btn sm ghost" data-a="nfReset">${ui.nfArm && Date.now() - ui.nfArm < 4000 ? 'Apasă din nou ca să confirmi' : 'Am cedat, o iau de la capăt'}</button>
+      ${n.resets.length ? `<p class="dim mt8" style="font-size:12.5px">Reluat de ${n.resets.length} ori. Contează că te ridici.</p>` : ''}</div>`;
+  }
+  let dp;
+  if (!d.started) dp = `<div class="panel"><h3>Dopamine Discipline</h3><p class="mut mt8" style="font-size:14px">Tai plăcerile ieftine ca munca grea să redevină satisfăcătoare. În fiecare zi bifezi regulile ținute; ziua contează doar dacă le ții pe toate.</p><ul class="bul">${DOPA_RULES.map((r) => `<li>${esc(r.t)}</li>`).join('')}</ul><button class="btn pri sm mt12" data-a="dpStart">Începe de azi</button></div>`;
+  else {
+    const kept = d.days[t] || []; const streak = dopaStreak(d, t);
+    const week = Array.from({ length: 7 }, (_, i) => iso(addDays(parseIso(t), i - 6)));
+    dp = `<div class="panel ${dopaClean(d, t) ? 'won' : ''}"><div class="ph"><h3>Dopamine Discipline</h3><span class="pill">record ${zile(Math.max(dopaBest(d), streak))}</span></div>
+      <div class="bigcount">${zile(streak)}</div><p class="mut" style="font-size:13.5px">Azi: ${kept.length} din ${DOPA_RULES.length} reguli${dopaClean(d, t) ? '. Zi curată.' : '.'}</p>
+      <div class="rules-list">${DOPA_RULES.map((r) => `<button data-a="dpTick" data-v="${r.id}" aria-pressed="${kept.includes(r.id)}"><i>${kept.includes(r.id) ? I.check : ''}</i>${esc(r.t)}</button>`).join('')}</div>
+      <div class="dc-week">${week.map((k) => `<span class="${dopaClean(d, k) ? 'ok' : (d.days[k] || []).length ? 'part' : ''}"><i></i>${dayShort(k)}</span>`).join('')}</div>
+      <button class="linkbtn mt12" data-a="dpStop">Oprește provocarea</button></div>`;
+  }
+  return `<p class="mut" style="font-size:13.5px">Disciplina e un mușchi. Îl antrenezi zilnic, ca pe restul.</p>${nf}${dp}`;
+}
+
+function confirmSheet(title, body, ok, fn) {
+  ui.confirmFn = fn;
+  sheet(`<h2>${esc(title)}</h2><p class="mut mt12">${esc(body)}</p><div class="row mt24"><button class="btn" data-a="closeSheet2">Renunță</button><button class="btn pri" style="flex:1" data-a="confirmOk">${esc(ok)}</button></div>`);
+}
+
 /* ───────── sheets ───────── */
 function sheet(html) {
   const o = document.getElementById('overlay');
@@ -980,6 +1077,27 @@ const actions = {
   },
   reopen: (el) => { const s = st.sessions.find((x) => x.id === el.dataset.id); if (s) { s.done = false; s.prs = []; persist(); render(); } },
   dayInfo: (el) => dayInfoSheet(el.dataset.v),
+  chSeg: (el) => { ui.chSeg = el.dataset.v; render(); },
+  raceOpen: (el) => { ui.raceOpen = ui.raceOpen === el.dataset.v ? null : el.dataset.v; render(); },
+  raceResume: () => openRace(appCtx),
+  raceGo: (el) => {
+    const id = el.dataset.v; const lvl = +el.dataset.i; const r = raceById(id); const name = r?.levels[lvl]?.name; if (!name) return;
+    const go = () => { closeSheet(); st.race = newRun(id, lvl, Date.now()); persist(); openRace(appCtx); };
+    const gate = () => (lvl >= 3 ? confirmSheet(`${name}: distanță reală de concurs`, 'Nivelurile Pro și Elită cer luni de pregătire specifică. Pornește doar dacă ai făcut deja, în ultimele săptămâni, sesiuni de cel puțin trei sferturi din distanța asta, fără dureri. Planifică apă, mâncare și o zi liberă după.', 'Am pregătirea, pornesc', go) : go());
+    if (st.race) confirmSheet('Ai o cursă începută', 'Dacă pornești alta, cea de acum se pierde.', 'Pornește', gate); else gate();
+  },
+  confirmOk: () => { const fn = ui.confirmFn; ui.confirmFn = null; closeSheet(); fn?.(); },
+  chStart: (el) => { st.chal[el.dataset.v] = today(); persist(); render(); },
+  chStop: (el) => confirmSheet('Închizi provocarea?', 'Zilele bifate rămân salvate în istoric.', 'Închide', () => { delete st.chal[el.dataset.v]; persist(); render(); }),
+  chTick: (el) => { const id = el.dataset.v; st.chalManual[id] ||= {}; const t = today(); if (st.chalManual[id][t]) delete st.chalManual[id][t]; else st.chalManual[id][t] = true; persist(); render(); },
+  nfStart: () => { st.disc.nofap.start = today(); persist(); render(); },
+  nfReset: () => {
+    if (!ui.nfArm || Date.now() - ui.nfArm > 4000) { ui.nfArm = Date.now(); render(); return; }
+    ui.nfArm = 0; const n = st.disc.nofap; n.best = Math.max(n.best, nofapDays(n, today())); n.resets = [...n.resets, today()].slice(-200); n.start = today(); persist(); render(); toast('Ziua 0. Mergi mai departe.');
+  },
+  dpStart: () => { st.disc.dopa.started = today(); persist(); render(); },
+  dpTick: (el) => { const d = st.disc.dopa; const t = today(); const k = d.days[t] || []; d.days[t] = k.includes(el.dataset.v) ? k.filter((x) => x !== el.dataset.v) : [...k, el.dataset.v]; persist(); render(); if (dopaClean(d, t)) toast('Zi curată.'); },
+  dpStop: () => confirmSheet('Oprești provocarea?', 'Zilele bifate rămân salvate; o poți reporni oricând.', 'Oprește', () => { st.disc.dopa.started = null; persist(); render(); }),
   missDay: () => missSheet(),
   missReason: (el) => { ui.missReason = el.dataset.v; missSheet(); },
   missSave: () => {
