@@ -71,11 +71,23 @@ function nav() {
   document.getElementById('nav').hidden = !st.profile;
 }
 
+let lastTab = null;
 function render() {
   nav();
   if (!st.profile) { main.innerHTML = onboarding(); return; }
   const v = { azi: viewToday, plan: viewPlan, chal: viewChallenges, prog: viewProgress, coach: viewCoach }[ui.tab];
   main.innerHTML = shell(v());
+  if (lastTab !== ui.tab) {
+    lastTab = ui.tab; main.classList.remove('enter'); void main.offsetWidth; main.classList.add('enter');
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) countUp();
+  }
+}
+function countUp() {
+  main.querySelectorAll('[data-count]').forEach((el) => {
+    const to = +el.dataset.count; if (!to) return; const t0 = performance.now();
+    const step = (t) => { const k = Math.min(1, (t - t0) / 700); el.textContent = Math.round(to * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
 }
 
 /* ───────── onboarding ───────── */
@@ -111,17 +123,32 @@ function viewToday() {
     return `<button data-a="day" data-v="${k}" aria-pressed="${k === day}" class="${done ? 'done' : ''} ${miss ? 'missed' : ''} ${k === tk ? 'today' : ''}" aria-label="${DAYS[k].name}${done ? ', făcută' : miss ? ', ratată' : ''}"><i>${DAYS[k].name.slice(0, 2)}</i></button>`;
   }).join('');
   const comps = components(D);
+  const gate = !sess?.done && !sess?.missed && !sess?.readiness && !ui.skipCheck?.[day];
+  const parts = sessionParts(D, day, opts);
+  const est = parts.reduce((a, p) => a + p.min, 0);
+  const doneParts = parts.filter((p) => p.done(sess)).length;
   return `
   <div class="daypick" role="group" aria-label="Alege ziua">${picks}</div>
-  <section class="hero">
-    ${reportBanner()}
-    <div class="dayline"><h1 class="day">${D.name}</h1><span class="idx">${day !== tk ? 'altă zi decât azi' : fmtDate(today())}</span></div>
-    <p class="title">${D.title}</p>
-    <p class="focus">${D.focus}</p>
-    <div class="strip" aria-hidden="true">${comps.map((c) => `<i class="${c}"></i>`).join('')}</div>
-    <p class="brief">${esc(D.tests ? `Săptămâna de test: ${D.focus.toLowerCase()}. Încălzire: ${D.warm}.` : dayBrief(st, day, opts.ready))}</p>
+  ${reportBanner()}
+  <section class="hero hero-azi">
+    <img class="hero-bg" src="assets/operator.webp" alt="">
+    <div class="hero-in">
+      <p class="idx">${day !== tk ? 'Altă zi decât azi' : fmtDate(today())}${isTestWeek(st) ? ' · săptămâna de test' : isDeload(st) ? ' · descărcare' : ''}</p>
+      <h1 class="day">${D.name}</h1>
+      <p class="title">${D.title}</p>
+      <p class="focus">${D.focus}</p>
+      <div class="hero-meta"><span><b>~${est}</b> min</span><span><b>${parts.length}</b> ${parts.length === 1 ? 'bloc' : 'blocuri'}</span>${sess?.readiness ? `<span class="zone-${opts.ready.zone}"><b>${opts.ready.score}</b> readiness</span>` : ''}</div>
+      <div class="strip" aria-hidden="true">${comps.map((c) => `<i class="${c}"></i>`).join('')}</div>
+    </div>
   </section>
+  <p class="brief">${esc(D.tests ? `Săptămâna de test: ${D.focus.toLowerCase()}. Încălzire: ${D.warm}.` : dayBrief(st, day, opts.ready))}</p>
   ${sess?.missed && !sess.done ? '' : readinessCard(sess, opts.ready)}
+  ${gate ? `<div class="gate"><p>Completează check-in-ul și antrenamentul de azi apare aici, ajustat după cum ești.</p><button class="linkbtn" data-a="skipCheck">Sari peste check-in</button></div>` : `
+  <section class="session" id="session">
+    <div class="sess-h"><h2>Antrenamentul</h2><span>${doneParts}/${parts.length} gata</span></div>
+    <div class="sess-bar"><i style="width:${parts.length ? (doneParts / parts.length) * 100 : 0}%"></i></div>
+    <ol class="sess-steps">${parts.map((p, i) => `<li class="${p.cls} ${p.done(sess) ? 'ok' : ''}"><span>${i + 1}</span><div><b>${esc(p.name)}</b><small>${esc(p.sub)}</small></div><em>${p.min}′</em></li>`).join('')}</ol>
+  </section>
   ${D.tests ? testsBlock(day, D, sess) : ''}
   ${D.run ? runBlock(day, sess, opts) : ''}
   ${D.threshold ? thrBlock(sess, opts) : ''}
@@ -129,12 +156,26 @@ function viewToday() {
   ${D.conditioning ? condBlock(sess, opts) : ''}
   ${D.finisher ? finBlock(sess) : ''}
   ${D.core ? coreBlock(day, sess, opts) : ''}
-  ${D.recovery ? recBlock(sess) : ''}
-  <div class="finish">${sess?.done
+  ${D.recovery ? recBlock(sess) : ''}`}
+  <div class="finish">${gate ? '' : sess?.done
     ? `<p class="note coach"><b>Sesiune finalizată.</b> ${sess.prs?.length ? `${sess.prs.length} recorduri.` : 'Antrenorul a calculat deja țintele pentru data viitoare.'}</p><button class="btn wide mt12" data-a="reopen" data-id="${sess.id}">Redeschide sesiunea</button>`
     : sess?.missed
       ? `<div class="missed-card"><b>Zi marcată ca ratată</b><p>${esc(sess.missed.reason)}${sess.missed.note ? ` — ${esc(sess.missed.note)}` : ''}. Antrenorul ține cont în feedback-ul săptămânii.</p><button class="btn sm mt12" data-a="unmiss">Anulează</button></div>`
-      : `<button class="btn pri wide" data-a="finish">Finalizează sesiunea</button><button class="btn ghost wide mt8" data-a="missDay">Zi ratată</button>`}</div>`;
+      : `<button class="btn pri wide" data-a="finish">Finalizează sesiunea</button><button class="btn ghost wide mt8" data-a="missDay">Zi ratată</button>`}${gate ? '<button class="btn ghost wide mt8" data-a="missDay">Zi ratată</button>' : ''}</div>`;
+}
+
+// blocurile zilei, cu durata estimată, pentru sumarul sesiunii
+function sessionParts(D, day, opts) {
+  const P = [];
+  if (D.tests) P.push({ name: 'Teste', sub: `${D.tests.length} ${D.tests.length === 1 ? 'test' : 'teste'}`, min: 15 * D.tests.length + 10, cls: 'test', done: (s) => D.tests.every((k) => s?.tests?.[k] || (k === 'cooper' && s?.tests?.rockport)) });
+  if (D.run) { const t = runTarget(st, day, opts); P.push({ name: t.mode === 'run' ? D.run.label : t.cm.label, sub: `Zona 2 · ${t.z2[0]}–${t.z2[1]} bpm`, min: t.min, cls: 'run', done: (s) => !!s?.run?.done }); }
+  if (D.threshold) { const t = thresholdTarget(st, opts); P.push({ name: t.easy ? 'Prag → ușor azi' : `Prag ${t.reps} × ${t.min}′`, sub: `${t.cm.label} · ${t.thr[0]}–${t.thr[1]} bpm`, min: t.easy ? 35 : Math.round(22 + t.reps * t.min + ((t.reps - 1) * t.rest) / 60), cls: 'run', done: (s) => !!s?.thr?.done }); }
+  if (D.lifts) { const sets = D.lifts.list.reduce((a, x) => a + x.sets, 0); P.push({ name: D.lifts.label, sub: `${D.lifts.list.length} exerciții · ${sets} serii`, min: Math.round(sets * 2.4), cls: 'lift', done: (s) => D.lifts.list.every((x) => s?.lifts?.[x.id]?.sets?.every((y) => y.done)) }); }
+  if (D.conditioning) { const k = ui.condPick || conditioningPick(st); P.push({ name: CONDITIONING[k].name, sub: CONDITIONING[k].sub, min: 25, cls: 'int', done: (s) => !!s?.cond?.done }); }
+  if (D.finisher) P.push({ name: D.finisher.label, sub: 'EMOM 10 min', min: 12, cls: 'int', done: (s) => !!s?.fin?.done });
+  if (D.core) P.push({ name: 'Abdomen', sub: D.core.list.map((x) => EX[x.id].name).join(' + '), min: 8, cls: 'core', done: (s) => D.core.list.every((x) => s?.core?.[x.id]?.sets?.every((y) => y.done)) });
+  if (D.recovery) P.push({ name: 'Recovery & Mobility', sub: 'Mobilitate, stretching, respirație', min: 40, cls: 'rest', done: (s) => Object.values(s?.rec?.items || {}).filter(Boolean).length >= 3 });
+  return P;
 }
 
 function readinessCard(sess, ready) {
@@ -151,7 +192,7 @@ function readinessCard(sess, ready) {
     ${segq('sleep', 'Somn', 'prost', 'excelent')}${segq('energy', 'Energie', 'zero', 'maximă')}${segq('sore', 'Febră musc.', 'deloc', 'severă')}${segq('stress', 'Stres', 'calm', 'maxim')}${segq('mood', 'Dispoziție', 'proastă', 'excelentă')}
     <div class="rq"><span>Simptome</span><div class="seg" role="group" aria-label="Simptome de boală">${[['no', 'Nu'], ['above', 'Nas / gât'], ['below', 'Febră / corp']].map(([k, l]) => `<button data-a="rqIll" data-v="${k}" aria-pressed="${(q.ill || 'no') === k}">${l}</button>`).join('')}</div></div>
     <div class="toggle mt8"><span class="mut" style="font-size:13.5px">Dureri articulare (genunchi, tendoane)</span><button class="sw" role="switch" aria-checked="${q.pain}" data-a="rqPain" aria-label="Dureri articulare"></button></div>
-    <div class="grid2 mt8">${field('data-rq="rhr"', q.rhr ?? '', 'Puls la trezire', 'bpm', 'numeric')}${field('data-rq="hrv"', q.hrv ?? '', 'HRV rMSSD', 'ms', 'numeric')}</div>
+    <div class="grid2 mt8">${field('data-rq="rhr"', q.rhr ?? '', 'Puls trezire', 'bpm', 'numeric')}${field('data-rq="hrv"', q.hrv ?? '', 'HRV rMSSD', 'ms', 'numeric')}</div>
     <p class="dim" style="font-size:12px;margin-top:6px">Opționale. Măsurate dimineața, înainte să te ridici din pat. Cu cel puțin 3 măsurători pe săptămână, antrenorul îți învață valorile normale.</p>
     <button class="btn pri wide mt8" data-a="rqSave">Calculează readiness</button></div>`;
 }
@@ -334,15 +375,36 @@ function recBlock(sess) {
 
 /* ───────── PLAN ───────── */
 function viewPlan() {
-  const tk = todayKey();
-  const rows = DAY_KEYS.map((k) => {
-    const D = DAYS[k];
-    return `<button class="wrow ${k === tk ? 'today' : ''}" data-a="dayInfo" data-v="${k}"><span class="d">${D.name.slice(0, 3)}</span><div><h3>${D.title}</h3><p>${D.focus}</p></div><span class="dots">${components(D).map((c) => `<i class="${c}"></i>`).join('')}</span></button>`;
+  const tk = todayKey(); const w = weekIndex(st); const mon = mondayOf(new Date());
+  const cyc = w % 8; const cycNo = Math.floor(w / 8) + 1;
+  const toTest = weeksToTest(st);
+  const cycle = Array.from({ length: 8 }, (_, i) => {
+    const kind = i === 7 ? 'test' : i === 6 ? 'deload' : 'build';
+    return `<li class="${kind} ${i < cyc ? 'past' : i === cyc ? 'now' : ''}"><i></i><span>${i === 7 ? 'Test' : i === 6 ? 'Desc.' : `S${i + 1}`}</span></li>`;
   }).join('');
+  const days = DAY_KEYS.map((k, i) => {
+    const D = dayPlan(st, k); const date = iso(addDays(mon, i));
+    const ss = st.sessions.filter((x) => x.date === date || (x.day === k && x.date >= iso(mon) && x.date <= iso(addDays(mon, 6))));
+    const done = ss.some((x) => x.done && x.day === k); const miss = !done && ss.some((x) => x.missed && x.day === k);
+    const parts = sessionParts(D, k, {}); const tot = parts.reduce((a, p) => a + p.min, 0) || 1;
+    const state = done ? '<em class="st ok">✓ făcut</em>' : miss ? '<em class="st miss">ratat</em>' : k === tk ? '<em class="st now">azi</em>' : date < today() ? '<em class="st">—</em>' : '';
+    return `<li><button class="dcard ${k === tk ? 'today' : ''} ${done ? 'done' : ''}" data-a="dayInfo" data-v="${k}">
+      <div class="dc-l"><b>${D.name.slice(0, 2)}</b><span>${parseIso(date).getDate()}</span></div>
+      <div class="dc-m"><h3>${esc(D.title)}</h3><p>${esc(D.focus)}</p>
+        <div class="dc-bar">${parts.map((p) => `<i class="${p.cls}" style="flex:${p.min / tot}"></i>`).join('')}</div>
+        <p class="dc-t">~${parts.reduce((a, p) => a + p.min, 0)} min · ${parts.map((p) => p.name).join(' · ')}</p></div>
+      <div class="dc-r">${state}</div></button></li>`;
+  }).join('');
+  const wkDone = DAY_KEYS.filter((k) => st.sessions.some((x) => x.day === k && x.done && x.date >= iso(mon) && x.date <= iso(addDays(mon, 6)))).length;
   return `<section class="pagehead"><h1>Planul</h1><p>Hybrid split axat pe alergare. Construit pentru mușchi, construit pentru performanță.</p></section>
-    <div class="frame"><div class="run"><b>3</b><span>alergări: ușoară, prag, lungă</span></div><div class="lift"><b>3</b><span>upper: forță + hipertrofie</span></div><div class="low"><b>1</b><span>lower: performanță, nu oboseală</span></div><div class="int"><b>1</b><span>condiție hibridă</span></div></div>
-    <div class="legend"><span><i style="background:var(--run)"></i>Anduranță</span><span><i style="background:var(--lift)"></i>Forță</span><span><i style="background:var(--int)"></i>Intensitate</span><span><i style="background:var(--gold2);opacity:.5"></i>Abdomen</span><span><i style="background:var(--rest)"></i>Recuperare</span></div>
-    <div class="weeklist">${rows}</div>
+    <section class="cycle">
+      <div class="cy-h"><div><p class="eyebrow">Ciclul ${cycNo}</p><h2>Săptămâna ${cyc + 1} din 8</h2></div>${ringSmall(wkDone, 7)}</div>
+      <ol class="cy">${cycle}</ol>
+      <p class="mut" style="font-size:13px">${isTestWeek(st) ? 'Săptămâna de test: repere noi pentru toate țintele.' : isDeload(st) ? 'Descărcare: volum redus, consolidezi adaptările.' : cyc < 6 ? `Construcție. Descărcarea vine în săptămâna 7, testul în ${toTest === 1 ? 'săptămâna viitoare' : `${toTest} săptămâni`}.` : 'Urmează testul.'}</p>
+    </section>
+    <ol class="dcards">${days}</ol>
+    <div class="legend"><span><i style="background:var(--run)"></i>Anduranță</span><span><i style="background:var(--lift)"></i>Forță</span><span><i style="background:var(--int)"></i>Intensitate</span><span><i style="background:var(--test)"></i>Abdomen / test</span><span><i style="background:var(--rest)"></i>Recuperare</span></div>
+    <div class="frame mt16"><div class="run"><b>3</b><span>alergări: ușoară, prag, lungă</span></div><div class="lift"><b>3</b><span>upper: forță + hipertrofie</span></div><div class="low"><b>1</b><span>lower: performanță</span></div><div class="int"><b>1</b><span>condiție hibridă</span></div></div>
     <h3 class="sec">Cum progresezi</h3>
     <ul class="bul">
       <li><b>Ridicări:</b> întâi repetări, apoi greutate. Când închizi intervalul pe toate seriile, greutatea urcă automat; două sesiuni ratate aduc un reset de −10%.</li>
@@ -350,7 +412,7 @@ function viewPlan() {
       <li><b>Prag:</b> 4×6 → 5×6 → 6×6 → 5×7 → 4×8 → 5×8 → pauză 75 s → 60 s.</li>
       <li><b>Condiție:</b> Engine Builder câștigă densitate, Norvegianul 4×4 câștigă output la același puls, AMRAP-ul câștigă repetări (+5%).</li>
       <li><b>Abdomen și greutatea corpului:</b> pornești de la 60% din maxim, +1 repetare (sau +5 s) când bifezi tot, test nou la 4 săptămâni.</li>
-      <li><b>Descărcare:</b> la fiecare 6 săptămâni sau când readiness-ul scade.</li>
+      <li><b>Ciclu de 8 săptămâni:</b> 6 de construcție, a 7-a descărcare, a 8-a test. Descărcare și mai devreme, dacă readiness-ul scade.</li>
     </ul>
     <p class="dim mt16" style="font-size:12.5px">Bazat pe cadrul Hybrid365 (run-focused). Modificări: Hack Squat în loc de Back Squat, Leg Extension în loc de Walking Lunge, bloc de abdomen, Norvegianul 4×4 în Opțiunea A, circuit Squats / Push-ups / Sit-ups / Pull-ups în Opțiunea B.</p>`;
 }
@@ -412,13 +474,22 @@ function viewProgress() {
   const body = [...st.body].sort((a, b) => (a.date < b.date ? -1 : 1)).map((b) => ({ x: fmtDate(b.date), y: b.kg }));
 
   const hist = [...done].sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, ui.histAll ? 999 : 12);
+  const wkDone = cur.days.size;
+  const allPrs = done.flatMap((s) => (s.prs || []).map((p) => ({ ...p, date: s.date }))).sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 8);
+  const loads = []; for (let i = Math.max(0, w - 7); i <= w; i++) loads.push({ x: `${i + 1}`, y: Math.round(loadStats(st, i).total) });
+  const bodyNow = latestBodyweight(st); const body0 = st.body.length ? [...st.body].sort((a, b) => (a.date < b.date ? -1 : 1))[0].kg : null;
   return `<section class="pagehead"><h1>Progres</h1><p>Fiecare serie notată devine un punct pe grafic.</p></section>
-    <div class="kpis">
-      <div class="kpi"><b class="num">${done.length}</b><span>sesiuni finalizate</span></div>
-      <div class="kpi"><b class="num">${streak}</b><span>săptămâni la rând cu 4+ sesiuni</span></div>
-      <div class="kpi"><b class="num" style="color:var(--run)">${cur.runMin}</b><span>minute de alergare săptămâna asta</span></div>
-      <div class="kpi"><b class="num">${prCount}</b><span>recorduri personale</span></div>
-    </div>
+    <section class="phero">
+      <div class="ph-ring">${ringSmall(wkDone, 7, 120)}<p>zile făcute<br>săptămâna asta</p></div>
+      <div class="ph-stats">
+        <div><b class="num" data-count="${done.length}">${done.length}</b><span>sesiuni</span></div>
+        <div><b class="num" data-count="${streak}">${streak}</b><span>săpt. la rând 4+</span></div>
+        <div><b class="num" data-count="${prCount}">${prCount}</b><span>recorduri</span></div>
+        <div><b class="num">${bodyNow ? `${bodyNow}` : '—'}</b><span>${bodyNow && body0 ? `kg · ${bodyNow - body0 > 0 ? '+' : ''}${(bodyNow - body0).toFixed(1)} de la start` : 'kg'}</span></div>
+      </div>
+    </section>
+    ${allPrs.length ? `<div class="panel"><div class="ph"><h3>Recorduri recente</h3></div><ul class="prfeed">${allPrs.map((p) => `<li><span>${fmtDate(p.date)}</span><b>${esc(p.text)}</b></li>`).join('')}</ul></div>` : ''}
+    <div class="panel"><div class="ph"><h3>Încărcare pe săptămână (UA)</h3></div>${barChart(loads, { color: '#D7263D', unit: 'UA' })}</div>
     <div class="panel"><div class="ph"><h3>Constanță · 12 săptămâni</h3></div><div class="heat">${cols.join('')}</div></div>
     <div class="panel"><div class="ph"><h3>Forță estimată (e1RM)</h3>${lifts.length ? `<select class="in" data-a="progSel" aria-label="Exercițiu">${lifts.map((id) => `<option value="${id}" ${id === selL ? 'selected' : ''}>${EX[id].name}</option>`).join('')}</select>` : ''}</div>${lineChart(e1, { unit: ' kg', color: '#EDEAE3' })}</div>
     <div class="panel"><div class="ph"><h3>Minute de alergare pe săptămâna programului</h3></div>${barChart(runs, { unit: 'min' })}</div>
@@ -849,6 +920,11 @@ function confirmSheet(title, body, ok, fn) {
   sheet(`<h2>${esc(title)}</h2><p class="mut mt12">${esc(body)}</p><div class="row mt24"><button class="btn" data-a="closeSheet2">Renunță</button><button class="btn pri" style="flex:1" data-a="confirmOk">${esc(ok)}</button></div>`);
 }
 
+function ringSmall(n, of, size = 64) {
+  const r = 26, c = 2 * Math.PI * r;
+  return `<svg class="ring-s" width="${size}" height="${size}" viewBox="0 0 64 64" aria-label="${n} din ${of}"><circle cx="32" cy="32" r="${r}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="5"/><circle cx="32" cy="32" r="${r}" fill="none" stroke="var(--int)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(n / of) * c} ${c}" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle">${n}/${of}</text></svg>`;
+}
+
 /* ───────── sheets ───────── */
 function sheet(html) {
   const o = document.getElementById('overlay');
@@ -996,7 +1072,10 @@ const actions = {
     const s = ensureSess(curDay()); s.readiness = { ...ui.rq };
     // replanifică exercițiile încă neîncepute cu noul readiness
     for (const k of ['lifts', 'core']) for (const [id, e] of Object.entries(s[k] || {})) if (!e.sets.some((x) => x.done)) delete s[k][id];
-    persist(); const r = readiness(s.readiness, st, s.date); toast(`Readiness ${r.score} — țintele s-au ajustat.`); render(); },
+    persist(); const r = readiness(s.readiness, st, s.date); toast(`Readiness ${r.score} — antrenamentul e gata.`);
+    const D = dayPlan(st, s.day); ui.open.add(D.tests ? 'tests' : D.run ? 'run' : D.threshold ? 'thr' : D.lifts ? 'lifts' : 'rec');
+    render(); requestAnimationFrame(() => document.getElementById('session')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); },
+  skipCheck: () => { ui.skipCheck ||= {}; ui.skipCheck[curDay()] = true; render(); requestAnimationFrame(() => document.getElementById('session')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); },
   rqReset: () => { const s = findSess(today(), curDay()); if (s) { delete s.readiness; persist(); } render(); },
   seg: (el) => {
     const s = ensureSess(curDay()); const v = el.dataset.v;
