@@ -11,6 +11,22 @@ export function unlockAudio() { try { const a = ctx(); if (a.state !== 'running'
 document.addEventListener('visibilitychange', () => { if (!document.hidden && audio && audio.state !== 'running') audio.resume().catch(() => {}); });
 // actualizează doar textul ceasului și bara, fără să refacă butoanele (atingerile nu se mai pierd)
 const setClock = (el, sec) => { const c = el.querySelector('.clock'); if (c) c.textContent = fmtTime(sec); };
+// sunet scurt de notificare: trei note de clopoțel, cristaline, ~0,6 s (sintetizat, fără fișier audio)
+export function chime() {
+  if (!sound.on) return false;
+  try {
+    const a = ctx(); if (a.state !== 'running') return false;
+    const t0 = a.currentTime + 0.02; const out = a.createGain(); out.gain.value = 0.22; out.connect(a.destination);
+    [[1318.5, 0], [1046.5, 0.11], [1568, 0.22]].forEach(([f, d]) => {
+      for (const [mul, lvl, type] of [[1, 1, 'sine'], [2, 0.18, 'sine'], [3, 0.06, 'triangle']]) {
+        const o = a.createOscillator(); const g = a.createGain(); o.type = type; o.frequency.value = f * mul;
+        const t = t0 + d; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(lvl, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+        o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.5);
+      }
+    });
+    return true;
+  } catch { return false; }
+}
 export function beep(freq = 880, dur = 0.12, gain = 0.25) {
   if (!sound.on) return;
   try {

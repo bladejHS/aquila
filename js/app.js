@@ -8,7 +8,7 @@ import {
   cardioMode, MODES, vo2Rockport, REDS_Q, redsResult, loadStats, bodyStats,
 } from './engine/engine.js';
 import { coachInsights, dayBrief, weeklyReport } from './engine/coach.js';
-import { runPhases, runAmrap, runEngine, startRest, stopRest, sound } from './ui/timer.js';
+import { runPhases, runAmrap, runEngine, startRest, stopRest, sound, chime, unlockAudio } from './ui/timer.js';
 import { lineChart, barChart, ring } from './ui/charts.js';
 import { RACES, LEVEL_NAMES, raceById } from './data/races.js';
 import { newRun, bestTime, raceTime, CHALLENGES, CHALLENGE_DAYS, challengeDays, DOPA_RULES, MILESTONES, nofapDays, nextMilestone, dopaClean, dopaStreak, dopaBest, dayShort } from './engine/challenges.js';
@@ -1227,7 +1227,7 @@ function maybeMotivate(force = false) {
   const el = document.createElement('div'); el.className = 'mnote'; el.setAttribute('role', 'status');
   el.innerHTML = `<button class="mnote-in" data-n="go"><img src="assets/g-avatar.png" alt=""><span><b>Antrenorul tău</b><em>${esc(msg)}</em></span></button><button class="mnote-x" data-n="x" aria-label="Închide notificarea">×</button>`;
   document.body.appendChild(el);
-  haptic(15);
+  chime(); haptic(15);
   let t = setTimeout(() => close(), 7000);
   function close() { clearTimeout(t); el.classList.add('out'); setTimeout(() => el.remove(), reduced() ? 0 : 260); }
   el.addEventListener('click', (e) => {
@@ -1583,7 +1583,9 @@ render();
 try { indexedDB.deleteDatabase('aquila-media'); } catch { /* */ }
 setTimeout(() => document.querySelector('.splash')?.classList.add('out'), 1400);
 setHaptics(st.settings.vibrate !== false); parallax();
-setTimeout(() => maybeMotivate(), 2600);
+// prima notificare vine după prima atingere (Safari permite sunetul doar după o atingere); fără atingere, după 10 s, fără sunet
+{ let fired = false; const go = (d) => { if (fired) return; fired = true; setTimeout(() => maybeMotivate(), d); };
+  addEventListener('pointerdown', () => { unlockAudio(); go(1200); }, { once: true, capture: true }); setTimeout(() => go(0), 10000); }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(() => maybeMotivate(), 900); });
 if (st.profile && !st.xpInit) { // prima pornire cu XP: punctaj pentru ce era deja făcut, realizările vechi fără ceremonie
   st.xpInit = true; for (const x of st.sessions) if (x.done && !x.xpAwarded) { x.xpAwarded = sessionXp(x).total; st.xp = (st.xp || 0) + x.xpAwarded; }
