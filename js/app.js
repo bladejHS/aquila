@@ -13,6 +13,7 @@ import { lineChart, barChart, ring } from './ui/charts.js';
 import { RACES, LEVEL_NAMES, raceById } from './data/races.js';
 import { newRun, bestTime, raceTime, CHALLENGES, CHALLENGE_DAYS, challengeDays, DOPA_RULES, MILESTONES, nofapDays, nextMilestone, dopaClean, dopaStreak, dopaBest, dayShort } from './engine/challenges.js';
 import { openRace } from './ui/race.js';
+import { pickMotivation, CLOSERS } from './data/motivation.js';
 import { levelOf, sessionXp, BADGES, earnedBadges } from './engine/xp.js';
 import { haptic, setHaptics, cinematicStart, countTo, celebrate, typeIn, parallax, reduced } from './ui/motion.js';
 
@@ -650,6 +651,22 @@ function sessSheet(id) {
 }
 
 /* ───────── ANTRENOR ───────── */
+// mesajul motivațional potrivit momentului: terminat, ratat, readiness roșu, revenire, serie bună sau tipul zilei
+function motivationFor(tk, Dt, sT) {
+  const name = st.profile.name || 'campionule';
+  const done = st.sessions.filter((x) => x.done).sort((a, b) => (a.date < b.date ? 1 : -1));
+  const seed = ui.motSeed || 0;
+  const w = weekIndex(st); let streak = 0;
+  for (let i = w - 1; i >= 0; i--) { if (weekStats(st, i).sessions >= 4) streak++; else break; }
+  const red = sT && !sT.done && ctxOpts(sT).ready?.zone === 'red';
+  const ctx = sT?.done ? 'done' : sT?.missed ? 'missed' : red ? 'red' : !done.length ? 'first'
+    : daysBetween(done[0].date, today()) >= 4 ? 'comeback'
+    : streak >= 3 && (Math.floor(Date.now() / 86400000) + seed) % 3 === 0 ? 'streak'
+    : Dt.tone === 'test' ? 'test' : Dt.tone === 'rest' ? 'rest' : Dt.tone === 'lift' ? 'lift' : Dt.tone === 'run' ? 'run' : 'mix';
+  const msg = pickMotivation(ctx, seed).replaceAll('{n}', name).replaceAll('{w}', String(streak));
+  return { msg, closer: CLOSERS[(Math.floor(Date.now() / 86400000) + seed) % CLOSERS.length], ctx };
+}
+
 function viewCoach() {
   const ins = coachInsights(st);
   const day = (k) => DAYS[k];
@@ -659,7 +676,7 @@ function viewCoach() {
   const th = thresholdTarget(st); tg.push({ n: 'Prag · Marți', v: `${th.reps}×${th.min}′ / ${th.rest}s`, s: th.note });
   const lr = runTarget(st, 'sat'); tg.push({ n: 'Alergare lungă · Sâmbătă', v: `${lr.min} min`, s: lr.note });
   const am = amrapTarget(st); if (am.target) tg.push({ n: 'AMRAP Opțiunea B', v: `${am.target} rep`, s: am.note });
-  for (const id of ['pullup', 'hlr', 'plank']) { const r = repTarget(st, id); tg.push({ n: EX[id].name, v: r.mode === 'test' ? 'test' : `3×${r.per}${EX[id].kind === 'hold' ? ' s' : ''}`, s: r.note }); }
+  for (const [id, ns] of [['situp', 4], ['hlr', 2], ['plank', 2]]) { const r = repTarget(st, id, ns); tg.push({ n: EX[id].name, v: r.mode === 'test' ? 'test' : `${ns}×${r.per}${EX[id].kind === 'hold' ? ' s' : ''}`, s: r.note }); }
   const name = st.profile.name;
   const quote = QUOTES[(new Date().getDate()) % QUOTES.length];
   const wNow = weekIndex(st); const sunday = new Date().getDay() === 0;
@@ -668,11 +685,7 @@ function viewCoach() {
   // mesajul antrenorului: cea mai importantă observație de azi, spusă direct
   const tk = todayKey(); const Dt = dayPlan(st, tk); const sT = findSess(today(), tk);
   const alert = ins.find((x) => x.tone === 'alert');
-  const msg = sT?.done ? `Treabă solidă azi, ${name}. Ai bifat ${Dt.title}. Odihnă, mâncare bună și somn — mâine continuăm.`
-    : sT?.missed ? 'Ai marcat ziua ca ratată. Nu contează că ai căzut, contează că te ridici. Mâine revenim la plan.'
-    : alert ? `${alert.title}. ${alert.body}`
-    : st.sessions.some((x) => x.done) ? `Ești pe drumul bun, ${name}. Continuă să împingi. Încă un antrenament solid azi te aduce mai aproape de obiective. Fără scuze.`
-    : `Bine ai venit, ${name}. Primul antrenament stabilește ritmul. Fă-l exact cum e scris și notează tot. Fără scuze.`;
+  const { msg, closer } = motivationFor(tk, Dt, sT);
   const TIPS = ['Concentrează-te pe repetări controlate și formă corectă. Calitatea bate cantitatea.', 'Alergarea ușoară rămâne ușoară: dacă nu poți vorbi în propoziții, ești prea rapid.',
     'Ultima serie e cea care contează. Lasă 1–2 repetări în rezervă, nu ego-ul să decidă.', 'Bea apă înainte să-ți fie sete. 0,5 l cu o oră înainte de antrenament.',
     'Somnul e cel mai puternic supliment. Țintește 7,5–9 ore în seara asta.', 'Proteine la fiecare masă: 30–40 g ajută recuperarea după fiecare sesiune.',
@@ -692,7 +705,7 @@ function viewCoach() {
     </section>
     <article class="cmsg">
       <img src="assets/g-avatar.png" alt="">
-      <div><p class="cmsg-h"><b>Antrenorul tău</b><span>Azi, ${hhmm}</span></p><p class="cmsg-t" data-msg="${esc(msg)}">${esc(msg)}</p><p class="brush cmsg-go">Hai să-i dăm!</p></div>
+      <div><p class="cmsg-h"><b>Antrenorul tău</b><span>Azi, ${hhmm}</span></p><p class="cmsg-t" data-msg="${esc(msg)}">${esc(msg)}</p>${alert ? `<p class="cmsg-al">${esc(alert.title)}. ${esc(alert.body)}</p>` : ''}<div class="cmsg-row"><p class="brush cmsg-go">${esc(closer)}</p><button class="linkbtn" data-a="motNext">Alt mesaj</button></div></div>
     </article>
     <article class="ctip">${I.bulb}<div><p class="ctip-h">Sfatul zilei</p><p>${esc(tip)}</p></div></article>
     <div class="gsec"><h2>Planul antrenorului</h2></div>
@@ -1153,6 +1166,7 @@ function finishSheet(s, gained) {
   if (D.run) next.push(`Alergare: ${runTarget(st, s.day).min} min`);
   if (D.threshold) { const t = thresholdTarget(st); next.push(`Prag: ${t.reps} × ${t.min} min`); }
   sheet(`<h2>Sesiune finalizată</h2><p class="mut mt8">${summary(s)}</p>
+    <p class="finmot">${esc(pickMotivation('done', s.date.length + (s.prs?.length || 0)).replaceAll('{n}', st.profile.name || 'campionule'))}</p>
     ${s.prs?.length ? `<h3 class="sec">Recorduri</h3><ul class="prlist">${s.prs.map((p) => `<li>${esc(p.text)}</li>`).join('')}</ul>` : ''}
     ${gained ? xpBlock(gained) : ''}
     <h3 class="sec">Data viitoare</h3><ul class="bul">${next.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>
@@ -1373,6 +1387,10 @@ const actions = {
   reopen: (el) => { const s = st.sessions.find((x) => x.id === el.dataset.id); if (s) { s.done = false; s.prs = []; persist(); render(); } },
   dayInfo: (el) => dayInfoSheet(el.dataset.v),
   goChal: (el) => { ui.chSeg = el.dataset.v; ui.tab = 'chal'; render(); scrollTo(0, 0); },
+  motNext: () => {
+    ui.motSeed = (ui.motSeed || 0) + 1; render();
+    typeIn(document.querySelector('.cmsg-t'), 450);
+  },
   goSession: () => {
     const el = document.querySelector('#session') || document.querySelector('.ready') || document.querySelector('.finish');
     cinematicStart('Să începem', () => el?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' }));

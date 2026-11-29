@@ -818,3 +818,11 @@ nav.tabs button:active { transform: scale(.92); }
 
 /* mai negru: fotografiile mari mai întunecate */
 .ghero-img, .chero-img, .tcard > img, .chc > img, .strong > img, .bgop { filter: brightness(.72) contrast(1.1); }
+
+/* mesaje motivaționale */
+.cmsg-t { font: italic 600 19px/1.35 var(--cond); letter-spacing: .01em; color: #F2F2F2; }
+.cmsg-al { margin-top: 8px; padding-left: 10px; border-left: 2px solid var(--red); font-size: 13px; line-height: 1.4; color: var(--mut); }
+.cmsg-row { display: grid; justify-items: start; gap: 2px; }
+.cmsg-row .cmsg-go { white-space: nowrap; font-size: 26px; }
+.cmsg-row .linkbtn { position: relative; z-index: 1; font-size: 13px; color: var(--mut); padding: 6px 0; }
+.finmot { margin-top: 14px; padding: 12px 14px; border-left: 3px solid var(--red); background: linear-gradient(90deg, rgba(227,22,30,.12), transparent 70%); font: italic 600 18px/1.35 var(--cond); color: #F2F2F2; }
