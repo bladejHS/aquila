@@ -826,3 +826,18 @@ nav.tabs button:active { transform: scale(.92); }
 .cmsg-row .cmsg-go { white-space: nowrap; font-size: 26px; }
 .cmsg-row .linkbtn { position: relative; z-index: 1; font-size: 13px; color: var(--mut); padding: 6px 0; }
 .finmot { margin-top: 14px; padding: 12px 14px; border-left: 3px solid var(--red); background: linear-gradient(90deg, rgba(227,22,30,.12), transparent 70%); font: italic 600 18px/1.35 var(--cond); color: #F2F2F2; }
+
+/* notificare motivațională */
+.mnote { position: fixed; z-index: 95; left: 12px; right: 12px; top: calc(var(--safe-t) + 10px); max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: 1fr 40px;
+  border-radius: 16px; border: 1px solid rgba(227,22,30,.55); background: linear-gradient(110deg, rgba(227,22,30,.16), transparent 55%), rgba(6,6,6,.96);
+  box-shadow: 0 14px 40px rgba(0,0,0,.7), 0 0 18px rgba(227,22,30,.18); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); animation: mnote-in .38s var(--e-out) both; }
+.mnote.out { animation: mnote-out .26s ease forwards; }
+.mnote-in { display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: center; padding: 12px 0 12px 12px; text-align: left; background: none; border: 0; color: inherit; font: inherit; }
+.mnote-in img { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--red); object-fit: cover; }
+.mnote-in b { display: block; font: italic 700 12px/1 var(--cond); letter-spacing: .14em; text-transform: uppercase; color: var(--red); }
+.mnote-in em { display: block; margin-top: 5px; font: italic 600 16px/1.3 var(--cond); color: #F2F2F2; }
+.mnote-x { background: none; border: 0; color: var(--mut); font-size: 22px; line-height: 1; padding: 0; }
+.mnote-in:active { transform: scale(.98); }
+@keyframes mnote-in { from { opacity: 0; transform: translateY(-120%); } }
+@keyframes mnote-out { to { opacity: 0; transform: translateY(-120%); } }
+@media (prefers-reduced-motion: reduce) { .mnote, .mnote.out { animation: none; } }

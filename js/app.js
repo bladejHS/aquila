@@ -1135,7 +1135,7 @@ function settingsSheet() {
     <p class="mut mt8" style="font-size:13px">Acum: ${esc(cardioMode(st).label)}${(s.cardio || 'auto') === 'auto' && cardioMode(st).why.length ? ` (${esc(cardioMode(st).why.join(', '))})` : ''}.</p>
     <label class="lbl">Condiția de miercuri</label><div class="seg">${[['auto', 'Auto'], ['A1', 'Engine'], ['A2', '4×4'], ['B', 'Circuit']].map(([k, l]) => `<button data-a="condMode" data-v="${k}" aria-pressed="${s.condMode === k}">${l}</button>`).join('')}</div>
     <div class="grid2"><div><label class="lbl">Pauză exerciții principale (s)</label><input class="in" data-s="restMain" inputmode="numeric" value="${s.restMain}"></div><div><label class="lbl">Pauză accesorii (s)</label><input class="in" data-s="restAcc" inputmode="numeric" value="${s.restAcc}"></div></div>
-    ${sw('sound', 'Sunete la cronometre')}${sw('vibrate', 'Vibrații')}
+    ${sw('sound', 'Sunete la cronometre')}${sw('vibrate', 'Vibrații')}${sw('motNotes', 'Mesaje motivaționale ca notificare')}
     <h3 class="sec">Săptămâna de test</h3>
     <p class="mut" style="font-size:13.5px">Automat la fiecare 8 săptămâni. ${isTestWeek(st) ? 'Săptămâna asta e de test.' : `Următoarea: ${weeksToTest(st) === 1 ? 'săptămâna viitoare' : `peste ${weeksToTest(st)} săptămâni`}.`}</p>
     <div class="row wrap mt8">${isTestWeek(st) ? '<button class="btn sm" data-a="testOff">Anulează testul săptămâna asta</button>' : '<button class="btn sm" data-a="testOn">Fă săptămâna asta de test</button>'}</div>
@@ -1211,6 +1211,30 @@ function checkBadges() {
   }
 }
 const badgeIcon = (b) => ({ dumb: I.dumb, bars: I.bars, flame: I.flame, trophy: I.trophy, crown: I.crown, flag: I.chal, shield: I.coach, target: I.target }[b.icon] || I.trophy);
+
+// notificare motivațională în aplicație: prima deschidere a zilei, apoi „uneori” (≥3 h distanță, 40%), maximum 3 pe zi
+function maybeMotivate(force = false) {
+  if (!st.profile || st.settings.motNotes === false || st.race) return;
+  if (document.querySelector('.scrim, .timer, .cele, .mnote')) return;
+  const m = (st.motNote ||= { date: '', count: 0, last: 0 });
+  if (m.date !== today()) { m.date = today(); m.count = 0; }
+  const first = m.count === 0;
+  if (!force && (m.count >= 3 || (!first && (Date.now() - m.last < 3 * 3600e3 || Math.random() > 0.4)))) return;
+  m.count++; m.last = Date.now(); persist();
+  const tk = todayKey(); const sT = findSess(today(), tk);
+  ui.motSeed = (ui.motSeed || 0) + (first ? 0 : 1);
+  const { msg } = motivationFor(tk, dayPlan(st, tk), sT);
+  const el = document.createElement('div'); el.className = 'mnote'; el.setAttribute('role', 'status');
+  el.innerHTML = `<button class="mnote-in" data-n="go"><img src="assets/g-avatar.png" alt=""><span><b>Antrenorul tău</b><em>${esc(msg)}</em></span></button><button class="mnote-x" data-n="x" aria-label="Închide notificarea">×</button>`;
+  document.body.appendChild(el);
+  haptic(15);
+  let t = setTimeout(() => close(), 7000);
+  function close() { clearTimeout(t); el.classList.add('out'); setTimeout(() => el.remove(), reduced() ? 0 : 260); }
+  el.addEventListener('click', (e) => {
+    const n = e.target.closest('[data-n]')?.dataset.n; if (!n) return;
+    close(); if (n === 'go') { ui.tab = 'coach'; ui.typed = false; render(); scrollTo(0, 0); }
+  });
+}
 
 function toast(msg) {
   const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg;
@@ -1559,6 +1583,8 @@ render();
 try { indexedDB.deleteDatabase('aquila-media'); } catch { /* */ }
 setTimeout(() => document.querySelector('.splash')?.classList.add('out'), 1400);
 setHaptics(st.settings.vibrate !== false); parallax();
+setTimeout(() => maybeMotivate(), 2600);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(() => maybeMotivate(), 900); });
 if (st.profile && !st.xpInit) { // prima pornire cu XP: punctaj pentru ce era deja făcut, realizările vechi fără ceremonie
   st.xpInit = true; for (const x of st.sessions) if (x.done && !x.xpAwarded) { x.xpAwarded = sessionXp(x).total; st.xp = (st.xp || 0) + x.xpAwarded; }
   for (const id of earnedBadges(st)) st.badges[id] ||= today(); persist();
