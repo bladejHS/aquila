@@ -159,7 +159,7 @@ function viewToday() {
     return `<button data-a="day" data-v="${k}" aria-pressed="${k === day}" class="${done ? 'done' : ''} ${miss ? 'missed' : ''} ${k === tk ? 'today' : ''}" aria-label="${DAYS[k].name}${done ? ', făcută' : miss ? ', ratată' : ''}"><i>${DAYS[k].name.slice(0, 2)}</i></button>`;
   }).join('');
   const comps = components(D);
-  const gate = !sess?.done && !sess?.missed && !sess?.readiness && !ui.skipCheck?.[today() + day];
+  const gate = false; // check-in-ul dinainte de antrenament a fost scos (cererea utilizatorului)
   const parts = sessionParts(D, day, opts);
   const est = parts.reduce((a, p) => a + p.min, 0);
   const doneParts = parts.filter((p) => p.done(sess)).length;
@@ -172,7 +172,7 @@ function viewToday() {
       <p class="tagline">Fără scuze.<br>Doar progres.</p>
       <h1 class="brush">${day === tk ? 'Antrenamentul<br>de azi' : esc(D.name)}</h1>
       <button class="gday" data-a="dayInfo" data-v="${day}">${I.target}<span>${esc(D.title)}</span>${I.right}</button>
-      <button class="cta" data-a="goSession">${I.play}<span>${sess?.done ? 'Vezi sesiunea' : sess?.readiness || ui.skipCheck?.[today() + day] ? 'Continuă antrenamentul' : 'Începe antrenamentul'}</span></button>
+      <button class="cta" data-a="goSession">${I.play}<span>${sess?.done ? 'Vezi sesiunea' : sess ? 'Continuă antrenamentul' : 'Începe antrenamentul'}</span></button>
     </div>
   </section>
   <div class="daypick" role="group" aria-label="Alege ziua">${picks}</div>
@@ -182,7 +182,7 @@ function viewToday() {
     <div>${I.dumb}<b class="num">${sess?.readiness ? opts.ready.score : wkDone + '/7'}</b><span>${sess?.readiness ? 'readiness' : 'zile făcute'}</span></div>
   </section>
   <p class="brief">${esc(D.tests ? `Săptămâna de test: ${D.focus.toLowerCase()}. Încălzire: ${D.warm}.` : dayBrief(st, day, opts.ready))}</p>
-  ${sess?.missed && !sess.done ? '' : readinessCard(sess, opts.ready)}
+  ${sess?.readiness && !sess.missed ? readinessCard(sess, opts.ready) : ''}
   ${gate ? `<div class="gate"><p>Completează check-in-ul și antrenamentul de azi apare aici, ajustat după cum ești.</p><button class="linkbtn" data-a="skipCheck">Sari peste check-in</button></div>` : `
   <section class="session" id="session">
     <div class="sess-h"><h2>Antrenamentul</h2><span>${doneParts}/${parts.length} gata</span></div>
@@ -721,9 +721,8 @@ function viewCoach() {
     <div class="panel"><details class="rules"><summary>Cum decide antrenorul ${I.chev}</summary>
       <p><b>Progresie dublă.</b> Fiecare exercițiu are un interval (ex. 6–8). Adaugi repetări până atingi capătul de sus pe toate seriile, apoi greutatea crește cu pasul exercițiului (bară 2,5 kg, picioare 5 kg, gantere 1–2 kg) și repetările revin jos.</p>
       <p><b>Reset inteligent.</b> Două sesiuni la rând sub minimul intervalului înseamnă −10% și reconstrucție. Stagnarea pe 4 sesiuni declanșează o alertă.</p>
-      <p><b>Readiness.</b> Somn, energie, febră, stres și dureri dau un scor 0–100. Verde: atacă. Galben: fără salturi de greutate. Roșu: o serie mai puțin, −10%, pragul devine alergare ușoară.</p>
       <p><b>Alergare.</b> +5–10 min pe săptămână doar dacă ai rămas în Zona 2. Pragul urcă o treaptă când RPE ≤ 7 și split-urile sunt egale. Norvegianul crește output-ul când ultimul interval a stat în 85–95% FCmax.</p>
-      <p><b>Cardio după greutate.</b> La fiecare pas de alergare, impactul e de ~2–3 ori greutatea corpului; la mers, ~1,2. De la 120 kg în sus, antrenorul mută alergările pe bandă înclinată (zilele ușoare) sau bicicletă (prag, 4×4), la aceeași zonă de puls. Sub 120 kg alergi. Dacă bifezi „Dureri articulare” la check-in, sesiunea zilei trece pe bicicletă.</p>
+      <p><b>Cardio după greutate.</b> La fiecare pas de alergare, impactul e de ~2–3 ori greutatea corpului; la mers, ~1,2. De la 120 kg în sus, antrenorul mută alergările pe bandă înclinată (zilele ușoare) sau bicicletă (prag, 4×4), la aceeași zonă de puls. Sub 120 kg alergi. Dacă ai dureri articulare, schimbă cardio-ul pe bicicletă din Setări.</p>
       <p><b>Încărcare.</b> RPE-ul sesiunii × durata dă încărcarea zilei. Antrenorul o compară cu media ta pe 4 săptămâni și urmărește monotonia (zile prea asemănătoare), nu raportul acut/cronic, care e criticat în literatură.</p>
       <p><b>HRV și puls de dimineață.</b> Contează doar media pe 7 zile față de intervalul tău normal, nu o singură valoare.</p>
       <p><b>Săptămâna de test.</b> La fiecare ${8} săptămâni (după descărcare) faci teste în loc de antrenamente: repetări maxime, Cooper 12 min, forță estimată, circuit, Engine Builder și ritmul aerob la puls fix. Rezultatele se compară cu testul anterior.</p>

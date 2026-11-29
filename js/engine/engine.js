@@ -151,7 +151,7 @@ export function cardioMode(st, opts = {}) {
   }
   let back = null;
   if (auto && level === 2 && kg >= RUN_MAX_KG && !opts.ready?.pain) back = `Treci la alergare când ajungi sub ${RUN_MAX_KG} kg — mai ai ~${Math.max(1, Math.ceil(kg - RUN_MAX_KG))} kg.`;
-  const note = level === 0 && joints && mode === 'run' ? 'Ai istoric de dureri articulare: dacă apare durere în timpul alergării, bifează „Dureri articulare” la check-in și antrenorul mută sesiunea pe bicicletă.' : null;
+  const note = level === 0 && joints && mode === 'run' ? 'Ai istoric de dureri articulare: dacă apare durere în timpul alergării, trece pe bicicletă din Setări → Cardio.' : null;
   return { mode, level, auto, why, back, note, label: MODES[mode].label, how: MODES[mode].how, hrAdj: mode === 'bike' ? -7 : 0 };
 }
 const adj = (range, d) => range.map((x) => x + d);
