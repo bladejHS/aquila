@@ -13,11 +13,15 @@ import { lineChart, barChart, ring } from './ui/charts.js';
 import { RACES, LEVEL_NAMES, raceById } from './data/races.js';
 import { newRun, bestTime, raceTime, CHALLENGES, CHALLENGE_DAYS, challengeDays, DOPA_RULES, MILESTONES, nofapDays, nextMilestone, dopaClean, dopaStreak, dopaBest, dayShort } from './engine/challenges.js';
 import { openRace } from './ui/race.js';
+import { SUNDAY, movePhases, breath478, wimHof } from './data/sunday.js';
+import { figureFor, zoneLabel } from './ui/figures.js';
 import { pickMotivation, CLOSERS } from './data/motivation.js';
 import { levelOf, sessionXp, BADGES, earnedBadges } from './engine/xp.js';
 import { haptic, setHaptics, cinematicStart, countTo, celebrate, typeIn, parallax, reduced } from './ui/motion.js';
 
 let st = load();
+/** The Wim Hof guide waiting for the safety sheet's answer. */
+let pendingWh = null;
 const ui = { tab: 'azi', day: null, open: new Set(['tests']), condPick: null, prog: 'bench', rep: 'pushup', missReason: 'Oboseală', rq: { sleep: 3, energy: 3, sore: 2, stress: 2, mood: 3, ill: 'no', pain: false } };
 const main = document.getElementById('main');
 let saveWarned = false;
@@ -438,10 +442,29 @@ function finBlock(sess) {
   return blockWrap('fin', 'int', F.label, 'EMOM 10 min · putere', f.done, body);
 }
 
+/* Sunday (2026-11-29): every item runs as a guided timer, the moves with animated figures; the breathing offers
+   4-7-8 or Wim Hof. A finished guide ticks its item. */
+function recRow(x, on) {
+  const R = SUNDAY[x.id];
+  const go = x.id === 'breath'
+    ? `<div class="rec-go"><button class="btn" data-a="recBreath" data-v="478">${I.play}4-7-8</button><button class="btn" data-a="recBreath" data-v="wh">${I.play}Wim Hof</button></div>`
+    : R ? `<div class="rec-go"><button class="btn" data-a="recGo" data-v="${x.id}">${I.play}Pornește · ${Math.round(R.moves.reduce((a, m) => a + m.sec, 0) / 60)} min</button></div>` : '';
+  const list = R && R.moves.some((m) => figureFor(m.name, false))
+    ? `<details class="rec-moves"><summary>Exercițiile (${R.moves.length})</summary>${R.moves.map((m) => `<div class="rec-mv">${figureFor(m.name, false) ? `<div class="rec-fig">${figureFor(m.name, false)}</div>` : ''}<div><b>${esc(m.name)}</b><span>${fmtTime(m.sec)}${m.sides ? ' · pe ambele părți' : ''}${zoneLabel(m.name) ? ` · ${esc(zoneLabel(m.name))}` : ''}</span><p>${esc(m.cue)}</p></div></div>`).join('')}</details>`
+    : '';
+  return `<div class="rec-item"><div class="toggle"><span>${x.t}</span><button class="sw" role="switch" aria-checked="${on}" data-a="recItem" data-v="${x.id}" aria-label="${x.t}"></button></div>${go}${list}</div>`;
+}
+
+/** Ticks a Sunday item once its guide ran to the end. */
+function recTick(id) {
+  const s = ensureSess(curDay()); s.rec ||= { items: {} }; s.rec.items ||= {};
+  s.rec.items[id] = true; persist(); render();
+}
+
 function recBlock(sess) {
   const r = sess?.rec || {}; const items = r.items || {};
   const body = `<p class="mut" style="font-size:13.5px">30–45 min, intensitate mică. Bifează ce ai făcut.</p>
-    ${DAYS.sun.recovery.map((x) => `<div class="toggle"><span>${x.t}</span><button class="sw" role="switch" aria-checked="${!!items[x.id]}" data-a="recItem" data-v="${x.id}" aria-label="${x.t}"></button></div>`).join('')}
+    ${DAYS.sun.recovery.map((x) => recRow(x, !!items[x.id])).join('')}
     <label class="lbl">Cum te simți (1 = epuizat, 5 = odihnit)</label><div class="seg">${[1, 2, 3, 4, 5].map((v) => `<button data-a="seg" data-f="rec.feel" data-v="${v}" aria-pressed="${+r.feel === v}">${v}</button>`).join('')}</div>
     <div class="grid2 mt12">${field('data-f="rec.sleep"', r.sleep, 'Somn azi-noapte', 'ore')}<span></span></div>`;
   return blockWrap('rec', 'rest', 'Recovery & Mobility', 'Mobilitate, stretching, reset', Object.values(items).filter(Boolean).length >= 3, body);
@@ -1396,6 +1419,20 @@ const actions = {
     runPhases('Power Finisher', ph, { onDone: (ok) => { if (ok) { const s = ensureSess(curDay()); s.fin = { ...(s.fin || {}), done: true }; persist(); render(); } } });
   },
   finDone: () => { const s = ensureSess(curDay()); s.fin ||= {}; s.fin.done = !s.fin.done; persist(); render(); },
+  recGo: (el) => {
+    const id = el.dataset.v; const R = SUNDAY[id]; if (!R) return;
+    const phases = R.moves.flatMap(movePhases).map((p) => ({ ...p, cls: 'easy', fig: figureFor(p.name) }));
+    runPhases(R.title, phases, { onDone: (complete) => { if (complete) recTick(id); } });
+  },
+  recBreath: (el) => {
+    const wh = el.dataset.v === 'wh';
+    const go = () => runPhases(wh ? 'Wim Hof' : 'Respirație 4-7-8', (wh ? wimHof() : breath478()).map((p) => ({ ...p, cls: 'easy' })), { onDone: (complete) => { if (complete) recTick('breath'); } });
+    if (!wh) { go(); return; }
+    // Wim Hof's safety rule, every time: never in water, driving or standing
+    sheet(`<h3>Wim Hof</h3><p class="mut">Doar așezat sau întins. Niciodată în apă, la volan sau în picioare: în apnee poți leșina. Dacă amețești, revii la respirație normală.</p><div class="row mt12"><button class="btn pri" style="flex:1" data-a="whGo">Sunt așezat, pornește</button></div>`);
+    pendingWh = go;
+  },
+  whGo: () => { closeSheet(); pendingWh?.(); pendingWh = null; },
   recItem: (el) => { const s = ensureSess(curDay()); s.rec ||= { items: {} }; s.rec.items ||= {}; s.rec.items[el.dataset.v] = !s.rec.items[el.dataset.v]; persist(); render(); },
   finish: () => {
     const s = findSess(today(), curDay());

@@ -44,7 +44,7 @@ function unlock() { try { wake?.release(); } catch { /* */ } wake = null; }
 const host = () => document.getElementById('overlay');
 
 /* ───── overlay pe faze ───── */
-// phases: [{ label, sec, cls: 'work'|'rest'|'easy'|'gold', sub }]
+// phases: [{ label, sec, cls: 'work'|'rest'|'easy'|'gold', sub, fig?: svg html (Sunday moves), breath?: 'in'|'hold'|'out'|'wh'|'hold-empty' }]
 export function runPhases(title, phases, { onDone, onTick } = {}) {
   unlockAudio();
   let i = 0; let left = phases[0].sec; let paused = false; let last = Date.now(); let raf;
@@ -59,6 +59,7 @@ export function runPhases(title, phases, { onDone, onTick } = {}) {
     el.innerHTML = `
       <div class="tt"><h3>${esc(title)}</h3><button class="iconbtn" data-x="close" aria-label="Închide">${X}</button></div>
       <div class="mid">
+        ${p.fig ? `<div class="tfig">${p.fig}</div>` : ''}${p.breath ? `<div class="bcirc ${p.breath}" style="--s:${p.sec}s" aria-hidden="true"><i></i></div>` : ''}
         <div class="phase ${p.cls || ''}">${esc(p.label)}</div>
         <div class="clock" aria-live="off">${fmtTime(left)}</div>
         ${p.sub ? `<div class="sub">${esc(p.sub)}</div>` : ''}
