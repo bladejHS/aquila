@@ -13,6 +13,8 @@ export const EX = {
     cue: 'Pornește din atârnare completă, trage coatele spre buzunare, pieptul spre bară.' },
   inclineDb:  { name: 'Incline Dumbbell Press', kind: 'db', inc: 2, muscle: 'piept sus',
     cue: 'Banca la 30°. Coboară până simți întinderea pieptului, fără să pierzi tensiunea.' },
+  lowHighDb:  { name: 'Dumbbell Low To High', kind: 'db', inc: 1, muscle: 'piept sus', alt: ['Cable Low To High Fly', 'Incline Dumbbell Fly'],
+    cue: 'Ganterele pornesc jos, lângă șolduri, coatele ușor îndoite. Ridică în arc, în sus și spre mijloc, până la nivelul ochilor; strânge pieptul sus 1 s, coboară lent.' },
   csRow:      { name: 'Chest Supported Row', kind: 'db', inc: 2, muscle: 'spate', alt: ['Seated Cable Row', 'TRX Row'],
     cue: 'Pieptul lipit de bancă. Trage cu coatele, pauză 1 s sus, fără balans.' },
   latRaise:   { name: 'Lateral Raise', kind: 'db', inc: 1, muscle: 'umeri',
@@ -100,7 +102,7 @@ export const DAYS = {
     tone: 'mix', focus: 'Bază aerobă + forță pentru partea superioară',
     run: { type: 'easy', min: 30, max: 45, label: 'Alergare ușoară (Zona 2)', goal: 'Bază aerobă, anduranță și recuperare' },
     lifts: { label: 'Upper Body (forță)', rest: 90, list: [
-      L('bench', 4, 6, 8), L('pullLat', 4, 6, 10), L('inclineDb', 3, 8, 10), L('csRow', 3, 8, 10),
+      L('bench', 4, 6, 8), L('pullLat', 4, 6, 10), L('lowHighDb', 3, 12, 15), L('csRow', 3, 8, 10),
       L('latRaise', 3, 12, 15), L('triPush', 3, 10, 12), L('biCurl', 3, 10, 12),
     ] },
     core: { label: 'Abdomen', list: [L('hlr', 2, 0, 0), L('situp', 4, 0, 0)] },

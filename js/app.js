@@ -472,7 +472,7 @@ function recBlock(sess) {
 
 /* ───────── PLAN ───────── */
 const THUMB = {
-  bench: 'g-th0', inclineDb: 'g-th0', flatDb: 'g-th0', pecDeck: 'g-th0', hammerPress: 'g-th0', declinePress: 'g-th0', cgBench: 'g-th0', pushup: 'g-th0',
+  bench: 'g-th0', inclineDb: 'g-th0', lowHighDb: 'g-th0', flatDb: 'g-th0', pecDeck: 'g-th0', hammerPress: 'g-th0', declinePress: 'g-th0', cgBench: 'g-th0', pushup: 'g-th0',
   seatedOhp: 'g-th1', pushPress: 'g-th1', biCurl: 'g-th1', altCurl: 'g-th1', bbCurl: 'g-th1',
   latRaise: 'g-th2', dbLat: 'g-th2', facePull: 'g-th2', pullLat: 'g-th2', wPull: 'g-th2', csRow: 'g-th2', pullup: 'g-th2',
   triPush: 'g-th3', triRope: 'g-th3', triOh: 'g-th4', mcCurl: 'g-c1', mcSide: 'g-c1', mcBird: 'g-c1',
