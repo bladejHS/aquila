@@ -397,7 +397,7 @@ function condBlock(sess, opts) {
   const rec = conditioningPick(st); const c = sess?.cond || {};
   const pick = c.opt || ui.condPick || rec;
   const choose = Object.values(CONDITIONING).map((o) => `<button class="opt" data-a="condPick" data-v="${o.key}" aria-pressed="${pick === o.key}">
-      ${o.key === rec ? '<em>Recomandat</em>' : ''}<b>${o.key === 'B' ? 'Opțiunea B' : 'Opțiunea A'} · ${o.name}</b><span>${o.sub}</span></button>`).join('');
+      ${o.key === rec ? '<em>Recomandat</em>' : ''}<b>${o.label} · ${o.name}</b><span>${o.sub}</span></button>`).join('');
   let detail = '';
   if (pick === 'A1') {
     const e = engineTarget(st);
@@ -429,7 +429,7 @@ function condBlock(sess, opts) {
       <div class="row mt12"><button class="btn" data-a="amrapTimer">${I.play}Cronometru</button><button class="btn ${c.done ? '' : 'pri'}" style="flex:1" data-a="condDone" data-v="B">${c.done ? 'Bifat ✓' : 'Bifează'}</button></div>`;
   }
   const body = `<div class="opts">${choose}</div>${detail}<p class="mut mt12" style="font-size:13px">După condiție: 2–3 min de liniște, apoi stretching ușor. Provocator, nu maximal.</p>`;
-  return blockWrap('cond', 'int', 'Conditioning', `${CONDITIONING[pick].name} · ${CONDITIONING[pick].key === 'B' ? 'Opțiunea B' : 'Opțiunea A'}`, c.done, body);
+  return blockWrap('cond', 'int', 'Conditioning', `${CONDITIONING[pick].name} · ${CONDITIONING[pick].label}`, c.done, body);
 }
 
 function finBlock(sess) {
@@ -552,7 +552,7 @@ function viewPlan() {
       <li><b>Abdomen și greutatea corpului:</b> pornești de la 60% din maxim, +1 repetare (sau +5 s) când bifezi tot, test nou la 4 săptămâni.</li>
       <li><b>Ciclu de 8 săptămâni:</b> 6 de construcție, a 7-a descărcare, a 8-a test.</li>
     </ul>
-    <p class="dim mt16" style="font-size:12.5px">Bazat pe cadrul Hybrid365 (run-focused). Modificări: Hack Squat în loc de Back Squat, Leg Extension în loc de Walking Lunge, bloc de abdomen, Norvegianul 4×4 în Opțiunea A, circuit Squats / Push-ups / Sit-ups în Opțiunea B.</p>`;
+    <p class="dim mt16" style="font-size:12.5px">Bazat pe cadrul Hybrid365 (run-focused). Modificări: Hack Squat în loc de Back Squat, Leg Extension în loc de Walking Lunge, bloc de abdomen, Engine Builder în Opțiunea A, Norvegianul 4×4 în Opțiunea B, circuit Squats / Push-ups / Sit-ups în Opțiunea C.</p>`;
   }
   return `<section class="ghero ghero-s">
       <img class="ghero-img" src="assets/g-train.webp" alt="">
@@ -568,7 +568,7 @@ function dayInfoSheet(k) {
   if (D.run) h += `<h3 class="sec">${D.run.label}</h3><p class="mut">${D.run.min}–${D.run.max} min · ${D.run.goal}</p>${D.run.structure ? `<ul class="bul">${D.run.structure.map((s) => `<li>${s}</li>`).join('')}</ul>` : ''}`;
   if (D.threshold) h += `<h3 class="sec">Threshold Run · 45–55 min</h3><ul class="bul"><li>Încălzire 10–15 min + drills</li><li>4 × 6 min la ritm de prag, 90 s jogging ușor</li><li>Revenire 10 min</li></ul>`;
   if (D.lifts) h += `<h3 class="sec">${D.lifts.label}</h3><ul class="exlist">${D.lifts.list.map((s) => `<li class="${changed.has(s.id) ? 'new' : ''}"><span>${EX[s.id].name}</span><span>${s.sets} × ${s.min}–${s.max}</span></li>`).join('')}</ul><p class="mut mt8" style="font-size:13px">Pauză ${D.lifts.rest} s între serii.</p>`;
-  if (D.conditioning) h += `<h3 class="sec">Conditioning</h3><ul class="bul"><li><b>Opțiunea A · Engine Builder:</b> 8 runde × 250 m ski/row, 45 s pauză.</li><li><b>Opțiunea A · Norvegianul 4×4:</b> 4 × 4 min la 85–95% FCmax, 3 min recuperare activă.</li><li><b>Opțiunea B · Hybrid Circuit:</b> AMRAP 10 min — 10 Squats, 10 Push-ups, 10 Sit-ups.</li></ul>`;
+  if (D.conditioning) h += `<h3 class="sec">Conditioning</h3><ul class="bul"><li><b>Opțiunea A · Engine Builder:</b> 8 runde × 250 m ski/row, 45 s pauză.</li><li><b>Opțiunea B · Norvegianul 4×4:</b> 4 × 4 min la 85–95% FCmax, 3 min recuperare activă.</li><li><b>Opțiunea C · Hybrid Circuit:</b> AMRAP 10 min — 10 Squats, 10 Push-ups, 10 Sit-ups.</li></ul>`;
   if (D.finisher) h += `<h3 class="sec">Power Finisher</h3><ul class="bul"><li>EMOM 10 min alternant: minute impare ${D.finisher.odd}, pare ${D.finisher.even}.</li></ul>`;
   if (D.core) h += `<h3 class="sec">${D.core.label}</h3><ul class="exlist">${D.core.list.map((s) => { const t = repTarget(st, s.id, s.sets); return `<li class="${EX[s.id].pyr ? 'new' : ''}"><span>${EX[s.id].name}</span><span>${t.pyr ? `${t.pyr.join('·')} × 10 s` : `${s.sets} × ${t.per ?? '—'}${EX[s.id].kind === 'hold' ? ' s' : ''}`}</span></li>`; }).join('')}</ul>`;
   if (D.recovery) h += `<h3 class="sec">Rutina</h3><ul class="bul">${D.recovery.map((x) => `<li>${x.t}</li>`).join('')}</ul>`;
@@ -698,7 +698,7 @@ function viewCoach() {
   tg.push(lt('mon', 'bench'), lt('thu', 'hackSquat'), lt('thu', 'rdl'), lt('wed', 'wPull'), lt('fri', 'pushPress'));
   const th = thresholdTarget(st); tg.push({ n: 'Prag · Marți', v: `${th.reps}×${th.min}′ / ${th.rest}s`, s: th.note });
   const lr = runTarget(st, 'sat'); tg.push({ n: 'Alergare lungă · Sâmbătă', v: `${lr.min} min`, s: lr.note });
-  const am = amrapTarget(st); if (am.target) tg.push({ n: 'AMRAP Opțiunea B', v: `${am.target} rep`, s: am.note });
+  const am = amrapTarget(st); if (am.target) tg.push({ n: 'AMRAP Opțiunea C', v: `${am.target} rep`, s: am.note });
   for (const [id, ns] of [['situp', 4], ['hlr', 2], ['plank', 2]]) { const r = repTarget(st, id, ns); tg.push({ n: EX[id].name, v: r.mode === 'test' ? 'test' : `${ns}×${r.per}${EX[id].kind === 'hold' ? ' s' : ''}`, s: r.note }); }
   const name = st.profile.name;
   const quote = QUOTES[(new Date().getDate()) % QUOTES.length];

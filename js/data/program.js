@@ -1,8 +1,8 @@
 // AQUILA — programul de bază (cadrul Hybrid365, run-focused), cu modificările cerute:
 //  • Back Squat → Hack Squat • Walking Lunge → Leg Extension
 //  • Abdomen: Hanging Leg Raise, Sit-ups, Plank (luni, joi, vineri)
-//  • Miercuri Opțiunea A: Engine Builder SAU Norvegianul 4×4
-//  • Miercuri Opțiunea B: AMRAP 10 min — Squats, Push-ups, Sit-ups
+//  • Miercuri Opțiunea A: Engine Builder · Opțiunea B: Norvegianul 4×4
+//  • Miercuri Opțiunea C: AMRAP 10 min — Squats, Push-ups, Sit-ups
 
 // kind: 'bb' (bară), 'db' (gantere, kg/mână), 'mc' (aparat), 'cb' (cablu),
 //       'wbw' (greutate corporală + încărcare: + lestat / − asistat), 'bw' (repetări), 'hold' (secunde)
@@ -196,9 +196,9 @@ export const ENGINE_LADDER = [
 ];
 
 export const CONDITIONING = {
-  A1: { key: 'A1', name: 'Engine Builder', sub: 'Ski / Row — 8 runde × 250 m', tone: 'int' },
-  A2: { key: 'A2', name: 'Norvegianul 4×4', sub: '4 × 4 min la 85–95% FCmax, 3 min recuperare activă', tone: 'int' },
-  B:  { key: 'B', name: 'Hybrid Circuit', sub: 'AMRAP 10 min: Squats · Push-ups · Sit-ups', tone: 'int' },
+  A1: { key: 'A1', label: 'Opțiunea A', name: 'Engine Builder', sub: 'Ski / Row — 8 runde × 250 m', tone: 'int' },
+  A2: { key: 'A2', label: 'Opțiunea B', name: 'Norvegianul 4×4', sub: '4 × 4 min la 85–95% FCmax, 3 min recuperare activă', tone: 'int' },
+  B:  { key: 'B', label: 'Opțiunea C', name: 'Hybrid Circuit', sub: 'AMRAP 10 min: Squats · Push-ups · Sit-ups', tone: 'int' },
 };
 export const AMRAP_STATIONS = ['squatBw', 'pushup', 'situp']; // fără Pull-ups (alegerea utilizatorului)
 
