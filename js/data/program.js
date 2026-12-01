@@ -120,7 +120,7 @@ export const DAYS = {
     n: 3, name: 'Miercuri', title: 'Upper + Conditioning', short: 'Upper + Motor',
     tone: 'mix', focus: 'Forță upper + condiție hibridă',
     lifts: { label: 'Upper Body (forță)', rest: 90, list: [
-      L('wPull', 4, 5, 8), L('pecDeck', 4, 6, 8), L('csRow', 4, 8, 10), L('seatedOhp', 3, 8, 10),
+      L('wPull', 4, 5, 8), L('pecDeck', 4, 12, 15), L('csRow', 4, 8, 10), L('seatedOhp', 3, 8, 10),
       L('facePull', 3, 12, 15), L('dbLat', 3, 12, 15), L('triRope', 3, 10, 12), L('altCurl', 3, 10, 12),
     ] },
     conditioning: true,
