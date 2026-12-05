@@ -2,7 +2,7 @@
 import { EX, DAYS, DAY_KEYS, REPMAX, TEST_DAYS, CONDITIONING } from '../data/program.js';
 import { iso, parseIso, daysBetween, addDays, mondayOf } from './util.js';
 import { startMonday } from './store.js';
-import { weekIndex, weekStats, maxFor, readiness, latestBodyweight, isDeload, thresholdTarget, isTestWeek, isTestWeekIdx, weeksToTest, benchHistory, benchFmt, benchBetter, hrRanges, hrStatus, liftTarget, runTarget, conditioningPick, cardioMode, loadStats, bodyStats } from './engine.js';
+import { weekIndex, weekStats, maxFor, readiness, latestBodyweight, isDeload, thresholdTarget, isTestWeek, isTestWeekIdx, weeksToTest, benchHistory, benchFmt, benchBetter, hrRanges, hrStatus, liftTarget, runTarget, conditioningPick, cardioMode, loadStats, bodyStats, phaseOf, otAlarm, reentry, intensityDist, blockReport, BLOCK } from './engine.js';
 
 const PRIO = { alert: 0, act: 1, win: 2, info: 3 };
 
@@ -50,11 +50,22 @@ export function coachInsights(st, today = iso()) {
     else if (avg >= 75) add('win', `Readiness mediu: ${avg}/100`, 'Recuperezi foarte bine. E momentul să împingi la ridicările principale.');
   }
 
+  // 2b. Regulile din cărți: faza blocului, supraîncărcare, revenire, testul de prag, distribuția intensității
+  const ph = phaseOf(st, today);
+  const ot = otAlarm(st, today);
+  if (ot.on && !isDeload(st, today) && !isTestWeek(st, today)) add('alert', 'Semne de supraîncărcare', `${ot.drops >= 2 ? `Forța a scăzut la ${ot.drops} sesiuni la rând. ` : ''}${ot.hiRpe ? `${ot.hiRpe} sesiuni recente cu efort 9–10. ` : ''}${ot.tired ? 'Zile ratate din oboseală sau boală. ' : ''}Îți propun descărcarea acum: oboseala acumulată se elimină într-o săptămână, adaptările rămân.`, { do: 'deload', label: 'Descarcă săptămâna asta' });
+  if (reentry(st, today)) add('info', 'Bine ai revenit', 'Ai avut o pauză de peste 10 zile, așa că săptămâna asta e automat mai ușoară: o serie mai puțin, −10% greutate, alergări −30%. Revenirea nu e mai rapidă decât antrenamentul inițial, nu forța.');
+  if (ph.key === 'hyp' || ph.key === 'str') add('info', `Săptămâna ${ph.bw} din bloc · ${ph.name}`, `${ph.goal} Exercițiile principale la ~${ph.key === 'str' ? (st.profile?.liftExp === '<1' ? 2 : 1) : ph.bw <= 2 ? 3 : 2} repetări în rezervă (RPE ${10 - (ph.key === 'str' ? (st.profile?.liftExp === '<1' ? 2 : 1) : ph.bw <= 2 ? 3 : 2)}), fără eșec. Seriile cresc singure când te recuperezi.`);
+  if (ph.key === 'str' && ph.bw === 6) add('info', 'Ultima săptămână grea din bloc', 'Urmează descărcarea, apoi testele. La blocul următor schimbă („Alternativă”) doar exercițiile care stagnează sau dor; cele care merg rămân, ca să vezi progresul real.');
+  if (!st.profile?.lthr) add('info', 'Zonele de puls sunt estimate', 'Până la primul test de prag (sâmbăta din săptămâna de test), zonele vin din vârstă și pulsul de repaus. După test le calculez din pragul tău real.');
+  const idist = intensityDist(st, 4, today);
+  if (idist.pct != null && idist.easy + idist.hard >= 120 && idist.pct < 70) add('act', 'Prea mult cardio greu', `Doar ${idist.pct}% din minutele de cardio din ultimele 4 săptămâni au fost ușoare. Ținta e ~80%: alergările ușoare chiar ușoare, ca să rămână energie pentru hipertrofie și forță.`);
+
   // 3. Descărcare programată la fiecare 6 săptămâni
   if (isTestWeek(st, today)) add('act', 'Săptămâna de test', 'Luni–sâmbătă ai teste în loc de antrenamentele obișnuite. Odihnește-te bine, încălzește-te complet și notează fiecare rezultat — antrenorul compară cu testul anterior.');
   else if (weeksToTest(st, today) === 1) add('info', 'Săptămâna viitoare: test', 'Până la test: somn 8 h, fără serii până la epuizare. Rezultatele recalibrează țintele.');
   if ((w + 2) % 8 === 0 && !isDeload(st, today) && !isTestWeek(st, today)) add('act', `Săptămâna ${w + 1}: descărcare planificată`, 'După 5 săptămâni de progresie, o săptămână mai ușoară consolidează adaptările. Volumul scade, intensitatea rămâne.', { do: 'deload', label: 'Activează descărcarea' });
-  if (isDeload(st, today)) add('info', 'Ești în descărcare', 'Țintele din „Azi” sunt deja reduse. Bară rapidă, alergare relaxată, somn mult.', { do: 'undeload', label: 'Anulează descărcarea' });
+  if (isDeload(st, today)) add('info', 'Ești în descărcare', `${phaseOf(st, today).bw === BLOCK - 1 ? 'Săptămâna 7 din bloc, automat. ' : ''}~60% din serii, −10% greutate, alergări −30%. Bară rapidă, somn mult.`, { do: 'undeload', label: 'Anulează descărcarea' });
 
   // 4. Stagnări la ridicări
   for (const id of ['bench', 'declinePress', 'hackSquat', 'rdl', 'wPull', 'pushPress', 'hammerPress']) {

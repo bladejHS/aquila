@@ -1061,3 +1061,11 @@ nav.tabs button[aria-current='page']::before { top: -1px; width: 40px; height: 2
 .tz-pb span { font: 600 11px/1 var(--font); color: var(--dim); } .tz-pb .now span { color: var(--y); }
 @media (prefers-reduced-motion: reduce) { .tz-img, .tz-ring .pr, .tz-bars button, .tz-pb i, .tz-steps li, .tz-dock { animation: none; } }
 .tz-card { min-height: 0; }
+
+/* reguli din cărți */
+.warmset { margin: 6px 0 0; font-size: 12.5px; color: var(--mut); }
+.addset { color: var(--y, #FFC81E); }
+details.wu { margin: 10px 0 4px; font-size: 13.5px; } details.wu summary { cursor: pointer; color: var(--mut); }
+.dist { height: 8px; border-radius: 4px; overflow: hidden; background: rgba(255, 69, 58, .45); } .dist i { display: block; height: 100%; background: #64D2FF; }
+.kv3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; } .kv3 small { display: block; font-size: 11.5px; color: var(--mut); } .kv3 b { font-size: 18px; }
+.cy small.cyp { display: block; font-size: 10px; color: var(--mut); margin-top: 2px; }

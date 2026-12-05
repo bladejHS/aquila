@@ -92,7 +92,8 @@ test('run: +5 min after easy week, capped', () => {
   s.sessions.push({ id: 'r', date: ago(7), day: 'mon', done: true, run: { done: true, min: 30, rpe: 4 } });
   assert.equal(runTarget(s, 'mon').min, 35);
   s.sessions.push({ id: 'r2', date: ago(6), day: 'sat', done: true, run: { done: true, min: 85, rpe: 3 } });
-  assert.equal(runTarget(s, 'sat').min, 90);
+  assert.equal(runTarget(s, 'sat').min, 70); // prioritate hipertrofie: plafonul alergării lungi 90 → 70
+  s.settings.priority = 'hybrid'; assert.equal(runTarget(s, 'sat').min, 90);
 });
 
 test('run: out of zone holds duration', () => {
@@ -211,4 +212,49 @@ test('xp: levels, session xp, badges', async () => {
   const st = mk(); st.xp = 0; st.badges = {}; st.races = []; st.bench = []; st.chal = {}; st.chalManual = {}; st.disc = { nofap: { start: null, best: 0, resets: [] }, dopa: { started: null, days: {} } };
   st.sessions.push({ id: 'a', date: ago(1), day: 'mon', done: true, lifts: {}, core: {}, prs: [{ text: 'pr' }] });
   const b = earnedBadges(st); assert.ok(b.includes('first') && b.includes('pr1'));
+});
+
+import { phaseOf, rirTarget, restFor, adjustSets, setAdj, reentry, otAlarm, intensityDist, relStrength, blockReport, isDeload } from '../js/engine/engine.js';
+import { zones } from '../js/engine/util.js';
+const at = (weeksIn) => { const s = blank(); s.profile = { name: 'T', age: 23, weight: 134, hrMax: 192, liftExp: '<1', start: iso(addDays(new Date(), -7 * weeksIn)) }; return s; };
+
+test('block of 8: S1–S4 hypertrophy, S5–S6 strength, S7 auto deload, S8 test', () => {
+  assert.equal(phaseOf(at(0)).key, 'hyp'); assert.equal(phaseOf(at(4)).key, 'str'); assert.equal(phaseOf(at(6)).key, 'deload'); assert.equal(phaseOf(at(7)).key, 'test');
+  assert.ok(isDeload(at(6))); const s = at(6); s.deloadSkip = [6]; assert.ok(!isDeload(s));
+});
+test('RIR: compounds never below 2 for beginners, accessories 3 → 1, deload 4', () => {
+  assert.equal(rirTarget(at(0), 'bench'), 3); assert.equal(rirTarget(at(5), 'bench'), 2);
+  const adv = at(5); adv.profile.liftExp = '3+'; assert.equal(rirTarget(adv, 'bench'), 1);
+  assert.equal(rirTarget(at(5), 'latRaise'), 1); assert.equal(rirTarget(at(6), 'bench'), 4);
+});
+test('rest by role: main 150 s (hyp) / 180 s (strength), accessory 90 s, isolation 60 s', () => {
+  assert.equal(restFor(at(0), 'bench'), 150); assert.equal(restFor(at(4), 'bench'), 180); assert.equal(restFor(at(0), 'csRow'), 90); assert.equal(restFor(at(0), 'latRaise'), 60);
+});
+test('sets: +1 when e1RM rises without grinding, capped per day, reset next block', () => {
+  const s = at(1); const d = (n) => iso(addDays(new Date(), -n));
+  s.sessions.push({ id: 'a', date: d(7), day: 'mon', done: true, lifts: { bench: { sets: [8, 7, 6, 6].map((r) => ({ w: 80, r, done: true })) } } });
+  const sess = { id: 'b', date: d(0), day: 'mon', done: false, lifts: { bench: { sets: [8, 8, 7, 7].map((r) => ({ w: 80, r, rpe: 8, done: true })) } } };
+  s.sessions.push(sess); const out = adjustSets(s, sess);
+  assert.deepEqual(out, [{ id: 'bench', d: 1 }]); assert.equal(setAdj(s, 'mon', 'bench'), 1);
+  assert.equal(liftTarget(s, 'mon', benchSlot).sets, 5);
+  // Wednesday already has 27 sets > cap 25 → no added sets there
+  const w = DAYS.wed.lifts.list; assert.ok(w.reduce((a, x) => a + x.sets, 0) > 25);
+});
+test('re-entry after ≥10 days off: one set less, −10%', () => {
+  const s = mk(); s.sessions.push({ id: 'a', date: ago(20), day: 'mon', done: true, lifts: { bench: { sets: [8, 7, 6, 6].map((r) => ({ w: 80, r, done: true })) } } });
+  assert.ok(reentry(s)); const t = liftTarget(s, 'mon', benchSlot, { reentry: true });
+  assert.equal(t.sets, 3); assert.equal(t.w, 72.5);
+});
+test('LTHR zones (Friel) replace Karvonen after the test', () => {
+  const z = zones(192, 60, 160); assert.equal(z.src, 'lthr'); assert.deepEqual(z.z2, [130, 142]); assert.deepEqual(z.thr, [152, 160]);
+});
+test('overtraining alarm, intensity distribution, relative strength, block report', () => {
+  const s = mk(); const d = (n) => iso(addDays(new Date(), -n));
+  const sess = (id, n, w, srpe) => ({ id, date: d(n), day: 'mon', done: true, srpe, lifts: { bench: { sets: [6, 6, 6, 6].map((r) => ({ w, r, done: true })) } } });
+  s.sessions.push(sess('a', 21, 100, 7), sess('b', 13, 90, 9), sess('c', 6, 80, 9), sess('e', 1, 70, 9));
+  assert.ok(otAlarm(s).on);
+  s.sessions.push({ id: 'r', date: d(2), day: 'sat', done: true, run: { done: true, min: 80 } }, { id: 't', date: d(3), day: 'tue', done: true, thr: { done: true, totalMin: 20 } });
+  assert.equal(intensityDist(s).pct, 80);
+  assert.equal(relStrength(150, 134), Math.round(150 * Math.pow(134, -0.67) * 100) / 100);
+  assert.ok(blockReport(s, 0));
 });
