@@ -100,7 +100,8 @@ export const REPMAX = ['pullup', 'pushup', 'squatBw', 'situp', 'hlr', 'plank'];
 
 const L = (id, sets, min, max, extra = {}) => ({ id, sets, min, max, ...extra });
 
-export const DAYS = {
+// Planul Hybrid365 (cel cu care a pornit aplicația, cu modificările cerute de sportiv)
+const H365 = {
   mon: {
     n: 1, name: 'Luni', title: 'Easy Run + Upper', short: 'Ușor + Upper',
     tone: 'mix', focus: 'Bază aerobă + forță pentru partea superioară',
@@ -177,6 +178,81 @@ export const DAYS = {
     progression: ['Notează cum te simți și cum recuperezi.', 'Somn mai bun, stres gestionat.', 'Țintește să te trezești odihnit și pregătit.'],
   },
 };
+
+// Planul din cărți: construit din RP Hypertrophy, Bompa & Haff, NSCA Essentials și Magness pentru un sportiv hibrid.
+// Fiecare mușchi de 2× pe săptămână (zi grea A + zi de volum B), compuși la 5–10 repetări (RP pentru hibrizi),
+// 2 sesiuni de cardio de calitate (prag + VO2), 2 ușoare și una lungă (~80% ușor, Magness),
+// zile grele grupate (forța și calitatea în aceeași zi, ideal la 4–6 h distanță), zile ușoare chiar ușoare.
+const BOOKS = {
+  mon: {
+    n: 1, name: 'Luni', title: 'Lower A + Zona 2', liftsFirst: true, short: 'Picioare grele',
+    tone: 'mix', focus: 'Forță și masă pe picioare, apoi Zona 2 scurtă fără impact',
+    brief: 'Picioare grele, cu intenție: compușii la 5–8 repetări, apoi Zona 2 scurtă pe bicicletă.',
+    lifts: { label: 'Lower A (greu)', rest: 150, list: [
+      L('hackSquat', 4, 5, 8), L('rdl', 3, 6, 8), L('hamCurl', 3, 8, 12), L('legExt', 3, 10, 15), L('calf', 3, 10, 15),
+    ] },
+    run: { type: 'easy', min: 20, max: 30, label: 'Zona 2 după forță (bicicletă de preferat)', goal: 'Bază aerobă fără să încarci picioarele obosite' },
+    core: { label: 'Abdomen', list: [L('hlr', 2, 0, 0), L('situp', 4, 0, 0)] },
+    points: ['Forța întâi, cardio după — ideal la 4–6 ore distanță.', 'După picioare, bicicleta interferează cel mai puțin.', 'Fără eșec la Hack Squat și RDL: lasă repetări în rezervă cum îți arată RPE-ul.'],
+    progression: ['Repetări, apoi greutate (progresie dublă).', 'Serii în plus doar când te recuperezi (antrenorul decide).'],
+  },
+  tue: {
+    n: 2, name: 'Marți', title: 'Upper A + Prag', liftsFirst: true, short: 'Upper greu + Prag',
+    tone: 'mix', focus: 'Forță pentru partea superioară + pragul lactic (zi grea grupată)',
+    brief: 'Zi grea: upper greu, apoi pragul. Dacă poți, desparte-le la 4–6 ore.',
+    lifts: { label: 'Upper A (greu)', rest: 150, list: [
+      L('bench', 4, 5, 8), L('wPull', 4, 5, 8), L('seatedOhp', 3, 6, 10), L('csRow', 3, 8, 10),
+      L('latRaise', 3, 12, 15), L('triPush', 2, 10, 12), L('biCurl', 2, 10, 12),
+    ] },
+    threshold: true,
+    points: ['Zilele grele se grupează: forță + prag în aceeași zi, ca restul săptămânii să fie ușor.', 'Pragul: „confortabil de greu”, split-uri egale, ultima repetare la fel de bună ca prima.', 'Ordinea contează puțin pentru upper; pentru prag contează să fii proaspăt.'],
+    progression: ['Pragul crește prin timp la prag, nu prin ritm mai rapid.', 'Bench și Weighted Pull Up: greutate când închizi intervalul.'],
+  },
+  wed: {
+    n: 3, name: 'Miercuri', title: 'Easy Run + Core', short: 'Ușor',
+    tone: 'run', focus: 'Zi ușoară: bază aerobă și recuperare activă',
+    brief: 'Zi ușoară, chiar ușoară: conversațional, apoi abdomen. Aici te refaci pentru zilele grele.',
+    run: { type: 'easy2', min: 30, max: 45, label: 'Zona 2 (ușor)', goal: 'Bază aerobă, recuperare activă' },
+    core: { label: 'Abdomen', list: [L('situp', 4, 0, 0), L('plank', 2, 0, 0)] },
+    points: ['Ușor înseamnă ușor: dacă nu poți vorbi în propoziții, încetinește.', 'La final, 4–6 accelerări relaxate de 15–20 s (doar dacă alergi și genunchii permit).'],
+    progression: ['+5 min pe săptămână dacă ai stat în Zona 2.'],
+  },
+  thu: {
+    n: 4, name: 'Joi', title: 'Lower B (volum)', short: 'Picioare volum',
+    tone: 'lift', focus: 'Hipertrofie pe picioare și fesieri, protecție pentru genunchi',
+    brief: 'Picioare de volum: repetări mai multe, control, fesieri puternici care protejează genunchii.',
+    lifts: { label: 'Lower B (volum)', rest: 120, list: [
+      L('legPress', 3, 10, 15), L('hipThrust', 3, 8, 12), L('hamCurl', 3, 10, 15), L('legExt', 2, 12, 15), L('calf', 3, 12, 20),
+    ] },
+    core: { label: 'Abdomen', list: [L('hlr', 2, 0, 0), L('plank', 2, 0, 0)] },
+    points: ['Ziua B e de volum: aproape de limită, dar fără grind.', 'Hip thrust și abducțiile țin genunchiul pe linie la alergare.'],
+    progression: ['Repetări până la capătul intervalului, apoi greutate.'],
+  },
+  fri: {
+    n: 5, name: 'Vineri', title: 'Upper B + VO2', short: 'Upper volum + VO2',
+    tone: 'mix', focus: 'Putere și hipertrofie upper + capacitate aerobă maximă (a doua zi grea)',
+    brief: 'A doua zi grea: Push Press exploziv, upper de volum, apoi condiția.',
+    lifts: { label: 'Upper B (putere + volum)', rest: 120, list: [
+      L('pushPress', 3, 3, 5), L('lowHighDb', 3, 12, 15), L('pullLat', 3, 8, 12), L('csRow', 3, 10, 12),
+      L('pecDeck', 3, 12, 15), L('dbLat', 3, 12, 20), L('triOh', 3, 10, 12), L('altCurl', 3, 10, 12),
+    ] },
+    conditioning: true,
+    points: ['Push Press primul: puterea se antrenează proaspăt (Bompa: conversia forței în putere).', 'Condiția: provocatoare, nu maximală — Norvegianul 4×4 e motorul VO2max.'],
+    progression: ['Push Press: viteză și greutate.', 'Condiția: densitate, output sau repetări în plus.'],
+  },
+  sat: { ...H365.sat, brief: 'Lungă și relaxată, în Zona 2. Durata contează, nu ritmul.' },
+  sun: H365.sun,
+};
+
+export const DAYS = { ...H365 };
+export const PLANS = {
+  h365: { id: 'h365', name: 'Hybrid365', sub: 'Cadrul run-focused cu modificările tale: 3 upper, 1 lower, prag, condiție, lungă.', days: H365,
+    frame: [['run', 3, 'alergări: ușoară, prag, lungă'], ['lift', 3, 'upper: forță + hipertrofie'], ['low', 1, 'lower: performanță'], ['int', 1, 'condiție hibridă']] },
+  books: { id: 'books', name: 'Planul din cărți', sub: 'Echilibrat pentru performanță maximă: fiecare mușchi de 2× pe săptămână, 2 zile grele grupate, ~80% cardio ușor.', days: BOOKS,
+    frame: [['lift', 2, 'upper: greu (A) + volum și putere (B)'], ['low', 2, 'lower: greu (A) + volum (B)'], ['run', 3, 'cardio: 2 ușoare + lunga'], ['int', 2, 'calitate: prag + VO2']] },
+};
+/** Schimbă planul activ; toate modulele citesc același obiect DAYS. */
+export function usePlan(id) { const P = PLANS[id] || PLANS.h365; for (const k of Object.keys(P.days)) DAYS[k] = P.days[k]; return P; }
 
 export const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 export const dayKeyOf = (date) => DAY_KEYS[(date.getDay() + 6) % 7];

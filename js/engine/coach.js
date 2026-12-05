@@ -134,7 +134,7 @@ export function coachInsights(st, today = iso()) {
 // Brief-ul zilei: o frază clară pentru ecranul principal
 export function dayBrief(st, dayKey, ready) {
   const d = DAYS[dayKey];
-  const base = {
+  const base = d.brief || {
     mon: 'Pornești săptămâna cu elan: alergare ușoară, apoi upper curat.',
     tue: 'Sesiunea-cheie a săptămânii. Controlat, egal, puternic.',
     wed: 'Ridică greu cu intenție, apoi construiește motorul.',
@@ -194,13 +194,11 @@ export function weeklyReport(st, w) {
 
   if (isTestWeekIdx(st, w + 1)) next.push('Urmează săptămâna de test: odihnă bună, fără serii până la epuizare.');
   else {
-    const tb = liftTarget(st, 'mon', DAYS.mon.lifts.list[0]);
-    if (tb.w != null) next.push(`Bench Press luni: ${tb.reps.length} × ${tb.reps[0]} @ ${tb.w} kg.`);
-    const th = liftTarget(st, 'thu', DAYS.thu.lifts.list[0]);
-    if (th.w != null) next.push(`Hack Squat joi: ${th.reps.length} × ${th.reps[0]} @ ${th.w} kg.`);
+    for (const k of DAY_KEYS) { const D = DAYS[k]; if (!D.lifts) continue; const sl = D.lifts.list[0]; if (!EX[sl.id].main) continue;
+      const t = liftTarget(st, k, sl); if (t.w != null) next.push(`${EX[sl.id].name} ${D.name.toLowerCase()}: ${t.reps.length} × ${t.reps[0]} @ ${t.w} kg.`); }
     const thr = thresholdTarget(st); next.push(`Prag marți: ${thr.reps} × ${thr.min} min, ${thr.rest} s pauză.`);
     next.push(`Alergarea lungă sâmbătă: ${runTarget(st, 'sat').min} min în Zona 2.`);
-    const cp = conditioningPick(st, iso(addDays(start, 7))); next.push(`Miercuri: ${CONDITIONING[cp].name}.`);
+    const cp = conditioningPick(st, iso(addDays(start, 7))); const cd = DAY_KEYS.find((k) => DAYS[k].conditioning); if (cd) next.push(`${DAYS[cd].name}: ${CONDITIONING[cp].name}.`);
   }
 
   const tests = [];

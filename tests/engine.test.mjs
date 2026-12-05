@@ -258,3 +258,19 @@ test('overtraining alarm, intensity distribution, relative strength, block repor
   assert.equal(relStrength(150, 134), Math.round(150 * Math.pow(134, -0.67) * 100) / 100);
   assert.ok(blockReport(s, 0));
 });
+
+import { PLANS, usePlan, DAY_KEYS } from '../js/data/program.js';
+test('book plan: every muscle twice, ≤25 sets/day, 2 quality cardio days, engine and coach run on it', () => {
+  usePlan('books');
+  try {
+    const days = DAY_KEYS.map((k) => DAYS[k]);
+    for (const d of days) if (d.lifts) assert.ok(d.lifts.list.reduce((a, x) => a + x.sets, 0) <= 25);
+    assert.equal(days.filter((d) => d.threshold || d.conditioning).length, 2);
+    assert.ok(DAYS.mon.lifts.list.some((x) => x.id === 'hackSquat') && DAYS.thu.lifts.list.some((x) => x.id === 'legPress'));
+    const s = mk(); s.settings.plan = 'books';
+    assert.equal(liftTarget(s, 'mon', DAYS.mon.lifts.list[0]).sets, 4);
+    assert.ok(runTarget(s, 'wed').min >= 30);
+    assert.ok(coachInsights(s).length > 0); assert.ok(weeklyReport(s, 0));
+  } finally { usePlan('h365'); }
+  assert.equal(DAYS.mon.title, PLANS.h365.days.mon.title);
+});
