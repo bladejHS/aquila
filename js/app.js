@@ -18,6 +18,9 @@ import { figureFor, zoneLabel } from './ui/figures.js';
 import { pickMotivation, CLOSERS } from './data/motivation.js';
 import { levelOf, sessionXp, BADGES, earnedBadges } from './engine/xp.js';
 import { haptic, setHaptics, cinematicStart, countTo, celebrate, typeIn, parallax, reduced } from './ui/motion.js';
+// 2026-12-05: renamed HYBRID, black and yellow (the user's reference: hybrid-training app screens)
+const MARK = '<svg class="hmark" viewBox="0 0 48 48" aria-hidden="true"><rect x="2.5" y="2.5" width="43" height="43" rx="10" fill="none" stroke="#FFC81E" stroke-width="3"/><path d="M14 12h6v9.5h8V12h6v24h-6v-9h-8v9h-6z" fill="#FFC81E"/></svg>';
+const LOGO = `<span class="hlogo">${MARK}<b>HYBRID</b></span>`;
 
 let st = load();
 /** The Wim Hof guide waiting for the safety sheet's answer. */
@@ -78,7 +81,7 @@ function shell(inner) {
   const w = weekIndex(st) + 1;
   return `
   <header class="top">
-    <div class="brand"><img class="gmark" src="assets/grind-mark.png" alt="AQUILA"></div>
+    <div class="brand">${LOGO}</div>
     <div class="row"><span class="wkchip">Săptămâna ${w}${isTestWeek(st) ? ' · test' : isDeload(st) ? ' · descărcare' : ''}</span><button class="iconbtn" data-a="settings" aria-label="Setări">${I.gear}</button></div>
   </header>
   ${inner}`;
@@ -134,7 +137,7 @@ function countUp() {
 function onboarding() {
   return `<div class="onb">
     <div class="art"><img src="assets/g-hero.webp" alt="Sportiv mascat, cu cagulă neagră"></div>
-    <div class="wm"><img class="glogo" src="assets/grind-logo.png" alt="AQUILA"><p class="tagline">Fără scuze. Doar progres.</p><p>Antrenament hibrid cu progresie automată și un antrenor care citește fiecare serie.</p></div>
+    <div class="wm"><div class="hlogo big">${MARK}<b>HYBRID</b></div><p class="tagline">Fără scuze. Doar progres.</p><p>Antrenament hibrid cu progresie automată și un antrenor care citește fiecare serie.</p></div>
     <ul class="feats"><li>${I.azi}<span>Antrenament live: serii, pauze, cronometre</span></li><li>${I.prog}<span>Progres pe grafice, recorduri, teste periodice</span></li><li>${I.coach}<span>Feedback la final de săptămână</span></li></ul>
     <div class="qwrap">${questionnaire('onb')}</div>
   </div>`;
@@ -231,12 +234,12 @@ function weekChart() {
   const lbl = ['Lu', 'Ma', 'Mi', 'Jo', 'Vi', 'Sâ', 'Du'];
   return `<div class="gsec"><h2>Progresul tău</h2><button data-a="tab" data-v="prog">Vezi tot ${I.arrow}</button></div>
   <svg class="wchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Cât ai bifat din fiecare zi a săptămânii">
-    <defs><linearGradient id="wcg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E3161E" stop-opacity=".45"/><stop offset="1" stop-color="#E3161E" stop-opacity="0"/></linearGradient></defs>
+    <defs><linearGradient id="wcg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC81E" stop-opacity=".45"/><stop offset="1" stop-color="#FFC81E" stop-opacity="0"/></linearGradient></defs>
     ${[25, 50, 75, 100].map((v) => `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}" stroke="#262626" stroke-dasharray="3 4"/><text x="${P.l - 6}" y="${y(v) + 4}" text-anchor="end">${v}%</text>`).join('')}
     ${lbl.map((l, i) => `<line x1="${x(i)}" x2="${x(i)}" y1="${P.t}" y2="${H - P.b}" stroke="#1a1a1a"/><text x="${x(i)}" y="${H - 6}" text-anchor="middle">${l}</text>`).join('')}
     ${area ? `<path d="${area}" fill="url(#wcg)"/>` : ''}
-    ${pts.length > 1 ? `<path d="${d}" fill="none" stroke="#E3161E" stroke-width="2.4" stroke-linejoin="round"/>` : ''}
-    ${pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="${i === pts.length - 1 ? 5 : 3.2}" fill="${i === pts.length - 1 ? '#fff' : '#E3161E'}" ${i === pts.length - 1 ? 'class="glow"' : ''}/>`).join('')}
+    ${pts.length > 1 ? `<path d="${d}" fill="none" stroke="#FFC81E" stroke-width="2.4" stroke-linejoin="round"/>` : ''}
+    ${pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="${i === pts.length - 1 ? 5 : 3.2}" fill="${i === pts.length - 1 ? '#fff' : '#FFC81E'}" ${i === pts.length - 1 ? 'class="glow"' : ''}/>`).join('')}
   </svg>`;
 }
 
@@ -724,7 +727,7 @@ function viewCoach() {
   ];
   return `<section class="chero">
       <img class="chero-img" src="assets/g-coach-hero.webp" alt="">
-      <div class="chero-in"><img class="chero-logo" src="assets/grind-mark.png" alt=""><p class="brush chero-t">Antrenorul</p><p class="tagline">Disciplina îți<br>aduce libertatea.</p></div>
+      <div class="chero-in"><span class="chero-logo">${MARK}</span><p class="brush chero-t">Antrenorul</p><p class="tagline">Disciplina îți<br>aduce libertatea.</p></div>
     </section>
     <article class="cmsg">
       <img src="assets/g-avatar.png" alt="">
@@ -928,7 +931,7 @@ function questionnaire(mode) {
     <div class="grid2">${inp('sleepH', 'Somn pe noapte', 'ore', 'decimal')}<span></span></div>
     <div class="pq"><p>Ești în deficit caloric (slăbești intenționat)?</p>${seg('deficit', [['false', 'Nu'], ['true', 'Da']])}</div>
     <div class="pq"><p>Poți măsura HRV dimineața (ceas, inel sau centură)?</p>${seg('hrvDevice', [['false', 'Nu'], ['true', 'Da']])}</div>
-    <p class="dim mt16" style="font-size:12.5px">AQUILA e un instrument de coaching sportiv, nu un dispozitiv medical: nu pune diagnostice și nu tratează afecțiuni. Datele rămân doar pe acest dispozitiv.</p>`;
+    <p class="dim mt16" style="font-size:12.5px">HYBRID e un instrument de coaching sportiv, nu un dispozitiv medical: nu pune diagnostice și nu tratează afecțiuni. Datele rămân doar pe acest dispozitiv.</p>`;
   const nav = `<div class="row mt24">${step > 0 ? '<button class="btn" data-a="qBack">Înapoi</button>' : ''}${step < 2 ? '<button class="btn pri" style="flex:1" data-a="qNext">Continuă</button>' : `<button class="btn pri" style="flex:1" data-a="qSave">${mode === 'onb' ? 'Începe programul' : 'Salvează profilul'}</button>`}</div>`;
   return `<div class="q">${dots}${body}${nav}</div>`;
 }
@@ -987,7 +990,7 @@ const LIB = {
   'Studii aplicate în decizii': [
     ['Foster et al., 2001, J Strength Cond Res', 'încărcarea sesiunii = RPE × minute (sRPE)'],
     ['Foster, 1998, Med Sci Sports Exerc', 'monotonie și strain: zile la fel de grele cresc riscul de îmbolnăvire'],
-    ['Lolli et al., 2019; Impellizzeri et al., 2020, BJSM', 'critica ACWR — de aceea AQUILA compară cu media ta, nu cu un raport'],
+    ['Lolli et al., 2019; Impellizzeri et al., 2020, BJSM', 'critica ACWR — de aceea HYBRID compară cu media ta, nu cu un raport'],
     ['Plews et al., 2013, Sports Med; Buchheit, 2014, Front Physiol', 'HRV: media pe 7 zile față de intervalul tău normal, min. 3 măsurători/săpt.'],
     ['Zourdos et al., 2016, J Strength Cond Res', 'RPE bazat pe repetări în rezervă'],
     ['Schoenfeld, Ogborn, Krieger, 2017, J Sports Sci', 'mai mult volum săptămânal → mai multă hipertrofie, până la un punct'],
@@ -1014,7 +1017,7 @@ function libraryPanel() {
     <p class="mt12">Global DRO verifică doar medicamente, nu suplimente.</p>
   </details></div>
   <div class="panel"><details class="rules"><summary>Ce nu face antrenorul ${I.chev}</summary>
-    <p>AQUILA ajustează volumul și intensitatea în cadrul programului tău. Nu pune diagnostice, nu interpretează analize medicale și nu tratează afecțiuni: când apar semnale (PAR-Q+, boală, screening energie), te trimite la medic.</p>
+    <p>HYBRID ajustează volumul și intensitatea în cadrul programului tău. Nu pune diagnostice, nu interpretează analize medicale și nu tratează afecțiuni: când apar semnale (PAR-Q+, boală, screening energie), te trimite la medic.</p>
     <p>Datele de sănătate rămân doar pe acest dispozitiv; nu sunt trimise nicăieri. Poți exporta sau șterge totul oricând din Setări.</p>
   </details></div>`;
 }
@@ -1072,7 +1075,7 @@ function racesSeg() {
 
 function daysSeg() {
   const t = today();
-  return `<p class="mut" style="font-size:13.5px">Unele se bifează singure din ce notezi în AQUILA; la celelalte bifezi tu ziua.</p>` + CHALLENGES.map((c) => {
+  return `<p class="mut" style="font-size:13.5px">Unele se bifează singure din ce notezi în HYBRID; la celelalte bifezi tu ziua.</p>` + CHALLENGES.map((c) => {
     const start = st.chal[c.id];
     const img = { plan: 'g-c1', core: 'g-c2', mob: 'g-c1', steps: 'g-c3', cold: 'g-hero', breath: 'g-train' }[c.id] || 'g-c2';
     if (!start) return `<article class="chc"><img src="assets/${img}.webp" alt=""><div><h3 class="brush">${esc(c.name)}</h3><p>${esc(c.sub)}</p><button class="btn sm pri mt12" data-a="chStart" data-v="${c.id}">Pornește</button></div></article>`;
@@ -1163,7 +1166,7 @@ function settingsSheet() {
     <div class="row wrap mt8">${isTestWeek(st) ? '<button class="btn sm" data-a="testOff">Anulează testul săptămâna asta</button>' : '<button class="btn sm" data-a="testOn">Fă săptămâna asta de test</button>'}</div>
     <h3 class="sec">Date</h3>
     <div class="row wrap"><button class="btn sm" data-a="export">Exportă backup</button><button class="btn sm" data-a="csv">Export CSV</button><label class="btn sm">Importă<input type="file" accept="application/json" data-a="import" hidden></label><button class="btn sm danger" data-a="reset">Șterge tot</button></div>
-    <p class="dim mt16" style="font-size:12.5px">AQUILA rulează offline. Datele stau doar în acest browser — exportă un backup periodic. Instrument de coaching sportiv, nu dispozitiv medical.</p>`);
+    <p class="dim mt16" style="font-size:12.5px">HYBRID rulează offline. Datele stau doar în acest browser — exportă un backup periodic. Instrument de coaching sportiv, nu dispozitiv medical.</p>`);
 }
 
 function testsSheet() {
@@ -1576,7 +1579,7 @@ document.addEventListener('change', (e) => {
   if (t.dataset.a === 'repSel') { ui.rep = t.value; render(); return; }
   if (t.dataset.a === 'import') {
     const f = t.files[0]; if (!f) return;
-    f.text().then((txt) => { try { const d = JSON.parse(txt); if (!d.v || !Array.isArray(d.sessions)) throw new Error(); st = migrate(d); sound.on = st.settings.sound; sound.vib = st.settings.vibrate; persist(); closeSheet(); render(); toast('Backup importat.'); } catch { toast('Fișierul nu e un backup AQUILA valid.'); } });
+    f.text().then((txt) => { try { const d = JSON.parse(txt); if (!d.v || !Array.isArray(d.sessions)) throw new Error(); st = migrate(d); sound.on = st.settings.sound; sound.vib = st.settings.vibrate; persist(); closeSheet(); render(); toast('Backup importat.'); } catch { toast('Fișierul nu e un backup HYBRID valid.'); } });
     return;
   }
   if (t.dataset.l) {

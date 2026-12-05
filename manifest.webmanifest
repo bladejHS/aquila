@@ -1,6 +1,6 @@
 {
-  "name": "AQUILA — antrenor hibrid",
-  "short_name": "AQUILA",
+  "name": "HYBRID — antrenor hibrid",
+  "short_name": "HYBRID",
   "description": "Antrenament hibrid cu tracking și progresie automată.",
   "start_url": "./",
   "scope": "./",
