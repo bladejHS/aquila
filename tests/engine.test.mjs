@@ -329,3 +329,23 @@ test('cardio cycle: 8 weeks, runs grow ≤10%/week, strength weeks capped, deloa
   assert.ok(rows[6].z2 < rows[5].z2);
   assert.ok(rows[3].thr && rows[3].thr !== rows[0].thr);
 });
+
+test('strict book plan: 4-day upper/lower, one quality run, every muscle twice, nothing from Hybrid365, engine and coach run on it', () => {
+  usePlan('strict');
+  try {
+    const days = DAY_KEYS.map((k) => DAYS[k]);
+    assert.equal(days.filter((d) => d.lifts).length, 4);
+    assert.equal(days.filter((d) => d.threshold || d.conditioning).length, 1);
+    assert.equal(days.filter((d) => d.run).length, 3);
+    for (const d of days) { if (d.lifts) assert.ok(d.lifts.list.reduce((a, x) => a + x.sets, 0) <= 25); assert.equal(d.finisher, undefined); assert.equal(d.pushFin, undefined); }
+    for (const k of DAY_KEYS) assert.notEqual(DAYS[k], PLANS.h365.days[k], k);
+    const perMuscle = {};
+    for (const d of days) for (const x of d.lifts?.list || []) (perMuscle[x.id] ||= []).push(d.n);
+    for (const id of ['hamCurl', 'calf', 'legPress', 'csRow', 'rdl']) assert.ok(perMuscle[id].length >= 2, id);
+    const s = mk(); s.settings.plan = 'strict';
+    assert.equal(liftTarget(s, 'mon', DAYS.mon.lifts.list[0]).sets, 4);
+    assert.ok(runTarget(s, 'sat').min >= 50);
+    assert.ok(coachInsights(s).length > 0); assert.ok(weeklyReport(s, 0));
+    assert.equal(cardioCycle(s).length, 8);
+  } finally { usePlan('h365'); }
+});

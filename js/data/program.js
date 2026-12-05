@@ -250,12 +250,102 @@ const BOOKS = {
   sun: H365.sun,
 };
 
+/* Planul strict din cărți (2026-12-05, la cererea sportivului: „o variantă strict din cărți”). Doar ce recomandă cele patru
+   cărți, fără nimic preluat din Hybrid365 și fără preferințele de exerciții de până acum:
+   • NSCA Essentials: începători/intermediari → split upper/lower de 4 zile; exercițiile multiarticulare primele; forță 3–6 rep
+     × 3–5 serii, hipertrofie 6–12 rep × 3 serii; anduranța după forță sau separat; stretching static după efort.
+   • RP Hypertrophy: fiecare mușchi de 2× pe săptămână, ~10–20 de serii pe săptămână, izolările la 10–20 de repetări.
+   • Bompa & Haff: forță și anduranță pe zile diferite unde se poate; ciclul de 8 săptămâni (rămâne cel din aplicație).
+   • Magness: ~80% din alergare ușoară, o singură sesiune de calitate (pragul) în faza de bază, lunga săptămânală, accelerări.
+   Excepții de siguranță păstrate, pentru că și cărțile cer individualizare: regula de 120 kg (cardio fără impact) și protocolul
+   pentru genunchi le aplică antrenorul automat. Back Squat-ul din NSCA e înlocuit de Hack Squat, pentru că nu ai rack. */
+const STRICT = {
+  mon: {
+    n: 1, name: 'Luni', title: 'Lower A · Forță', short: 'Lower forță',
+    tone: 'lift', focus: 'Forță pe picioare: multiarticularele primele, grele, cu pauze lungi',
+    brief: 'Forță pe picioare. Exercițiile mari primele, fără eșec, 2–3 min pauză. Fără cardio azi (Bompa: forța și anduranța pe zile diferite).',
+    lifts: { label: 'Lower A (forță)', rest: 180, list: [
+      L('hackSquat', 4, 4, 6), L('rdl', 4, 5, 8), L('legPress', 3, 6, 10), L('hamCurl', 3, 8, 12), L('calf', 3, 10, 15),
+    ] },
+    core: { label: 'Core (McGill)', list: [L('mcCurl', 3, 0, 0), L('mcSide', 3, 0, 0), L('mcBird', 3, 0, 0)] },
+    points: ['NSCA: exercițiile multiarticulare înaintea celor de izolare, cât ești proaspăt.', 'Forță: 4–6 repetări, 1–2 în rezervă, pauze de 2–3 min.', 'Core: McGill Big 3, stabilitate înainte de forță la abdomen.'],
+    progression: ['Greutate în plus când închizi intervalul pe toate seriile (NSCA: regula 2-pentru-2).'],
+  },
+  tue: {
+    n: 2, name: 'Marți', title: 'Upper A · Forță + ușor', short: 'Upper forță', liftsFirst: true,
+    tone: 'mix', focus: 'Forță pentru partea superioară, apoi alergare ușoară scurtă',
+    brief: 'Upper greu întâi, apoi 20–30 min ușor. Partea superioară nu încarcă picioarele, deci alergarea ușoară nu strică nimic.',
+    lifts: { label: 'Upper A (forță)', rest: 180, list: [
+      L('bench', 4, 4, 6), L('wPull', 4, 4, 6), L('seatedOhp', 3, 6, 8), L('csRow', 3, 6, 8), L('triPush', 2, 10, 15), L('biCurl', 2, 10, 15),
+    ] },
+    run: { type: 'easy', min: 20, max: 30, label: 'Alergare ușoară (Zona 2)', goal: 'Bază aerobă fără oboseală', structure: ['20–30 min conversațional, după ridicări'] },
+    points: ['Ordinea (NSCA, Bompa): forța înainte de anduranță în aceeași zi.', 'Zona 2: dacă nu poți vorbi în propoziții, încetinește.'],
+    progression: ['Bench și Weighted Pull Up: greutate când închizi intervalul.', 'Alergarea: +5 min pe săptămână, maximum ~10% din volum.'],
+  },
+  wed: {
+    n: 3, name: 'Miercuri', title: 'Prag (Tempo)', short: 'Prag',
+    tone: 'run', focus: 'Singura sesiune de calitate a săptămânii: pragul lactic',
+    brief: 'Sesiunea de calitate: intervale la prag, controlate, split-uri egale. Fără ridicări azi.',
+    threshold: true,
+    points: ['Magness: în faza de bază, o singură sesiune de calitate pe săptămână; restul ușor.', 'Ritm „confortabil de greu”: poți spune câteva cuvinte, nu propoziții.'],
+    progression: ['Mai multe repetări sau mai lungi, apoi pauză mai scurtă (scara pragului).'],
+  },
+  thu: {
+    n: 4, name: 'Joi', title: 'Lower B · Hipertrofie', short: 'Lower volum',
+    tone: 'lift', focus: 'Volum pentru picioare și fesieri, repetări mai multe',
+    brief: 'Volum pe picioare, 8–15 repetări, aproape de limită fără eșec. Fără cardio azi.',
+    lifts: { label: 'Lower B (hipertrofie)', rest: 120, list: [
+      L('legPress', 3, 10, 15), L('hipThrust', 3, 8, 12), L('rdl', 3, 8, 12), L('legExt', 3, 12, 20), L('hamCurl', 3, 12, 15), L('calf', 4, 12, 20),
+    ] },
+    core: { label: 'Abdomen', list: [L('hlr', 3, 0, 0), L('plank', 3, 0, 0)] },
+    points: ['RP: a doua sesiune a săptămânii pentru fiecare mușchi al picioarelor.', 'Izolările la 12–20 de repetări, contracție controlată.'],
+    progression: ['Repetări până la capătul intervalului, apoi greutate.'],
+  },
+  fri: {
+    n: 5, name: 'Vineri', title: 'Upper B · Hipertrofie + ușor', short: 'Upper volum', liftsFirst: true,
+    tone: 'mix', focus: 'Volum pentru piept, spate, umeri și brațe, apoi alergare ușoară',
+    brief: 'Upper de volum, 8–15 repetări, apoi 30–40 min ușor. Mâine e lunga.',
+    lifts: { label: 'Upper B (hipertrofie)', rest: 120, list: [
+      L('flatDb', 3, 8, 12), L('pullLat', 3, 8, 12), L('inclineDb', 3, 10, 12), L('csRow', 3, 10, 12),
+      L('latRaise', 3, 12, 20), L('facePull', 2, 15, 20), L('triOh', 3, 10, 15), L('altCurl', 3, 10, 15),
+    ] },
+    run: { type: 'easy2', min: 30, max: 40, label: 'Alergare ușoară + accelerări', goal: 'Bază aerobă și economie de alergare',
+      structure: ['25–35 min Zona 2', '4–6 accelerări de 15–20 s, relaxate, mers 60 s între (doar dacă alergi și genunchii permit)'] },
+    points: ['RP: a doua sesiune pentru fiecare mușchi de sus. Brațele: ~5 serii directe pe săptămână fiecare, plus lucrul indirect din împins și tras.', 'Magness: accelerările scurte îmbunătățesc economia fără oboseală.'],
+    progression: ['Repetări, apoi greutate.', 'Alergarea: +5 min pe săptămână dacă ai stat în Zona 2.'],
+  },
+  sat: {
+    n: 6, name: 'Sâmbătă', title: 'Alergarea lungă', short: 'Lungă',
+    tone: 'run', focus: 'Anduranță: cea mai lungă alergare a săptămânii, ușoară',
+    brief: 'Lungă și ușoară, în Zona 2. Durata contează, nu ritmul.',
+    run: { type: 'long', min: 50, max: 90, label: 'Alergare lungă (Zona 2)', goal: 'Motor aerob, rezistența tendoanelor și a mușchilor',
+      structure: ['Toată în Zona 2, ritm conversațional', 'Ultimele 5 min mers + stretching static'] },
+    points: ['Magness: lunga e baza anduranței; rămâne ușoară.', 'Crește cu cel mult ~10% pe săptămână.'],
+    progression: ['+5–10 min pe săptămână până la plafon, apoi ritm mai bun la același puls.'],
+  },
+  sun: {
+    n: 7, name: 'Duminică', title: 'Odihnă', short: 'Odihnă',
+    tone: 'rest', focus: 'Odihnă: adaptarea se produce între antrenamente',
+    recovery: [
+      { id: 'walk', t: '20–30 min mers ușor (recuperare activă, opțional)' },
+      { id: 'stretch', t: '10 min stretching static (NSCA: după efort, nu înainte)' },
+      { id: 'sleep', t: '8–9 ore de somn' },
+      { id: 'food', t: 'Proteine la fiecare masă, carbohidrați pentru săptămâna care vine' },
+    ],
+    points: ['Toate cele patru cărți: progresul vine din refacere, nu doar din antrenament.', 'Nicio sesiune intensă azi.'],
+    progression: ['Notează cum te simți luni dimineață.'],
+  },
+};
+
 export const DAYS = { ...H365 };
 export const PLANS = {
   h365: { id: 'h365', name: 'Hybrid365', sub: 'Cadrul run-focused cu modificările tale: 3 upper, 1 lower, prag, condiție, lungă.', days: H365,
     frame: [['run', 3, 'alergări: ușoară, prag, lungă'], ['lift', 3, 'upper: forță + hipertrofie'], ['low', 1, 'lower: performanță'], ['int', 1, 'condiție hibridă']] },
   books: { id: 'books', name: 'Planul din cărți', sub: 'Echilibrat pentru performanță maximă: fiecare mușchi de 2× pe săptămână, 2 zile grele grupate (luni, joi), zile ușoare între ele, ~80% cardio ușor.', days: BOOKS,
     frame: [['low', 2, 'zile grele grupate: picioare + prag, picioare + VO2'], ['lift', 2, 'upper: greu (A) + putere și volum (B)'], ['run', 3, 'Zona 2: 2 ușoare + lunga'], ['int', 2, 'calitate: prag + VO2']] },
+  strict: { id: 'strict', name: 'Strict din cărți', sub: 'Doar ce scrie în NSCA, RP, Bompa și Magness: upper/lower de 4 zile (forță + hipertrofie), o singură sesiune de calitate (pragul), 2 alergări ușoare și lunga, duminica liberă.', days: STRICT,
+    frame: [['low', 2, 'lower: forță (luni) + hipertrofie (joi)'], ['lift', 2, 'upper: forță (marți) + hipertrofie (vineri)'], ['run', 3, 'ușor: 2 alergări + lunga'], ['int', 1, 'calitate: pragul (miercuri)']],
+    about: 'Construit numai din NSCA Essentials (split upper/lower, multiarticularele primele, forță 4–6 / hipertrofie 8–15 repetări, anduranța după forță), RP Hypertrophy (fiecare mușchi de 2× pe săptămână, izolări la 10–20 de repetări), Bompa & Haff (forța și anduranța pe zile diferite unde se poate, ciclul de 8 săptămâni) și Magness (~80% ușor, o singură sesiune de calitate în faza de bază, lunga, accelerări). Nimic din Hybrid365 și niciun exercițiu ales doar din preferință. Rămân doar excepțiile de siguranță: Hack Squat în loc de Back Squat (fără rack), regula de 120 kg și protocolul pentru genunchi.' },
 };
 /** Schimbă planul activ; toate modulele citesc același obiect DAYS. */
 export function usePlan(id) { const P = PLANS[id] || PLANS.h365; for (const k of Object.keys(P.days)) DAYS[k] = P.days[k]; return P; }
