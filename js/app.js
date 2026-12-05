@@ -159,42 +159,59 @@ function viewToday() {
   const day = curDay(); const D = dayPlan(st, day); const sess = findSess(today(), day);
   const opts = ctxOpts(sess); const tk = todayKey();
   const wk = mondayOf(new Date());
-  const picks = DAY_KEYS.map((k, i) => {
-    const date = iso(addDays(wk, i));
-    const done = st.sessions.some((s) => s.day === k && s.done && s.date >= iso(wk));
-    const miss = !done && st.sessions.some((s) => s.day === k && s.missed && s.date >= iso(wk));
-    return `<button data-a="day" data-v="${k}" aria-pressed="${k === day}" class="${done ? 'done' : ''} ${miss ? 'missed' : ''} ${k === tk ? 'today' : ''}" aria-label="${DAYS[k].name}${done ? ', făcută' : miss ? ', ratată' : ''}"><i>${DAYS[k].name.slice(0, 2)}</i></button>`;
-  }).join('');
+  const dates = DAY_KEYS.map((k, i) => iso(addDays(wk, i)));
+  const doneOf = (k) => st.sessions.some((s) => s.day === k && s.done && s.date >= iso(wk));
+  const missOf = (k) => !doneOf(k) && st.sessions.some((s) => s.day === k && s.missed && s.date >= iso(wk));
   const comps = components(D);
   const gate = false; // check-in-ul dinainte de antrenament a fost scos (cererea utilizatorului)
   const parts = sessionParts(D, day, opts);
   const est = parts.reduce((a, p) => a + p.min, 0);
   const doneParts = parts.filter((p) => p.done(sess)).length;
-  const wkDone = DAY_KEYS.filter((k) => st.sessions.some((x) => x.day === k && x.done && x.date >= iso(wk))).length;
+  const wkDone = DAY_KEYS.filter(doneOf).length;
+  const pct = parts.length ? Math.round((doneParts / parts.length) * 100) : 0;
+  const sets = D.lifts ? D.lifts.list.reduce((a, x) => a + x.sets, 0) : 0;
+  // zile la rând cu antrenament bifat (azi nu rupe seria cât timp ziua nu s-a terminat)
+  let streak = 0; for (let i = 1; i < 120; i++) { const d = iso(addDays(new Date(), -i)); if (st.sessions.some((s) => s.date === d && s.done)) streak++; else break; }
+  if (st.sessions.some((s) => s.date === today() && s.done)) streak++;
+  const dIdx = DAY_KEYS.indexOf(day); const dDate = parseIso(dates[dIdx]);
+  const eyebrow = `${DAYS[day].name} ${dDate.getDate()} ${['ian', 'feb', 'mar', 'apr', 'mai', 'iun', 'iul', 'aug', 'sep', 'oct', 'nov', 'dec'][dDate.getMonth()]} · Săptămâna ${weekIndex(st) + 1}`;
+  const status = sess?.done ? ['done', 'Gata'] : sess?.missed ? ['miss', 'Ratată'] : doneParts ? ['live', 'În desfășurare'] : ['new', day === tk ? 'Azi' : 'Neînceput'];
+  const words = String(D.title).split(' + ');
+  const title = words.map((w, i) => (i === words.length - 1 && words.length > 1 ? `<em>${esc(w)}</em>` : esc(w))).join('<br><span class="tz-plus">+</span> ');
+  const C = 2 * Math.PI * 34;
+  const zoneTxt = parts.find((p) => p.cls === 'run')?.sub.replace(/^Zona 2 · /, '') || '';
+  const cells = [[`${est}′`, 'durată'], [String(parts.length), parts.length === 1 ? 'bloc' : 'blocuri'], sets ? [String(sets), 'serii'] : null, zoneTxt ? [zoneTxt.replace(' bpm', ''), 'puls Z2'] : [`${wkDone}/7`, 'zile'] ].filter(Boolean).slice(0, 4);
+  const dots = DAY_KEYS.map((k, i) => { const dn = doneOf(k), ms = missOf(k);
+    return `<button data-a="day" data-v="${k}" aria-pressed="${k === day}" class="${dn ? 'done' : ''} ${ms ? 'missed' : ''} ${k === tk ? 'today' : ''}" aria-label="${DAYS[k].name}${dn ? ', făcută' : ms ? ', ratată' : ''}"><small>${DAYS[k].name.slice(0, 2)}</small><i>${dn ? I.check : parseIso(dates[i]).getDate()}</i></button>`; }).join('');
+  const total = parts.reduce((a, p) => a + p.min, 0) || 1;
   return `
   ${reportBanner()}
-  <section class="ghero">
-    <img class="ghero-img" src="assets/g-hero.webp" alt="">
-    <div class="ghero-in">
-      <p class="tagline">Fără scuze.<br>Doar progres.</p>
-      <h1 class="brush">${day === tk ? 'Antrenamentul<br>de azi' : esc(D.name)}</h1>
-      <button class="gday" data-a="dayInfo" data-v="${day}">${I.target}<span>${esc(D.title)}</span>${I.right}</button>
-      <button class="cta" data-a="goSession">${I.play}<span>${sess?.done ? 'Vezi sesiunea' : sess ? 'Continuă antrenamentul' : 'Începe antrenamentul'}</span></button>
+  <section class="tz">
+    <div class="tz-eye"><span>${esc(eyebrow)}</span><span class="tz-st ${status[0]}"><i></i>${status[1]}</span></div>
+    <div class="tz-card">
+      <img class="tz-img" src="assets/g-hero.webp" alt="">
+      <div class="tz-in">
+        <p class="tz-k">${day === tk ? 'Antrenamentul de azi' : `Antrenamentul de ${DAYS[day].name.toLowerCase()}`}</p>
+        <h1 class="tz-t">${title}</h1>
+        <p class="tz-f">${esc(D.focus || '')}</p>
+        <button class="tz-info" data-a="dayInfo" data-v="${day}">${I.target}<span>Exercițiile zilei</span>${I.right}</button>
+      </div>
+      <div class="tz-ring" aria-label="${pct}% din antrenament făcut"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" class="tr"/><circle cx="40" cy="40" r="34" class="pr" style="stroke-dasharray:${C};stroke-dashoffset:${C * (1 - pct / 100)}" transform="rotate(-90 40 40)"/></svg><b><span data-count="${pct}">${pct}</span>%</b><small>${doneParts}/${parts.length}</small></div>
     </div>
+    <div class="tz-cells">${cells.map(([v, l], i) => `<div class="${i === 0 ? 'y' : ''}"><small>${l}</small><b class="num">${esc(v)}</b></div>`).join('')}</div>
+    <button class="cta tz-go" data-a="goSession"><span>${sess?.done ? 'Vezi sesiunea' : doneParts ? 'Continuă antrenamentul' : 'Începe antrenamentul'}</span>${I.right}</button>
   </section>
-  <div class="daypick" role="group" aria-label="Alege ziua">${picks}</div>
-  <section class="gstats">
-    <div>${I.bars}<b class="num">${est}</b><span>minute</span></div>
-    <div>${I.clock}<b class="num">${doneParts}/${parts.length}</b><span>blocuri gata</span></div>
-    <div>${I.dumb}<b class="num">${sess?.readiness ? opts.ready.score : wkDone + '/7'}</b><span>${sess?.readiness ? 'readiness' : 'zile făcute'}</span></div>
+  <section class="tz-week">
+    <div class="tz-wh"><span>Săptămâna ${weekIndex(st) + 1}</span><b>${wkDone}/7 zile${streak > 1 ? ` <em>${I.flame}${streak} la rând</em>` : ''}</b></div>
+    <div class="wkdots" role="group" aria-label="Alege ziua">${dots}</div>
   </section>
-  <p class="brief">${esc(D.tests ? `Săptămâna de test: ${D.focus.toLowerCase()}. Încălzire: ${D.warm}.` : dayBrief(st, day, opts.ready))}</p>
+  <p class="tz-brief"><span>Antrenorul</span>${esc(D.tests ? `Săptămâna de test: ${D.focus.toLowerCase()}. Încălzire: ${D.warm}.` : dayBrief(st, day, opts.ready))}</p>
   ${sess?.readiness && !sess.missed ? readinessCard(sess, opts.ready) : ''}
-  ${gate ? `<div class="gate"><p>Completează check-in-ul și antrenamentul de azi apare aici, ajustat după cum ești.</p><button class="linkbtn" data-a="skipCheck">Sari peste check-in</button></div>` : `
+  ${gate ? `<div class="gate"><p>Completează check-in-ul.</p><button class="linkbtn" data-a="skipCheck">Sari peste check-in</button></div>` : `
   <section class="session" id="session">
-    <div class="sess-h"><h2>Antrenamentul</h2><span>${doneParts}/${parts.length} gata</span></div>
-    <div class="sess-bar"><i style="width:${parts.length ? (doneParts / parts.length) * 100 : 0}%"></i></div>
-    <ol class="sess-steps">${parts.map((p, i) => `<li class="${p.cls} ${p.done(sess) ? 'ok' : ''}"><span>${i + 1}</span><div><b>${esc(p.name)}</b><small>${esc(p.sub)}</small></div><em>${p.min}′</em></li>`).join('')}</ol>
+    <div class="tz-sh"><div><small>Structura sesiunii</small><h2>${parts.length} ${parts.length === 1 ? 'bloc' : 'blocuri'} · ${est} min</h2></div><span>${doneParts}/${parts.length} gata</span></div>
+    <div class="tz-bars">${parts.map((p, i) => `<button class="${p.cls} ${p.done(sess) ? 'ok' : ''}" style="flex:${p.min};--i:${i}" data-a="openPart" data-v="${p.key}" aria-label="${esc(p.name)}"><i></i><span>${p.min}′</span></button>`).join('')}</div>
+    <ol class="tz-steps">${parts.map((p, i) => `<li class="${p.cls} ${p.done(sess) ? 'ok' : ''}" style="--i:${i}"><button data-a="openPart" data-v="${p.key}"><span class="tz-n">${p.done(sess) ? I.check : String(i + 1).padStart(2, '0')}</span><div><b>${esc(p.name)}</b><small>${esc(p.sub)}</small></div><em>${p.min}′</em>${I.right}</button></li>`).join('')}</ol>
   </section>
   ${D.tests ? testsBlock(day, D, sess) : ''}
   ${D.run ? runBlock(day, sess, opts) : ''}
@@ -209,6 +226,7 @@ function viewToday() {
     : sess?.missed
       ? `<div class="missed-card"><b>Zi marcată ca ratată</b><p>${esc(sess.missed.reason)}${sess.missed.note ? ` — ${esc(sess.missed.note)}` : ''}. Antrenorul ține cont în feedback-ul săptămânii.</p><button class="btn sm mt12" data-a="unmiss">Anulează</button></div>`
       : `<button class="btn pri wide" data-a="finish">Finalizează sesiunea</button><button class="btn ghost wide mt8" data-a="missDay">Zi ratată</button>`}${gate ? '<button class="btn ghost wide mt8" data-a="missDay">Zi ratată</button>' : ''}</div>
+  ${!gate && doneParts && !sess?.done && !sess?.missed ? `<div class="tz-dock"><span class="tz-dr" style="--p:${pct}"><b>${doneParts}/${parts.length}</b></span><div><small>Antrenament în desfășurare</small><b>${parts.find((p) => !p.done(sess)) ? `Urmează: ${esc(parts.find((p) => !p.done(sess)).name)}` : 'Toate blocurile sunt gata'}</b></div>${parts.find((p) => !p.done(sess)) ? `<button class="btn pri sm" data-a="openPart" data-v="${parts.find((p) => !p.done(sess)).key}">Mergi</button>` : `<button class="btn pri sm" data-a="finish">Finalizează</button>`}</div>` : ''}
   ${weekChart()}
   <div class="gsec"><h2>Acces rapid</h2></div>
   <div class="qa">
@@ -221,39 +239,31 @@ function viewToday() {
 
 // „Progresul tău”: cât din fiecare zi a săptămânii e bifat (0–100%)
 function weekChart() {
-  const mon = mondayOf(new Date()); const W = 320, H = 150, P = { l: 34, r: 12, t: 14, b: 24 };
+  // 2026-12-05: bars instead of a line — one per day, how much of it is ticked; today in yellow
+  const mon = mondayOf(new Date()); const tk = todayKey();
   const vals = DAY_KEYS.map((k, i) => {
     const date = iso(addDays(mon, i)); const s = st.sessions.find((x) => x.day === k && x.date >= iso(mon) && x.date <= iso(addDays(mon, 6)));
     if (date > today()) return null; if (!s) return 0; if (s.done) return 100;
     const parts = sessionParts(dayPlan(st, k), k, {}); return parts.length ? Math.round(parts.filter((p) => p.done(s)).length / parts.length * 100) : 0;
   });
-  const x = (i) => P.l + i * (W - P.l - P.r) / 6; const y = (v) => P.t + (1 - v / 100) * (H - P.t - P.b);
-  const pts = vals.map((v, i) => (v == null ? null : [x(i), y(v)])).filter(Boolean);
-  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0]} ${p[1]}`).join('');
-  const area = pts.length > 1 ? `${d}L${pts[pts.length - 1][0]} ${H - P.b}L${pts[0][0]} ${H - P.b}Z` : '';
+  const past = vals.filter((v) => v != null); const avg = past.length ? Math.round(past.reduce((a, v) => a + v, 0) / past.length) : 0;
   const lbl = ['Lu', 'Ma', 'Mi', 'Jo', 'Vi', 'Sâ', 'Du'];
   return `<div class="gsec"><h2>Progresul tău</h2><button data-a="tab" data-v="prog">Vezi tot ${I.arrow}</button></div>
-  <svg class="wchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Cât ai bifat din fiecare zi a săptămânii">
-    <defs><linearGradient id="wcg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC81E" stop-opacity=".45"/><stop offset="1" stop-color="#FFC81E" stop-opacity="0"/></linearGradient></defs>
-    ${[25, 50, 75, 100].map((v) => `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}" stroke="#262626" stroke-dasharray="3 4"/><text x="${P.l - 6}" y="${y(v) + 4}" text-anchor="end">${v}%</text>`).join('')}
-    ${lbl.map((l, i) => `<line x1="${x(i)}" x2="${x(i)}" y1="${P.t}" y2="${H - P.b}" stroke="#1a1a1a"/><text x="${x(i)}" y="${H - 6}" text-anchor="middle">${l}</text>`).join('')}
-    ${area ? `<path d="${area}" fill="url(#wcg)"/>` : ''}
-    ${pts.length > 1 ? `<path d="${d}" fill="none" stroke="#FFC81E" stroke-width="2.4" stroke-linejoin="round"/>` : ''}
-    ${pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="${i === pts.length - 1 ? 5 : 3.2}" fill="${i === pts.length - 1 ? '#fff' : '#FFC81E'}" ${i === pts.length - 1 ? 'class="glow"' : ''}/>`).join('')}
-  </svg>`;
+  <section class="tz-prog"><div class="tz-ph"><div><small>Săptămâna asta</small><b class="num"><span data-count="${avg}">${avg}</span>%</b></div><p>media zilelor bifate până azi</p></div>
+    <div class="tz-pb">${vals.map((v, i) => `<div class="${DAY_KEYS[i] === tk ? 'now' : ''} ${v == null ? 'fut' : ''}" style="--h:${v == null ? 6 : Math.max(6, v)}%;--i:${i}"><i></i><span>${lbl[i]}</span></div>`).join('')}</div></section>`;
 }
 
 // blocurile zilei, cu durata estimată, pentru sumarul sesiunii
 function sessionParts(D, day, opts) {
   const P = [];
-  if (D.tests) P.push({ name: 'Teste', sub: `${D.tests.length} ${D.tests.length === 1 ? 'test' : 'teste'}`, min: 15 * D.tests.length + 10, cls: 'test', done: (s) => D.tests.every((k) => s?.tests?.[k] || (k === 'cooper' && s?.tests?.rockport)) });
-  if (D.run) { const t = runTarget(st, day, opts); P.push({ name: t.mode === 'run' ? D.run.label : t.cm.label, sub: `Zona 2 · ${t.z2[0]}–${t.z2[1]} bpm`, min: t.min, cls: 'run', done: (s) => !!s?.run?.done }); }
-  if (D.threshold) { const t = thresholdTarget(st, opts); P.push({ name: t.easy ? 'Prag → ușor azi' : `Prag ${t.reps} × ${t.min}′`, sub: `${t.cm.label} · ${t.thr[0]}–${t.thr[1]} bpm`, min: t.easy ? 35 : Math.round(22 + t.reps * t.min + ((t.reps - 1) * t.rest) / 60), cls: 'run', done: (s) => !!s?.thr?.done }); }
-  if (D.lifts) { const sets = D.lifts.list.reduce((a, x) => a + x.sets, 0); P.push({ name: D.lifts.label, sub: `${D.lifts.list.length} exerciții · ${sets} serii`, min: Math.round(sets * 2.4), cls: 'lift', done: (s) => D.lifts.list.every((x) => s?.lifts?.[x.id]?.sets?.every((y) => y.done)) }); }
-  if (D.conditioning) { const k = ui.condPick || conditioningPick(st); P.push({ name: CONDITIONING[k].name, sub: CONDITIONING[k].sub, min: 25, cls: 'int', done: (s) => !!s?.cond?.done }); }
-  if (D.finisher) P.push({ name: D.finisher.label, sub: 'EMOM 10 min', min: 12, cls: 'int', done: (s) => !!s?.fin?.done });
-  if (D.core) P.push({ name: 'Abdomen', sub: D.core.list.map((x) => EX[x.id].name).join(' + '), min: 8, cls: 'core', done: (s) => D.core.list.every((x) => s?.core?.[x.id]?.sets?.every((y) => y.done)) });
-  if (D.recovery) P.push({ name: 'Recovery & Mobility', sub: 'Mobilitate, stretching, respirație', min: 40, cls: 'rest', done: (s) => Object.values(s?.rec?.items || {}).filter(Boolean).length >= 3 });
+  if (D.tests) P.push({ name: 'Teste', sub: `${D.tests.length} ${D.tests.length === 1 ? 'test' : 'teste'}`, min: 15 * D.tests.length + 10, cls: 'test', key: 'tests', done: (s) => D.tests.every((k) => s?.tests?.[k] || (k === 'cooper' && s?.tests?.rockport)) });
+  if (D.run) { const t = runTarget(st, day, opts); P.push({ name: t.mode === 'run' ? D.run.label : t.cm.label, sub: `Zona 2 · ${t.z2[0]}–${t.z2[1]} bpm`, min: t.min, cls: 'run', key: 'run', done: (s) => !!s?.run?.done }); }
+  if (D.threshold) { const t = thresholdTarget(st, opts); P.push({ name: t.easy ? 'Prag → ușor azi' : `Prag ${t.reps} × ${t.min}′`, sub: `${t.cm.label} · ${t.thr[0]}–${t.thr[1]} bpm`, min: t.easy ? 35 : Math.round(22 + t.reps * t.min + ((t.reps - 1) * t.rest) / 60), cls: 'run', key: 'thr', done: (s) => !!s?.thr?.done }); }
+  if (D.lifts) { const sets = D.lifts.list.reduce((a, x) => a + x.sets, 0); P.push({ name: D.lifts.label, sub: `${D.lifts.list.length} exerciții · ${sets} serii`, min: Math.round(sets * 2.4), cls: 'lift', key: 'lifts', done: (s) => D.lifts.list.every((x) => s?.lifts?.[x.id]?.sets?.every((y) => y.done)) }); }
+  if (D.conditioning) { const k = ui.condPick || conditioningPick(st); P.push({ name: CONDITIONING[k].name, sub: CONDITIONING[k].sub, min: 25, cls: 'int', key: 'cond', done: (s) => !!s?.cond?.done }); }
+  if (D.finisher) P.push({ name: D.finisher.label, sub: 'EMOM 10 min', min: 12, cls: 'int', key: 'fin', done: (s) => !!s?.fin?.done });
+  if (D.core) P.push({ name: 'Abdomen', sub: D.core.list.map((x) => EX[x.id].name).join(' + '), min: 8, cls: 'core', key: 'core', done: (s) => D.core.list.every((x) => s?.core?.[x.id]?.sets?.every((y) => y.done)) });
+  if (D.recovery) P.push({ name: 'Recovery & Mobility', sub: 'Mobilitate, stretching, respirație', min: 40, cls: 'rest', key: 'rec', done: (s) => Object.values(s?.rec?.items || {}).filter(Boolean).length >= 3 });
   return P;
 }
 
@@ -1454,8 +1464,15 @@ const actions = {
     ui.motSeed = (ui.motSeed || 0) + 1; render();
     typeIn(document.querySelector('.cmsg-t'), 450);
   },
+  openPart: (el) => {
+    const k = el.dataset.v; if (!k) return; ui.open.add(k); render();
+    requestAnimationFrame(() => { const b = document.querySelector(`[data-a="toggle"][data-v="${k}"]`)?.closest('.block'); b?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' }); b?.classList.add('flash'); setTimeout(() => b?.classList.remove('flash'), 900); });
+  },
   goSession: () => {
-    const el = document.querySelector('#session') || document.querySelector('.ready') || document.querySelector('.finish');
+    // open the first block not done yet and take me there
+    const D = dayPlan(st, curDay()); const sess = findSess(today(), curDay()); const next = sessionParts(D, curDay(), ctxOpts(sess)).find((p) => !p.done(sess));
+    if (next && !sess?.done) { ui.open.add(next.key); render(); }
+    const el = (next && document.querySelector(`[data-a="toggle"][data-v="${next.key}"]`)?.closest('.block')) || document.querySelector('#session') || document.querySelector('.finish');
     cinematicStart('Să începem', () => el?.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' }));
   },
   planTab: (el) => { ui.planTab = el.dataset.v; render(); },
