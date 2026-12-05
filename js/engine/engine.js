@@ -1,5 +1,5 @@
 // Motorul de progresie AQUILA — aplică regulile Hybrid365 sesiune cu sesiune.
-import { EX, DAYS, DAY_KEYS, TEST_DAYS, TESTS, THRESHOLD_LADDER, ENGINE_LADDER, AMRAP_STATIONS, CORE_WEEKLY, CONDITIONING } from '../data/program.js';
+import { EX, DAYS, DAY_KEYS, TEST_DAYS, COMP_TEST_DAYS, COMP_EVENTS, TESTS, THRESHOLD_LADDER, ENGINE_LADDER, AMRAP_STATIONS, CORE_WEEKLY, CONDITIONING } from '../data/program.js';
 import { roundTo, e1rm, clamp, daysBetween, iso, parseIso, mondayOf, zones, hrMaxFromAge } from './util.js';
 import { startMonday } from './store.js';
 
@@ -10,14 +10,97 @@ export function weekIndex(st, date = iso()) {
   return Math.max(0, Math.floor(daysBetween(startMonday(st), iso(mondayOf(parseIso(date)))) / 7));
 }
 // Descărcarea: automat în săptămâna 7 a fiecărui bloc de 8 (după 6 săptămâni de acumulare, RP/Bompa), sau pornită de antrenor/manual.
-export const isDeloadIdx = (st, w) => st.deload.includes(w) || ((w + 2) % 8 === 0 && !(st.deloadSkip || []).includes(w) && !isTestWeekIdx(st, w));
+export const isDeloadIdx = (st, w) => {
+  if (st.deload.includes(w)) return true;
+  const C = compWeeks(st);
+  if (C && w >= C.wc - 1 && w <= C.wc) return !isTestWeekIdx(st, w); // tapering (Bompa, Mujika): ultimele ~10 zile, volum −40–60%, intensitate păstrată
+  if (C && w >= C.sim - 1 && w < C.wc - 1) return false;              // fără descărcare automată chiar înainte de simulare și după ea
+  return (w + 2) % 8 === 0 && !(st.deloadSkip || []).includes(w) && !isTestWeekIdx(st, w);
+};
 export const isDeload = (st, date = iso()) => isDeloadIdx(st, weekIndex(st, date));
 
 /* ───────── săptămâna de test: automat la fiecare a 8-a săptămână, sau pornită manual ───────── */
 export const TEST_EVERY = 8;
-export const isTestWeekIdx = (st, w) => st.testWeeks.includes(w) || ((w + 1) % TEST_EVERY === 0 && !st.testSkip.includes(w));
+export const isTestWeekIdx = (st, w) => {
+  if (st.testWeeks.includes(w)) return true;
+  const C = compWeeks(st);
+  if (C && w === C.sim && !st.testSkip.includes(w)) return true;   // simularea concursului: toate probele, cu 3 săptămâni înainte
+  if (C && w > C.sim - 2 && w <= C.wc) return false;               // fără alt test în ultima lună
+  return (w + 1) % TEST_EVERY === 0 && !st.testSkip.includes(w);
+};
 export const isTestWeek = (st, date = iso()) => isTestWeekIdx(st, weekIndex(st, date));
-export const dayPlan = (st, day, date = iso()) => (isTestWeek(st, date) && TEST_DAYS[day]) || DAYS[day];
+export const dayPlan = (st, day, date = iso()) => (isTestWeek(st, date) && (compInfo(st, date) ? COMP_TEST_DAYS : TEST_DAYS)[day]) || DAYS[day];
+
+/* ───────── concursul (2026-12-05) ─────────
+   Sportivul setează data și țintele probelor (flotări, abdomene, genuflexiuni, atârnat, tracțiuni, dips, 1000 m, 50 m,
+   Row 1500 m, Assault Bike 1000 m). Periodizarea spre concurs urmează Bompa & Haff și NSCA:
+   • generală (> 8 săptămâni): planul de bază + probele de 2× pe săptămână, submaximal (~60% din maxim, +1 când bifezi);
+   • specifică (ultimele 8 săptămâni): ziua de calitate alternează intervale la ritmul probelor (ergometre / 1000 m) cu pragul;
+     sprinturile scurte (sistemul fosfagen, pauză 1:12–1:20) vinerea;
+   • simularea: săptămâna de test cu 3 săptămâni înainte, cu toate probele;
+   • tapering: ultimele ~10 zile, volum −40–60%, intensitatea păstrată (descărcarea din aplicație). */
+function compWeeks(st) {
+  const c = st.comp; if (!c?.date) return null;
+  const wc = weekIndex(st, c.date); return { wc, sim: wc - 3 };
+}
+export function compInfo(st, date = iso()) {
+  const c = st.comp; if (!c?.date) return null;
+  const daysTo = daysBetween(date, c.date);
+  if (daysTo < 0) return null;
+  const weeksTo = Math.ceil(daysTo / 7);
+  const phase = daysTo <= 10 ? 'taper' : weeksTo <= 8 ? 'spec' : 'gen';
+  const name = { gen: 'Pregătire generală', spec: 'Pregătire specifică', taper: 'Tapering' }[phase];
+  return { date: c.date, daysTo, weeksTo, phase, name, targets: { ...Object.fromEntries(COMP_EVENTS.map((e) => [e.key, e.def])), ...(c.targets || {}) } };
+}
+/** Probele lucrate azi: aceleași exerciții ca ținta, la ~60% din maxim, cu progresia „spre maxim”; în tapering, seriile la jumătate. */
+export function prepList(st, D, date = iso()) {
+  const ci = compInfo(st, date); if (!ci || !D.prep) return [];
+  return D.prep.map((x) => (ci.phase === 'taper' ? { ...x, sets: Math.max(1, Math.ceil(x.sets / 2)) } : x));
+}
+const canRun = (st) => cardioMode(st).level < 2;
+const bestOf = (st, key) => { const h = benchHistory(st, key); if (!h.length) return null; return h.reduce((a, b) => (benchBetter(key, b.value, a.value) ? b : a)).value; };
+const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+/** Ziua de calitate în faza specifică: alternează săptămânal ergometrele cu ritmul de 1000 m (sau pragul, dacă încă nu alergi). */
+export function specSession(st, date = iso()) {
+  const ci = compInfo(st, date); if (!ci || ci.phase === 'gen') return null;
+  const n = Math.max(0, 8 - ci.weeksTo); const taper = ci.phase === 'taper';
+  const reps = (a, b) => { const r = Math.min(b, a + Math.floor(n / 2)); return taper ? Math.max(2, Math.ceil(r / 2)) : r; };
+  const ergs = weekIndex(st, date) % 2 === 0 || !canRun(st);
+  if (ergs) {
+    const row = bestOf(st, 'row1500'); const tRow = ci.targets.row1500;
+    const split = tRow ? tRow / 3 : row ? (row / 3) * 0.98 : null;
+    const r1 = reps(4, 6); const r2 = reps(4, 8);
+    return { key: 'ergs', title: 'Intervale specifice: Row + Assault Bike', min: 45,
+      steps: [['easy', 'Încălzire', '10 min progresiv pe ergometru'], ['int', `Row ${r1} × 500 m`, `${split ? `la ${mmss(split)} / 500 m` : 'la ritmul de concurs de 1500 m'}, 2 min pauză ușoară`],
+        ['rest', 'Pauză', '5 min mers / pedalat ușor'], ['int', `Assault Bike ${r2} × 30 s`, 'aproape maximal, 90 s pedalat ușor între'], ['easy', 'Revenire', '5–10 min ușor']],
+      note: `${taper ? 'Tapering: jumătate din repetări, aceeași intensitate. ' : ''}NSCA: intervalele glicolitice (30 s – 2 min) cu pauze de 1:2–1:3 cresc capacitatea pentru probele de 1–6 min. Bompa: în faza specifică, antrenamentul seamănă tot mai mult cu proba.`, reps: [r1, r2] };
+  }
+  const best = bestOf(st, 'run1000'); const tgt = ci.targets.run1000;
+  const pace = tgt ? tgt / 5 : best ? (best / 5) * 0.98 : null; const r = reps(5, 8);
+  return { key: 'run1000', title: 'Intervale la ritmul de 1000 m', min: 40,
+    steps: [['easy', 'Încălzire', '12 min ușor + 3 accelerări'], ['int', `${r} × 200 m`, `${pace ? `în ${Math.round(pace)} s fiecare` : 'la ritmul țintă de 1000 m'}, 90 s mers / jogging între`], ['easy', 'Revenire', '10 min ușor']],
+    note: `${taper ? 'Tapering: jumătate din repetări, același ritm. ' : ''}Magness și NSCA: repetări scurte la ritmul probei, cu pauză incompletă, învață ritmul și cresc toleranța la lactat.`, reps: [r] };
+}
+/** Sprinturile pentru 50 m (sistemul fosfagen): scurte, maximale, cu pauză completă. Vinerea, cât timp e un concurs setat. */
+export function sprintSession(st, date = iso()) {
+  const ci = compInfo(st, date); if (!ci) return null;
+  const n = ci.phase === 'gen' ? 4 : ci.phase === 'spec' ? 6 : 3;
+  return canRun(st)
+    ? { key: 'run', title: `Sprint ${n} × 30–50 m`, sub: 'pauză completă 2–3 min', min: 15, note: 'Start din picioare, viteză maximă, opresc dacă scade viteza. NSCA: sprinturile de sub 10 s folosesc sistemul fosfagen; pauza de 1:12–1:20 îl reface complet.' }
+    : { key: 'bike', title: `Sprint ${n} × 8–10 s pe Assault Bike`, sub: 'pauză completă 2 min', min: 12, note: 'Încă nu alergi (regula de 120 kg): viteza maximă o antrenezi pe bike. Când treci sub 120 kg, sprinturile trec pe 30–50 m alergare.' };
+}
+/** Progresul pe probe: cel mai bun rezultat (test sau serie din antrenament) față de țintă. */
+export function compProgress(st) {
+  const ci = compInfo(st); if (!ci) return [];
+  return COMP_EVENTS.map((e) => {
+    const time = e.unit === 'time';
+    const test = bestOf(st, e.key); const train = time ? null : maxFor(st, e.key).value;
+    const best = time ? test : Math.max(test || 0, train || 0) || null;
+    const target = ci.targets[e.key];
+    const pct = best == null || !target ? null : Math.min(100, Math.round((time ? target / best : best / target) * 100));
+    return { ...e, best, target, pct, done: pct === 100 };
+  });
+}
 export function weeksToTest(st, date = iso()) {
   const w = weekIndex(st, date);
   for (let i = 0; i < 20; i++) if (isTestWeekIdx(st, w + i)) return i;
@@ -43,7 +126,7 @@ export function benchFmt(key, v) {
   if (T.kind === 'dist') return `${v} m · VO₂max ~${vo2Cooper(v)}`;
   if (T.kind === 'rockport') return `VO₂max ~${v}`;
   if (T.kind === 'amrap') return `${v} rep`;
-  if (T.kind === 'time') return `${Math.floor(v / 60)}:${String(Math.round(v % 60)).padStart(2, '0')}`;
+  if (T.kind === 'time') return T.dec ? `${String(v).replace('.', ',')} s` : `${Math.floor(v / 60)}:${String(Math.round(v % 60)).padStart(2, '0')}`;
   if (T.kind === 'z2') return `${v} km`;
   if (T.kind === 'lthr') return `${v} bpm la prag`;
   return String(v);

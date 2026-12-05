@@ -260,21 +260,6 @@ test('overtraining alarm, intensity distribution, relative strength, block repor
 });
 
 import { PLANS, usePlan, DAY_KEYS } from '../js/data/program.js';
-test('book plan: every muscle twice, ≤25 sets/day, 2 quality cardio days, engine and coach run on it', () => {
-  usePlan('books');
-  try {
-    const days = DAY_KEYS.map((k) => DAYS[k]);
-    for (const d of days) if (d.lifts) assert.ok(d.lifts.list.reduce((a, x) => a + x.sets, 0) <= 25);
-    assert.equal(days.filter((d) => d.threshold || d.conditioning).length, 2);
-    assert.ok(DAYS.mon.lifts.list.some((x) => x.id === 'hackSquat') && DAYS.thu.lifts.list.some((x) => x.id === 'legPress'));
-    const s = mk(); s.settings.plan = 'books';
-    assert.equal(liftTarget(s, 'mon', DAYS.mon.lifts.list[0]).sets, 4);
-    assert.ok(runTarget(s, 'wed').min >= 30);
-    assert.ok(coachInsights(s).length > 0); assert.ok(weeklyReport(s, 0));
-  } finally { usePlan('h365'); }
-  assert.equal(DAYS.mon.title, PLANS.h365.days.mon.title);
-});
-
 import { aerobicEff } from '../js/engine/engine.js';
 test('run volume: weekly increases capped at ~10% of last week (min 10 min)', () => {
   const s = mk(); s.profile.start = ago(21); s.settings.plan = 'h365';
@@ -295,18 +280,10 @@ test('aerobic efficiency: speed normalised to mid-Z2 heart rate, per modality', 
   const e = aerobicEff(s, 'incline'); assert.equal(e.length, 2); assert.ok(e[1].v > e[0].v);
   assert.equal(aerobicEff(s, 'run').length, 0);
 });
-test('book plan: threshold on Monday is progressed (no Tuesday assumption)', () => {
-  usePlan('books');
-  try {
-    const s = mk(); s.sessions.push({ id: 't', date: ago(7), day: 'mon', done: true, thr: { done: true, level: 0, rpe: 7, even: true } });
-    assert.equal(thresholdTarget(s).level, 1);
-  } finally { usePlan('h365'); }
-});
-
 import { cardioCycle } from '../js/engine/engine.js';
-test('push-up finisher on every upper day of both plans, progressed toward max', () => {
+test('push-up finisher on every upper day of Hybrid365, progressed toward max', () => {
   const upper = (p) => DAY_KEYS.filter((k) => /upper/i.test(PLANS[p].days[k].lifts?.label || ''));
-  for (const p of ['h365', 'books']) {
+  for (const p of ['h365']) {
     const ks = upper(p); assert.ok(ks.length >= 2, p);
     for (const k of ks) assert.equal(PLANS[p].days[k].pushFin?.id, 'pushup', `${p} ${k}`);
     for (const k of DAY_KEYS.filter((x) => !ks.includes(x))) assert.equal(PLANS[p].days[k].pushFin, undefined, `${p} ${k}`);
@@ -347,5 +324,27 @@ test('strict book plan: 4-day upper/lower, one quality run, every muscle twice, 
     assert.ok(runTarget(s, 'sat').min >= 50);
     assert.ok(coachInsights(s).length > 0); assert.ok(weeklyReport(s, 0));
     assert.equal(cardioCycle(s).length, 8);
+  } finally { usePlan('h365'); }
+});
+
+import { compInfo, prepList, specSession, sprintSession, compProgress, isDeloadIdx, weekIndex } from '../js/engine/engine.js';
+test('competition: phases, prep twice a week, specific work, simulation 3 weeks out, taper', () => {
+  usePlan('strict');
+  try {
+    const s = mk(); const inDays = (n) => iso(addDays(new Date(), n));
+    assert.equal(compInfo(s), null); assert.deepEqual(prepList(s, DAYS.tue), []);
+    s.comp = { date: inDays(120), targets: { pushup: 70 } };
+    const ci = compInfo(s); assert.equal(ci.phase, 'gen'); assert.equal(ci.targets.situp, 60); assert.equal(ci.targets.row1500, null);
+    const per = {}; for (const k of DAY_KEYS) for (const x of prepList(s, DAYS[k])) per[x.id] = (per[x.id] || 0) + 1;
+    for (const id of ['pushup', 'situp', 'squatBw', 'hang', 'pullup', 'dip']) assert.ok(per[id] >= 2, id);
+    assert.equal(specSession(s), null); assert.ok(sprintSession(s));
+    s.comp.date = inDays(40); assert.equal(compInfo(s).phase, 'spec'); assert.ok(specSession(s).steps.length >= 3);
+    const wc = weekIndex(s, s.comp.date);
+    assert.ok(isTestWeekIdx(s, wc - 3)); assert.ok(!isTestWeekIdx(s, wc - 1)); assert.ok(isDeloadIdx(s, wc - 1) && isDeloadIdx(s, wc));
+    s.comp.date = inDays(6); assert.equal(compInfo(s).phase, 'taper'); assert.equal(prepList(s, DAYS.tue)[0].sets, 2);
+    s.tests.push({ date: ago(2), ex: 'pushup', value: 35 });
+    const pu = compProgress(s).find((x) => x.key === 'pushup'); assert.equal(pu.pct, 50);
+    s.bench.push({ date: ago(2), key: 'row1500', value: 360 });
+    assert.equal(compProgress(s).find((x) => x.key === 'row1500').best, 360);
   } finally { usePlan('h365'); }
 });

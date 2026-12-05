@@ -1085,3 +1085,4 @@ details.wu { margin: 10px 0 4px; font-size: 13.5px; } details.wu summary { curso
 .cc-l li.now .cc-bar em, .cc-l li.now .cc-w { background: var(--y); } .cc-l li.now .cc-w { background: none; color: var(--y); }
 .cc-l li.past .cc-bar em { background: #64D2FF; } .cc-l li.deload .cc-bar em { opacity: .5; }
 .cc-s { display: block; margin-top: 5px; font-size: 11px; color: var(--dim); } .cc-l li.now .cc-s { color: var(--y); }
+.cc-l.comp li { grid-template-columns: 112px 1fr; align-items: center; } .cc-l.comp .cc-w { font: 700 13.5px/1.25 var(--font); }

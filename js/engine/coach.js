@@ -1,5 +1,5 @@
 // Antrenorul AQUILA: citește tot istoricul și produce recomandări concrete, ordonate după prioritate.
-import { EX, DAYS, DAY_KEYS, REPMAX, TEST_DAYS, CONDITIONING } from '../data/program.js';
+import { EX, DAYS, DAY_KEYS, REPMAX, TEST_DAYS, COMP_TEST_DAYS, CONDITIONING } from '../data/program.js';
 import { iso, parseIso, daysBetween, addDays, mondayOf } from './util.js';
 import { startMonday } from './store.js';
 import { weekIndex, weekStats, maxFor, readiness, latestBodyweight, isDeload, thresholdTarget, isTestWeek, isTestWeekIdx, weeksToTest, benchHistory, benchFmt, benchBetter, hrRanges, hrStatus, liftTarget, runTarget, conditioningPick, cardioMode, loadStats, bodyStats, phaseOf, otAlarm, reentry, intensityDist, blockReport, BLOCK } from './engine.js';
@@ -203,7 +203,7 @@ export function weeklyReport(st, w) {
   }
 
   const tests = [];
-  if (test) for (const key of Object.values(TEST_DAYS).flatMap((d) => d.tests).flatMap((k) => (k === 'cooper' ? ['cooper', 'rockport'] : [k]))) {
+  if (test) for (const key of [...new Set([...Object.values(TEST_DAYS), ...Object.values(COMP_TEST_DAYS)].flatMap((d) => d.tests))].flatMap((k) => (k === 'cooper' ? ['cooper', 'rockport'] : [k]))) {
     const h = benchHistory(st, key).filter((x) => x.date <= to);
     const now = h.filter((x) => x.date >= from).pop();
     if (!now) continue;
