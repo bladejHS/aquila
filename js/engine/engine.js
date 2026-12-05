@@ -1,5 +1,5 @@
 // Motorul de progresie AQUILA — aplică regulile Hybrid365 sesiune cu sesiune.
-import { EX, DAYS, TEST_DAYS, TESTS, THRESHOLD_LADDER, ENGINE_LADDER, AMRAP_STATIONS, CORE_WEEKLY } from '../data/program.js';
+import { EX, DAYS, DAY_KEYS, TEST_DAYS, TESTS, THRESHOLD_LADDER, ENGINE_LADDER, AMRAP_STATIONS, CORE_WEEKLY, CONDITIONING } from '../data/program.js';
 import { roundTo, e1rm, clamp, daysBetween, iso, parseIso, mondayOf, zones, hrMaxFromAge } from './util.js';
 import { startMonday } from './store.js';
 
@@ -720,3 +720,51 @@ export function blockReport(st, block, today = iso()) {
   return { block, start, end, done, planned, pct: Math.round((done / planned) * 100), lifts, kg: body.length > 1 ? Math.round((body[body.length - 1].kg - body[0].kg) * 10) / 10 : null, easyPct: dist.pct, cardioMin: dist.easy + dist.hard, verdict };
 }
 const addDaysIso = (d, n) => { const x = parseIso(d); x.setDate(x.getDate() + n); return iso(x); };
+
+/* ───────── progresia pe cardio în ciclul de 8 săptămâni ─────────
+   Săptămânile trecute: ce ai făcut (din jurnal). Săptămâna curentă: țintele de azi. Cele care urmează: proiectate cu
+   aceleași reguli ca antrenorul, presupunând că bifezi curat: +5 min pe săptămână la ușoare, +10 la lungă, până la plafon;
+   creșterea totală ≤ max(10 min, 10%) din săptămâna dinainte (NSCA, Magness); plafon −20% în S5–S6 (Bompa);
+   descărcarea −30% durată și pragul cu 2 trepte mai jos; pragul urcă o treaptă pe săptămână reușită; S8 = teste. */
+const thrWork = (L) => Math.round(L.reps * L.min + ((L.reps - 1) * L.rest) / 60);
+const thrLabel = (L) => `${L.reps} × ${L.min}′${L.rest !== 90 ? ` · ${L.rest} s` : ''}`;
+export function cardioCycle(st, today = iso()) {
+  const now = weekIndex(st, today); const b0 = Math.floor(now / BLOCK) * BLOCK;
+  const runDays = DAY_KEYS.filter((k) => DAYS[k].run);
+  const hasThr = DAY_KEYS.some((k) => DAYS[k].threshold); const hasCond = DAY_KEYS.some((k) => DAYS[k].conditioning);
+  const mins = Object.fromEntries(runDays.map((k) => [k, runTarget(st, k, { date: today }).min]));
+  let lvl = thresholdTarget(st).level; let prev = null;
+  const rows = [];
+  for (let i = 0; i < BLOCK; i++) {
+    const w = b0 + i; const date = addDaysIso(startMonday(st), w * 7); const ph = phaseOf(st, date);
+    const cond = hasCond && ph.key !== 'test' ? CONDITIONING[conditioningPick(st, date)].name : null;
+    const row = { w, bw: i + 1, phase: ph.key, name: ph.name, now: w === now, past: w < now };
+    if (w < now) {
+      const ss = st.sessions.filter((s) => s.done && weekIndex(st, s.date) === w);
+      const t = ss.find((s) => s.thr?.done && !s.thr.easySwap);
+      const c = ss.find((s) => s.cond?.done);
+      rows.push({ ...row, z2: ss.reduce((a, s) => a + (s.run?.done ? +s.run.min || 0 : 0), 0), thr: t ? thrLabel(THRESHOLD_LADDER[t.thr.level ?? 0]) : null, cond: c ? CONDITIONING[c.cond.opt]?.name ?? null : null, done: ss.length });
+      continue;
+    }
+    if (ph.key === 'test') { rows.push({ ...row, test: true, z2: null, thr: null, cond: null, note: 'Teste: Cooper 12 min și pragul de puls (30 min).' }); continue; }
+    if (w > now && ph.key !== 'deload') {
+      const scale = ph.key === 'str' ? 0.8 : 1;
+      let room = prev ? Math.max(10, Math.floor(prev * 0.1 / 5) * 5) : 10;
+      for (const k of runDays) {
+        const r = DAYS[k].run; const cap = Math.max(r.min, Math.round((r.max * scale) / 5) * 5);
+        if (mins[k] > cap) { mins[k] = cap; continue; }
+        const inc = Math.max(0, Math.min(r.type === 'long' ? 10 : 5, cap - mins[k], room));
+        mins[k] += inc; room -= inc;
+      }
+      if (hasThr) lvl = Math.min(THRESHOLD_LADDER.length - 1, lvl + 1);
+    }
+    const deload = ph.key === 'deload';
+    const show = Object.fromEntries(runDays.map((k) => [k, deload ? Math.round(mins[k] * 0.7 / 5) * 5 : mins[k]]));
+    const z2 = Object.values(show).reduce((a, b) => a + b, 0);
+    const L = hasThr ? THRESHOLD_LADDER[deload ? Math.max(0, lvl - 2) : lvl] : null;
+    const long = runDays.find((k) => DAYS[k].run.type === 'long');
+    rows.push({ ...row, z2, long: long ? show[long] : null, thr: L ? thrLabel(L) : null, thrMin: L ? thrWork(L) : 0, cond });
+    if (!deload) prev = z2;
+  }
+  return rows;
+}

@@ -302,3 +302,30 @@ test('book plan: threshold on Monday is progressed (no Tuesday assumption)', () 
     assert.equal(thresholdTarget(s).level, 1);
   } finally { usePlan('h365'); }
 });
+
+import { cardioCycle } from '../js/engine/engine.js';
+test('push-up finisher on every upper day of both plans, progressed toward max', () => {
+  const upper = (p) => DAY_KEYS.filter((k) => /upper/i.test(PLANS[p].days[k].lifts?.label || ''));
+  for (const p of ['h365', 'books']) {
+    const ks = upper(p); assert.ok(ks.length >= 2, p);
+    for (const k of ks) assert.equal(PLANS[p].days[k].pushFin?.id, 'pushup', `${p} ${k}`);
+    for (const k of DAY_KEYS.filter((x) => !ks.includes(x))) assert.equal(PLANS[p].days[k].pushFin, undefined, `${p} ${k}`);
+  }
+  const s = mk(); s.tests.push({ date: ago(10), ex: 'pushup', value: 30 });
+  assert.equal(repTarget(s, 'pushup', 3).per, 18);
+  s.sessions.push({ id: 'p', date: ago(3), day: 'mon', done: true, core: { pushup: { t: 18, sets: [18, 18, 18].map((r) => ({ r, done: true })) } } });
+  assert.equal(repTarget(s, 'pushup', 3).per, 19);
+});
+
+test('cardio cycle: 8 weeks, runs grow ≤10%/week, strength weeks capped, deload lower, test week last', () => {
+  const s = blank(); s.profile = { name: 'T', age: 23, weight: 134, hrMax: 192, start: iso(addDays(new Date(), 0)) };
+  const rows = cardioCycle(s);
+  assert.equal(rows.length, 8);
+  assert.ok(rows[0].now); assert.ok(rows[7].test);
+  assert.equal(rows[6].phase, 'deload');
+  for (let i = 1; i < 4; i++) { assert.ok(rows[i].z2 >= rows[i - 1].z2); assert.ok(rows[i].z2 - rows[i - 1].z2 <= Math.max(10, rows[i - 1].z2 * 0.1)); }
+  const capStr = DAY_KEYS.filter((k) => DAYS[k].run).reduce((a, k) => a + Math.max(DAYS[k].run.min, Math.round(DAYS[k].run.max * 0.8 / 5) * 5), 0);
+  assert.ok(rows[4].z2 <= capStr && rows[5].z2 <= capStr);
+  assert.ok(rows[6].z2 < rows[5].z2);
+  assert.ok(rows[3].thr && rows[3].thr !== rows[0].thr);
+});
