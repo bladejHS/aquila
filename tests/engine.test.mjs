@@ -327,24 +327,36 @@ test('strict book plan: 4-day upper/lower, one quality run, every muscle twice, 
   } finally { usePlan('h365'); }
 });
 
-import { compInfo, prepList, specSession, sprintSession, compProgress, isDeloadIdx, weekIndex } from '../js/engine/engine.js';
-test('competition: phases, prep twice a week, specific work, simulation 3 weeks out, taper', () => {
-  usePlan('strict');
+import { compInfo, prepList, specSession, compProgress, isDeloadIdx, weekIndex, eventTarget, drill, runGate } from '../js/engine/engine.js';
+test('competition: phases, events first 2–3×/week, specific work, simulation 3 weeks out, taper', () => {
   try {
     const s = mk(); const inDays = (n) => iso(addDays(new Date(), n));
+    usePlan('strict');
     assert.equal(compInfo(s), null); assert.deepEqual(prepList(s, DAYS.tue), []);
     s.comp = { date: inDays(120), targets: { pushup: 70 } };
-    const ci = compInfo(s); assert.equal(ci.phase, 'gen'); assert.equal(ci.targets.situp, 60); assert.equal(ci.targets.row1500, null);
+    const ci = compInfo(s); assert.equal(ci.phase, 'gen'); assert.equal(ci.week, 'gen'); assert.equal(ci.targets.situp, 60); assert.equal(ci.targets.row1500, 360);
+    usePlan('strict', 'gen');
     const per = {}; for (const k of DAY_KEYS) for (const x of prepList(s, DAYS[k])) per[x.id] = (per[x.id] || 0) + 1;
-    for (const id of ['pushup', 'situp', 'squatBw', 'hang', 'pullup', 'dip']) assert.ok(per[id] >= 2, id);
-    assert.equal(specSession(s), null); assert.ok(sprintSession(s));
-    s.comp.date = inDays(40); assert.equal(compInfo(s).phase, 'spec'); assert.ok(specSession(s).steps.length >= 3);
+    for (const id of ['pushup', 'situp', 'squatBw', 'hang', 'pullup', 'dip', 'bench50']) assert.ok(per[id] >= 2, id);
+    assert.ok(per.pushup >= 3 && per.situp >= 3);
+    // no max yet → first set is a test; with a max → a max set without rest + volume
+    assert.equal(prepList(s, DAYS.mon)[0].t.mode, 'test');
+    s.tests.push({ date: ago(2), ex: 'pushup', value: 50 }, { date: ago(2), ex: 'pullup', value: 3 });
+    const mx = eventTarget(s, 'pushup', 'max'); assert.equal(mx.rows[0], 50);
+    const vol = eventTarget(s, 'pushup', 'vol'); assert.ok(vol.rows.every((r) => r === 30) && vol.rows.length >= 3);
+    assert.deepEqual(eventTarget(s, 'pullup', 'lad').rows, [2, 2, 2, 2, 2, 2]);
+    assert.equal(specSession(s), null); assert.ok(drill(s, 'sprint')); assert.equal(drill(s, 'chipper'), null);
+    assert.match(drill(s, 'jump').title, /fără impact/); // 134 kg: no impact
+    s.comp.date = inDays(40); assert.equal(compInfo(s).phase, 'spec'); usePlan('strict', 'spec');
+    assert.ok(specSession(s).steps.length >= 3);
+    const lifts = (w) => DAY_KEYS.reduce((a, k) => a + (w[k].lifts?.list.reduce((b, x) => b + x.sets, 0) || 0), 0);
+    assert.ok(lifts(DAYS) <= lifts(PLANS.strict.comp.gen) * 0.7);
     const wc = weekIndex(s, s.comp.date);
     assert.ok(isTestWeekIdx(s, wc - 3)); assert.ok(!isTestWeekIdx(s, wc - 1)); assert.ok(isDeloadIdx(s, wc - 1) && isDeloadIdx(s, wc));
-    s.comp.date = inDays(6); assert.equal(compInfo(s).phase, 'taper'); assert.equal(prepList(s, DAYS.tue)[0].sets, 2);
-    s.tests.push({ date: ago(2), ex: 'pushup', value: 35 });
-    const pu = compProgress(s).find((x) => x.key === 'pushup'); assert.equal(pu.pct, 50);
-    s.bench.push({ date: ago(2), key: 'row1500', value: 360 });
-    assert.equal(compProgress(s).find((x) => x.key === 'row1500').best, 360);
+    s.comp.date = inDays(6); assert.equal(compInfo(s).phase, 'taper'); assert.equal(eventTarget(s, 'pushup', 'vol', {}).rows.length, 2);
+    const pu = compProgress(s).find((x) => x.key === 'pushup'); assert.equal(pu.pct, 71);
+    s.bench.push({ date: ago(2), key: 'row1500', value: 380 });
+    assert.equal(compProgress(s).find((x) => x.key === 'row1500').best, 380);
+    assert.equal(runGate(s).now, false);
   } finally { usePlan('h365'); }
 });

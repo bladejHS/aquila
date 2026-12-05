@@ -1086,3 +1086,6 @@ details.wu { margin: 10px 0 4px; font-size: 13.5px; } details.wu summary { curso
 .cc-l li.past .cc-bar em { background: #64D2FF; } .cc-l li.deload .cc-bar em { opacity: .5; }
 .cc-s { display: block; margin-top: 5px; font-size: 11px; color: var(--dim); } .cc-l li.now .cc-s { color: var(--y); }
 .cc-l.comp li { grid-template-columns: 112px 1fr; align-items: center; } .cc-l.comp .cc-w { font: 700 13.5px/1.25 var(--font); }
+.cc-d { margin: 14px 0 0; font: 600 11px/1 var(--font); letter-spacing: .14em; text-transform: uppercase; color: var(--y); }
+.cc-st { display: inline-block; margin-left: 4px; padding: 2px 7px; border-radius: 999px; font: 700 10.5px/1.4 var(--font); font-style: normal; letter-spacing: .04em; }
+.cc-st.ok { background: rgba(48, 209, 88, .16); color: #30D158; } .cc-st.warn { background: rgba(255, 200, 30, .16); color: var(--y); } .cc-st.bad { background: rgba(255, 69, 58, .16); color: #FF453A; }

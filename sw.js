@@ -1,5 +1,5 @@
 // HYBRID service worker: app shell offline, fonturi în cache la prima folosire.
-const V = 'aquila-v38';
+const V = 'aquila-v39';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/data/program.js', 'js/engine/util.js', 'js/engine/store.js', 'js/engine/engine.js', 'js/engine/coach.js', 'js/ui/timer.js', 'js/ui/charts.js',
   'assets/mark.svg', 'assets/hero.webp', 'assets/hero-full.webp', 'assets/g-hero.webp', 'assets/g-train.webp', 'assets/g-bench.webp', 'assets/grind-logo.png', 'assets/grind-mark.png', 'assets/grunge.png', 'assets/brush.png', 'js/ui/race.js', 'js/ui/motion.js', 'js/engine/xp.js', 'js/data/motivation.js', 'js/data/races.js', 'js/engine/challenges.js', 'js/data/sunday.js', 'js/data/poses.js', 'js/ui/figures.js', 'assets/icon.svg', 'assets/icons/icon-192.png', 'assets/icons/icon-512.png', 'assets/icons/apple-touch-icon.png', 'manifest.webmanifest'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
