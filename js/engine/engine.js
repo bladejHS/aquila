@@ -416,7 +416,7 @@ function lastRun(st, day) {
 }
 
 export function runTarget(st, day, opts = {}) {
-  const r0 = DAYS[day].run; const prio = cardioPrio(st);
+  const r0 = DAYS[day].run; const prio = cardioScale(st, opts.date);
   const r = { ...r0, max: Math.max(r0.min, Math.round((r0.max * prio) / 5) * 5) };
   const prev = lastRun(st, day);
   const hrMax = st.profile?.hrMax || hrMaxFromAge(st.profile?.age || 30);
@@ -435,7 +435,7 @@ export function runTarget(st, day, opts = {}) {
     else if (fresh) { min = Math.min(r.max, p.min + step); note = `+${min - p.min} min față de data trecută. Intensitatea rămâne aceeași.`; }
     else { min = p.min; note = 'Mai puțin de o săptămână de la ultima: păstrăm durata.'; }
   }
-  if (prio < 1 && !prev) note += ` Prioritatea ta e hipertrofia, apoi forța: cardio-ul are plafon de ${r.max} min, cât să construiască baza fără să mănânce din recuperarea picioarelor.`;
+  if (prio < 1 && min >= r.max) note = `Săptămână de forță: plafonul alergării scade la ${r.max} min (Bompa: când forța se intensifică, volumul de anduranță scade cu ~20–35%). Zona 2 rămâne aceeași.`;
   if (opts.deload) { min = Math.round(min * 0.7 / 5) * 5; note = 'Descărcare: −30% durată, aceeași Zonă 2.'; }
   if (opts.reentry && !opts.deload) { min = Math.max(20, Math.round(min * 0.7 / 5) * 5); note = 'Revii după o pauză: −30% durată, Zona 2 relaxată. Anduranța se pierde mai repede decât forța, revine treptat.'; }
   if (opts.ready?.zone === 'red') { min = Math.max(20, Math.round(min * 0.75 / 5) * 5); note = 'Readiness roșu: −25% durată, ritm foarte relaxat.'; }
@@ -558,7 +558,7 @@ export function weekStats(st, wIdx) {
 }
 
 /* ═══════════ Regulile din cărți (RP Hypertrophy, Bompa, NSCA Essentials, Magness), aplicate pe programul tău ═══════════
-   Prioritatea: 1) hipertrofie, 2) forță, 3) cardio. Exercițiile, seriile și intervalele de repetări rămân cele din program;
+   Exercițiile, seriile și intervalele de repetări rămân cele din program;
    antrenorul reglează efortul țintă, seriile în plus, pauzele, descărcarea, testele și doza de cardio. */
 export const BLOCK = 8;
 const BEGINNER = (st) => (st.profile?.liftExp || '<1') === '<1';
@@ -588,8 +588,8 @@ export function restFor(st, id, date = iso()) {
   if (ex?.main) return ph.key === 'str' || ph.key === 'test' ? 180 : 150;
   return ex?.iso ? 60 : 90;
 }
-/** Doza de cardio după prioritate: hipertrofie > forță > cardio → plafonul alergărilor ușoare/lungi scade cu ~20% (NSCA, Bompa). */
-export const cardioPrio = (st) => ((st.settings.priority || 'hyp') === 'hyp' ? 0.8 : 1);
+/** Doza de cardio după cărți (Bompa): în săptămânile de forță, volumul de anduranță scade cu ~20%; în rest, duratele din program. */
+export const cardioScale = (st, date = iso()) => (phaseOf(st, date).key === 'str' ? 0.8 : 1);
 
 /* ───────── seriile adăugate (RP): de la volumul din program în sus, doar când te recuperezi ───────── */
 const DAY_CAP = 25; const MUSCLE_CAP = 10;

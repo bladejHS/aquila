@@ -6,7 +6,7 @@ import {
   fmtLoad, sessionPrs, weekIndex, weekStats, isDeload, maxFor, latestBodyweight, bestE1rm,
   isTestWeek, isTestWeekIdx, dayPlan, weeksToTest, benchHistory, benchFmt, benchBetter, hrStatus, hrRanges, vo2Cooper,
   cardioMode, MODES, vo2Rockport, REDS_Q, redsResult, loadStats, bodyStats,
-  phaseOf, rirTarget, restFor, adjustSets, reentry, intensityDist, relStrength, blockReport, BLOCK, cardioPrio,
+  phaseOf, rirTarget, restFor, adjustSets, reentry, intensityDist, relStrength, blockReport, BLOCK,
 } from './engine/engine.js';
 import { coachInsights, dayBrief, weeklyReport } from './engine/coach.js';
 import { runPhases, runAmrap, runEngine, startRest, stopRest, sound, chime, unlockAudio } from './ui/timer.js';
@@ -779,9 +779,10 @@ function viewCoach() {
     <div class="panel"><div class="ph"><h3>Screening energie</h3><button class="btn sm" data-a="reds">Începe</button></div><p class="mut mt8" style="font-size:13.5px">${(() => { const r = [...st.reds].sort((a, b) => (a.date < b.date ? -1 : 1)).pop(); return r ? `Ultimul: ${r.level}, ${fmtDate(r.date)}. Repetă la 4 săptămâni, mai ales în deficit caloric.` : 'La 4 săptămâni, mai ales în deficit caloric. 8 întrebări, un minut.'; })()}</p></div>
     ${libraryPanel()}
     <div class="panel"><details class="rules"><summary>Cum decide antrenorul ${I.chev}</summary>
-      <p><b>Prioritatea: hipertrofie, forță, cardio.</b> Exercițiile, seriile și repetările rămân cele din programul tău. Antrenorul reglează restul: efortul țintă, seriile în plus, pauzele, descărcarea, testele și doza de cardio.</p>
+      <p><b>Programul tău, regulile din cărți.</b> Exercițiile, seriile și repetările rămân cele din programul tău. Antrenorul reglează restul: efortul țintă, seriile în plus, pauzele, descărcarea, testele și doza de cardio.</p>
       <p><b>Blocul de 8 săptămâni.</b> S1–S4 hipertrofie (RPE 7 → 8 la exercițiile principale), S5–S6 forță (RPE 8–9, începătorii rămân la RPE 8), S7 descărcare automată (~60% din serii, −10% greutate), S8 test. Fără eșec la exercițiile mari.</p>
       <p><b>Seriile cresc când te recuperezi.</b> Dacă forța estimată a crescut față de sesiunea anterioară și n-ai avut serii la RPE 10, exercițiul primește +1 serie data viitoare (max +2 pe bloc). Plafon: ~25 de serii pe sesiune și ~10 pe grupă, peste care seriile în plus aduc mai mult oboseală decât creștere. La bloc nou, volumul repornește de la cel din program.</p>
+      <p><b>Cardio.</b> Duratele din Hybrid365, cu progresie doar dacă ai rămas în Zona 2. În săptămânile de forță (S5–S6) plafonul alergărilor ușoare și lungi scade cu ~20% (Bompa), ca forța să crească fără interferență. ~80% din cardio rămâne ușor (Magness).</p>
       <p><b>Pauze.</b> 2,5 min la exercițiile principale în hipertrofie, 3 min în forță, 90 s la accesorii, 60 s la izolări. Încălzirea are serii de apropiere calculate (40%, 60%, 80%).</p>
       <p><b>Supraîncărcare.</b> Forța în scădere la mai multe sesiuni la rând, efortul 9–10 repetat și zilele ratate din oboseală declanșează propunerea de descărcare imediată. După o pauză de peste 10 zile, prima săptămână e automat mai ușoară.</p>
       <p><b>Zone din testul de prag.</b> Sâmbăta din săptămâna de test faci 30 de minute la efort constant maxim. Pulsul mediu din ultimele 20 de minute devine pragul tău, iar zonele se recalculează: ușor 81–89% din prag, prag 95–100%.</p>
@@ -1208,8 +1209,6 @@ function settingsSheet() {
     <label class="lbl">Cardio (alergările din program)</label><div class="seg seg-wrap">${[['auto', 'Antrenorul'], ['run', 'Alergare'], ['runwalk', 'Alerg.-mers'], ['incline', 'Bandă'], ['bike', 'Bicicletă']].map(([k, l]) => `<button data-a="cardioSet" data-v="${k}" aria-pressed="${(s.cardio || 'auto') === k}">${l}</button>`).join('')}</div>
     <p class="mut mt8" style="font-size:13px">Acum: ${esc(cardioMode(st).label)}${(s.cardio || 'auto') === 'auto' && cardioMode(st).why.length ? ` (${esc(cardioMode(st).why.join(', '))})` : ''}.</p>
     <label class="lbl">Condiția de miercuri</label><div class="seg">${[['auto', 'Auto'], ['A1', 'Engine'], ['A2', '4×4'], ['B', 'Circuit']].map(([k, l]) => `<button data-a="condMode" data-v="${k}" aria-pressed="${s.condMode === k}">${l}</button>`).join('')}</div>
-    <label class="lbl">Prioritatea programului</label><div class="seg">${[['hyp', 'Hipertrofie › Forță › Cardio'], ['hybrid', 'Hybrid365 (cardio complet)']].map(([k, l]) => `<button data-a="prioSet" data-v="${k}" aria-pressed="${(s.priority || 'hyp') === k}">${l}</button>`).join('')}</div>
-    <p class="mut mt8" style="font-size:13px">${(s.priority || 'hyp') === 'hyp' ? 'Alergările ușoare și cea lungă au plafon ~20% mai mic, ca recuperarea să meargă la mușchi. Pragul și condiția rămân.' : 'Duratele de alergare din Hybrid365, neschimbate.'}</p>
     ${sw('restAuto', 'Pauze automate după exercițiu', '2,5–3 min la principale, 90 s accesorii, 60 s izolări (NSCA)')}
     <div class="grid2"><div><label class="lbl">Pauză exerciții principale (s)</label><input class="in" data-s="restMain" inputmode="numeric" value="${s.restMain}"></div><div><label class="lbl">Pauză accesorii (s)</label><input class="in" data-s="restAcc" inputmode="numeric" value="${s.restAcc}"></div></div>
     ${sw('sound', 'Sunete la cronometre')}${sw('vibrate', 'Vibrații')}${sw('motNotes', 'Mesaje motivaționale ca notificare')}
@@ -1599,7 +1598,6 @@ const actions = {
   tendonSet: (el) => { const s = ensureSess(curDay()); s.tendon ||= {}; const v = +el.dataset.v; s.tendon.n = s.tendon.n === v ? v - 1 : v; if (s.tendon.n >= 5) s.tendon.done = true; persist(); render(); if (s.tendon.n === v && v < 5) startRest(120, 'Protocol tendon'); },
   tendonDone: () => { const s = ensureSess(curDay()); s.tendon ||= {}; s.tendon.done = !s.tendon.done; if (s.tendon.done) s.tendon.n = 5; persist(); render(); },
   tendonTimer: () => { const ph = []; for (let set = 1; set <= 5; set++) { for (let r = 1; r <= 4; r++) { ph.push({ label: `Seria ${set} · contracția ${r}`, sec: 3, cls: 'work', sub: '~90% din efort, fără durere peste 3/10' }); if (r < 4) ph.push({ label: 'Relaxează', sec: 3, cls: 'rest' }); } if (set < 5) ph.push({ label: 'Pauză', sec: 120, cls: 'rest' }); } runPhases('Protocol tendon', ph, { onDone: () => { const s = ensureSess(curDay()); s.tendon = { n: 5, done: true }; persist(); render(); } }); },
-  prioSet: (el) => { st.settings.priority = el.dataset.v; persist(); settingsSheet(); render(); },
   cardioSet: (el) => { st.settings.cardio = el.dataset.v; persist(); settingsSheet(); render(); },
   reds: () => { ui.reds = {}; redsSheet(); },
   redsAns: (el) => { ui.reds[el.dataset.k] = el.dataset.v === 'true'; redsSheet(); },

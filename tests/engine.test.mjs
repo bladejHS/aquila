@@ -92,8 +92,8 @@ test('run: +5 min after easy week, capped', () => {
   s.sessions.push({ id: 'r', date: ago(7), day: 'mon', done: true, run: { done: true, min: 30, rpe: 4 } });
   assert.equal(runTarget(s, 'mon').min, 35);
   s.sessions.push({ id: 'r2', date: ago(6), day: 'sat', done: true, run: { done: true, min: 85, rpe: 3 } });
-  assert.equal(runTarget(s, 'sat').min, 70); // prioritate hipertrofie: plafonul alergării lungi 90 → 70
-  s.settings.priority = 'hybrid'; assert.equal(runTarget(s, 'sat').min, 90);
+  assert.equal(runTarget(s, 'sat').min, 70); // săptămână de forță (S5): plafonul alergării lungi 90 → 70 (Bompa)
+  s.profile.start = ago(7); assert.equal(runTarget(s, 'sat').min, 90); // hipertrofie: duratele din program
 });
 
 test('run: out of zone holds duration', () => {
