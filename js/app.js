@@ -6,7 +6,7 @@ import {
   fmtLoad, sessionPrs, weekIndex, weekStats, isDeload, maxFor, latestBodyweight, bestE1rm,
   isTestWeek, isTestWeekIdx, dayPlan, weeksToTest, benchHistory, benchFmt, benchBetter, hrStatus, hrRanges, vo2Cooper,
   cardioMode, MODES, vo2Rockport, REDS_Q, redsResult, loadStats, bodyStats,
-  phaseOf, rirTarget, restFor, adjustSets, reentry, intensityDist, relStrength, blockReport, BLOCK,
+  phaseOf, rirTarget, restFor, adjustSets, reentry, intensityDist, relStrength, blockReport, BLOCK, aerobicEff,
 } from './engine/engine.js';
 import { coachInsights, dayBrief, weeklyReport } from './engine/coach.js';
 import { runPhases, runAmrap, runEngine, startRest, stopRest, sound, chime, unlockAudio } from './ui/timer.js';
@@ -587,7 +587,7 @@ function viewPlan() {
       <li><b>Abdomen și greutatea corpului:</b> pornești de la 60% din maxim, +1 repetare (sau +5 s) când bifezi tot, test nou la 4 săptămâni.</li>
       <li><b>Ciclu de 8 săptămâni:</b> S1–S4 hipertrofie, S5–S6 forță, S7 descărcare automată, S8 test.</li>
     </ul>
-    ${(st.settings.plan || 'h365') === 'h365' ? '<p class="dim mt16" style="font-size:12.5px">Bazat pe cadrul Hybrid365 (run-focused). Modificări: Hack Squat în loc de Back Squat, Leg Extension în loc de Walking Lunge, bloc de abdomen, Engine Builder în Opțiunea A, Norvegianul 4×4 în Opțiunea B, circuit Squats / Push-ups / Sit-ups în Opțiunea C.</p>' : '<p class="dim mt16" style="font-size:12.5px">Construit din RP Hypertrophy, Bompa &amp; Haff, NSCA Essentials și Magness: fiecare mușchi de 2× pe săptămână (zi grea A + zi de volum B), compuși la 5–10 repetări, Push Press pentru putere, 2 zile grele grupate (marți: upper + prag, vineri: upper + VO2), luni picioare grele cu Zona 2 pe bicicletă după, miercuri și sâmbătă ușor, duminică recuperare. ~80% din cardio ușor.</p>'}`;
+    ${(st.settings.plan || 'h365') === 'h365' ? '<p class="dim mt16" style="font-size:12.5px">Bazat pe cadrul Hybrid365 (run-focused). Modificări: Hack Squat în loc de Back Squat, Leg Extension în loc de Walking Lunge, bloc de abdomen, Engine Builder în Opțiunea A, Norvegianul 4×4 în Opțiunea B, circuit Squats / Push-ups / Sit-ups în Opțiunea C.</p>' : '<p class="dim mt16" style="font-size:12.5px">Construit din RP Hypertrophy, Bompa &amp; Haff, NSCA Essentials și Magness. Două zile grele grupate, la 72 de ore distanță: luni picioare grele + prag, joi picioare de volum + VO2. Între ele, partea superioară grea și Zona 2 (marți) și o zi ușoară cu accelerări (miercuri). Vineri putere și volum upper, cu picioarele odihnite pentru lunga de sâmbătă. Fiecare mușchi de 2× pe săptămână, compuși la 5–10 repetări, ~80% din cardio ușor, volumul de alergare crește cu cel mult ~10% pe săptămână.</p>'}`;
   }
   return `<section class="ghero ghero-s">
       <img class="ghero-img" src="assets/g-train.webp" alt="">
@@ -676,6 +676,9 @@ function viewProgress() {
     <div class="panel"><div class="ph"><h3>Forță estimată (e1RM)</h3>${lifts.length ? `<select class="in" data-a="progSel" aria-label="Exercițiu">${lifts.map((id) => `<option value="${id}" ${id === selL ? 'selected' : ''}>${EX[id].name}</option>`).join('')}</select>` : ''}</div>${lineChart(e1, { unit: ' kg', color: '#E5E5EA' })}</div>
     <div class="panel"><div class="ph"><h3>Minute de alergare pe săptămâna programului</h3></div>${barChart(runs, { unit: 'min' })}
       ${(() => { const d = intensityDist(st); return `<div class="dist mt12"><i style="width:${d.pct ?? 0}%"></i></div><p class="mut mt8" style="font-size:13px">${d.pct == null ? 'Distribuția intensității apare după primele sesiuni de cardio.' : `Ultimele 4 săptămâni: <b>${d.pct}% ușor</b> (${d.easy} min) · ${d.hard} min greu. Ținta e ~80% ușor, ca să rămână energie pentru hipertrofie și forță.`}</p>`; })()}</div>
+    ${(() => { const m = cardioMode(st).mode; const pts = aerobicEff(st, m); const all = aerobicEff(st); const first = pts[0], last = pts[pts.length - 1];
+      return `<div class="panel"><div class="ph"><h3>Eficiență aerobă · ${esc(MODES[m].label.toLowerCase())}</h3></div>${pts.length >= 2 ? lineChart(pts.map((x) => ({ x: fmtDate(x.date), y: x.v })), { unit: ' km/h', color: '#64D2FF' }) : `<p class="empty">${all.length ? 'Încă un punct și apare graficul.' : 'Notează distanța și pulsul mediu la alergările ușoare.'}</p>`}
+        <p class="mut mt8" style="font-size:13px">Viteza ta echivalentă la mijlocul Zonei 2 (km/h × puls țintă ÷ puls mediu), doar pe ${esc(MODES[m].label.toLowerCase())}. Dacă urcă, mergi mai repede la același puls: motorul aerob crește.${first && last && pts.length >= 2 ? ` De la ${first.v} la ${last.v} km/h (${last.v >= first.v ? '+' : ''}${Math.round(((last.v - first.v) / first.v) * 100)}%).` : ''}</p></div>`; })()}
     <div class="panel"><div class="ph"><h3>Treapta de prag</h3></div>${lineChart(thr, { color: '#64D2FF', step: true })}</div>
     <div class="panel"><div class="ph"><h3>AMRAP 10 min · repetări</h3></div>${lineChart(amrap, { color: '#FF9F0A' })}</div>
     <div class="panel"><div class="ph"><h3>Repetări maxime</h3><select class="in" data-a="repSel" aria-label="Exercițiu">${REPMAX.map((id) => `<option value="${id}" ${id === ui.rep ? 'selected' : ''}>${EX[id].name}</option>`).join('')}</select></div>${lineChart(repPts, { unit: EX[ui.rep].kind === 'hold' ? ' s' : '' })}
@@ -1427,7 +1430,7 @@ const actions = {
   },
   runDone: () => {
     const s = ensureSess(curDay()); const t = runTarget(st, s.day, ctxOpts(s));
-    const o = ctxOpts(s); s.run ||= {}; s.run.min = numOr(readRow('[data-f="run.min"]')) || t.min; s.run.reduced = !!(o.deload || o.ready?.zone === 'red');
+    const o = ctxOpts(s); s.run ||= {}; s.run.min = numOr(readRow('[data-f="run.min"]')) || t.min; s.run.reduced = !!(o.deload || o.ready?.zone === 'red'); s.run.mode = t.mode;
     s.run.done = !s.run.done; persist(); render();
   },
   thrTimer: () => {

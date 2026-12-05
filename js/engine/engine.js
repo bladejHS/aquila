@@ -432,7 +432,15 @@ export function runTarget(st, day, opts = {}) {
     const step = r.type === 'long' ? (easy ? 10 : 5) : 5;
     if (hot) { min = p.min; note = `Data trecută ai ieșit din Zona 2${p.hr ? ` (puls ${p.hr})` : ''}. Aceeași durată, mai încet.`; }
     else if (p.min >= r.max) { min = r.max; note = `Ai ajuns la ${r.max} min. Menține durata și urmărește ritmul la același puls — asta e progresul acum.`; }
-    else if (fresh) { min = Math.min(r.max, p.min + step); note = `+${min - p.min} min față de data trecută. Intensitatea rămâne aceeași.`; }
+    else if (fresh) {
+      // regula de ~10% (NSCA, Magness): creșterile din săptămâna asta nu depășesc 10% din volumul de alergare al săptămânii trecute
+      const date = opts.date || iso(); const w = weekIndex(st, date);
+      const P = w > 0 ? weekStats(st, w - 1).runMin : 0;
+      let inc = Math.min(r.max, p.min + step) - p.min;
+      if (P > 0) { const room = Math.floor((Math.max(10, P * 0.1) - runIncreaseWeek(st, w, day)) / 5) * 5; if (room < inc) inc = Math.max(0, room); } // minim 10 min/săpt., ca volumele mici să poată crește
+      min = p.min + inc;
+      note = inc > 0 ? `+${inc} min față de data trecută. Intensitatea rămâne aceeași.` : `Aceeași durată: creșterea din săptămâna asta a atins deja ~10% din volumul de alergare de săptămâna trecută (${P} min). Tendoanele se adaptează mai încet decât inima.`;
+    }
     else { min = p.min; note = 'Mai puțin de o săptămână de la ultima: păstrăm durata.'; }
   }
   if (prio < 1 && min >= r.max) note = `Săptămână de forță: plafonul alergării scade la ${r.max} min (Bompa: când forța se intensifică, volumul de anduranță scade cu ~20–35%). Zona 2 rămâne aceeași.`;
@@ -443,12 +451,31 @@ export function runTarget(st, day, opts = {}) {
   return { min, note, mode: cm.mode, modeNote: cm.how, cm, z2: adj(z.z2, cm.hrAdj), structure: r.structure };
 }
 
-/* ───────── prag (marți) ───────── */
+/** Câte minute de alergare au crescut săptămâna asta față de alergările anterioare din aceleași zile (pentru regula de 10%). */
+function runIncreaseWeek(st, w, exceptDay) {
+  let inc = 0;
+  for (const s of st.sessions) {
+    if (!s.done || !s.run?.done || !s.run.min || s.day === exceptDay || weekIndex(st, s.date) !== w) continue;
+    const prev = doneSessions(st).find((x) => x.day === s.day && x.date < s.date && x.run?.done && x.run.min && !x.run.reduced);
+    if (prev) inc += Math.max(0, +s.run.min - +prev.run.min);
+  }
+  return inc;
+}
+/** Eficiența aerobă: viteza echivalentă la mijlocul Zonei 2 (km/h × puls-țintă / puls mediu), pe același aparat.
+ *  Dacă urcă la același efort, motorul aerob crește (Magness, NSCA: pulsul scade la aceeași viteză). */
+export function aerobicEff(st, mode = null) {
+  const z = hrRanges(st).z2; const mid = (z[0] + z[1]) / 2;
+  return st.sessions.filter((s) => s.done && s.run?.done && +s.run.km > 0 && +s.run.hr > 0 && +s.run.min > 0 && (!mode || (s.run.mode || 'run') === mode))
+    .sort((a, b) => (a.date < b.date ? -1 : 1))
+    .map((s) => ({ date: s.date, mode: s.run.mode || 'run', kmh: +(+s.run.km / (+s.run.min / 60)).toFixed(2), hr: +s.run.hr, v: +((+s.run.km / (+s.run.min / 60)) * (mid / +s.run.hr)).toFixed(2) }));
+}
+
+/* ───────── prag ───────── */
 export function thresholdTarget(st, opts = {}) {
   let level = 0;
   let note = 'Start: 4 × 6 min la prag, 90 s ușor între repetări.';
   for (const s of doneSessions(st)) {
-    if (s.day !== 'tue' || !s.thr?.done || s.thr.reduced) continue;
+    if (!s.thr?.done || s.thr.reduced) continue;
     const t = s.thr;
     const lv = t.level ?? 0;
     if (t.easySwap) { level = lv; note = 'Data trecută ai făcut varianta ușoară. Reluăm același nivel.'; break; }

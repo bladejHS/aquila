@@ -274,3 +274,31 @@ test('book plan: every muscle twice, ≤25 sets/day, 2 quality cardio days, engi
   } finally { usePlan('h365'); }
   assert.equal(DAYS.mon.title, PLANS.h365.days.mon.title);
 });
+
+import { aerobicEff } from '../js/engine/engine.js';
+test('run volume: weekly increases capped at ~10% of last week (min 10 min)', () => {
+  const s = mk(); s.profile.start = ago(21); s.settings.plan = 'h365';
+  const mon = (n) => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7) - n * 7); return iso(d); };
+  const plus = (base, k) => { const d = new Date(base + 'T00:00'); d.setDate(d.getDate() + k); return iso(d); };
+  const lw = mon(1);
+  s.sessions.push({ id: 'a', date: plus(mon(2), 0), day: 'mon', done: true, run: { done: true, min: 30, rpe: 3 } });
+  s.sessions.push({ id: 'b', date: plus(lw, 0), day: 'mon', done: true, run: { done: true, min: 30, rpe: 3 } }, { id: 'c', date: plus(lw, 3), day: 'thu', done: true, run: { done: true, min: 30, rpe: 3 } });
+  // last week = 60 min → allowance 10 min; this week Monday already +10 → Thursday gets no increase
+  const cur = mon(0); s.sessions.push({ id: 'd', date: cur, day: 'mon', done: true, run: { done: true, min: 40, rpe: 3 } });
+  const t = runTarget(s, 'thu', { date: plus(cur, 3) });
+  assert.equal(t.min, 30);
+});
+test('aerobic efficiency: speed normalised to mid-Z2 heart rate, per modality', () => {
+  const s = mk();
+  s.sessions.push({ id: 'a', date: ago(14), day: 'mon', done: true, run: { done: true, min: 60, km: 6, hr: 150, mode: 'incline' } });
+  s.sessions.push({ id: 'b', date: ago(7), day: 'mon', done: true, run: { done: true, min: 60, km: 6.3, hr: 148, mode: 'incline' } });
+  const e = aerobicEff(s, 'incline'); assert.equal(e.length, 2); assert.ok(e[1].v > e[0].v);
+  assert.equal(aerobicEff(s, 'run').length, 0);
+});
+test('book plan: threshold on Monday is progressed (no Tuesday assumption)', () => {
+  usePlan('books');
+  try {
+    const s = mk(); s.sessions.push({ id: 't', date: ago(7), day: 'mon', done: true, thr: { done: true, level: 0, rpe: 7, even: true } });
+    assert.equal(thresholdTarget(s).level, 1);
+  } finally { usePlan('h365'); }
+});
