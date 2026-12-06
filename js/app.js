@@ -18,8 +18,8 @@ import { figureFor, zoneLabel } from './ui/figures.js';
 import { pickMotivation, CLOSERS } from './data/motivation.js';
 import { levelOf, sessionXp, BADGES, earnedBadges } from './engine/xp.js';
 import { haptic, setHaptics, cinematicStart, countTo, celebrate, typeIn, parallax, reduced } from './ui/motion.js';
-// 2026-12-05: renamed HYBRID, black and yellow (the user's reference: hybrid-training app screens)
-const MARK = '<svg class="hmark" viewBox="0 0 48 48" aria-hidden="true"><rect x="2.5" y="2.5" width="43" height="43" rx="10" fill="none" stroke="#FFC81E" stroke-width="3"/><path d="M14 12h6v9.5h8V12h6v24h-6v-9h-8v9h-6z" fill="#FFC81E"/></svg>';
+// 2026-12-06: the user's "Athlon" reference: copper on night mountains
+const MARK = '<svg class="hmark" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="cuMark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F8C894"/><stop offset=".55" stop-color="#EC9C5C"/><stop offset="1" stop-color="#C0723A"/></linearGradient></defs><rect x="2.5" y="2.5" width="43" height="43" rx="12" fill="none" stroke="url(#cuMark)" stroke-width="2.2"/><path d="M15 12.5h5v9.5h8v-9.5h5v23h-5v-9h-8v9h-5z" fill="url(#cuMark)"/></svg>';
 const LOGO = `<span class="hlogo">${MARK}<b>HYBRID</b></span>`;
 
 let st = load();
@@ -136,8 +136,8 @@ function countUp() {
 /* ───────── onboarding ───────── */
 function onboarding() {
   return `<div class="onb">
-    <div class="art"><img src="assets/g-hero.webp" alt="Sportiv mascat, cu cagulă neagră"></div>
-    <div class="wm"><div class="hlogo big">${MARK}<b>HYBRID</b></div><p class="tagline">Fără scuze. Doar progres.</p><p>Antrenament hibrid cu progresie automată și un antrenor care citește fiecare serie.</p></div>
+    <div class="art"><img src="assets/peaks.svg" alt=""></div>
+    <div class="wm"><div class="hlogo big">${MARK}<b>HYBRID</b></div><p class="tagline">Antrenează · Performează · Refă-te</p><p>Antrenament hibrid cu progresie automată și un antrenor care citește fiecare serie.</p></div>
     <ul class="feats"><li>${I.azi}<span>Antrenament live: serii, pauze, cronometre</span></li><li>${I.prog}<span>Progres pe grafice, recorduri, teste periodice</span></li><li>${I.coach}<span>Feedback la final de săptămână</span></li></ul>
     <div class="qwrap">${questionnaire('onb')}</div>
   </div>`;
@@ -189,7 +189,7 @@ function viewToday() {
   <section class="tz">
     <div class="tz-eye"><span>${esc(eyebrow)}</span><span class="tz-st ${status[0]}"><i></i>${status[1]}</span></div>
     <div class="tz-card">
-      <img class="tz-img" src="assets/g-hero.webp" alt="">
+      <img class="tz-img peaks" src="assets/peaks.svg" alt="">
       <div class="tz-in">
         <p class="tz-k">${day === tk ? 'Antrenamentul de azi' : `Antrenamentul de ${DAYS[day].name.toLowerCase()}`}</p>
         <h1 class="tz-t">${title}</h1>
@@ -568,7 +568,7 @@ function viewPlan() {
     <p class="dim mt16" style="font-size:12.5px">Bazat pe cadrul Hybrid365 (run-focused). Modificări: Hack Squat în loc de Back Squat, Leg Extension în loc de Walking Lunge, bloc de abdomen, Engine Builder în Opțiunea A, Norvegianul 4×4 în Opțiunea B, circuit Squats / Push-ups / Sit-ups în Opțiunea C.</p>`;
   }
   return `<section class="ghero ghero-s">
-      <img class="ghero-img" src="assets/g-train.webp" alt="">
+      <img class="ghero-img peaks" src="assets/peaks.svg" alt="">
       <div class="ghero-in"><h1 class="brush big">Planul</h1><p class="tagline">Disciplina îți<br>aduce libertatea.</p></div>
     </section>
     <nav class="utabs" role="tablist">${tabs.map(([k2, l]) => `<button role="tab" data-a="planTab" data-v="${k2}" aria-selected="${tab === k2}">${l}</button>`).join('')}</nav>
