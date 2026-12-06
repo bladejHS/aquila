@@ -14,8 +14,9 @@ export const e1rm = (w, r) => (w > 0 && r > 0 ? w * (1 + Math.min(r, 12) / 30) :
 
 // FCmax: Tanaka (208 − 0.7 × vârsta)
 export const hrMaxFromAge = (age) => Math.round(208 - 0.7 * age);
-export const zones = (hrMax, hrRest) => {
-  // Karvonen dacă avem puls de repaus, altfel % din FCmax
+export const zones = (hrMax, hrRest, lthr) => {
+  // Din testul de prag (Friel, prin Bompa): ușor 81–89% din LTHR, prag 95–100%. Fără test: Karvonen sau % din FCmax.
+  if (lthr) return { src: 'lthr', z2: [Math.round(lthr * 0.81), Math.round(lthr * 0.89)], thr: [Math.round(lthr * 0.95), Math.round(lthr)], nor: [Math.round(hrMax * 0.85), Math.round(hrMax * 0.95)], norRec: [Math.round(hrMax * 0.6), Math.round(hrMax * 0.7)] };
   const z = (lo, hi) => hrRest
     ? [Math.round(hrRest + (hrMax - hrRest) * lo), Math.round(hrRest + (hrMax - hrRest) * hi)]
     : [Math.round(hrMax * lo), Math.round(hrMax * hi)];
