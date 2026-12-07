@@ -89,6 +89,8 @@ export const EX = {
     cue: 'Air squat: coboară sub paralelă dacă genunchii permit, călcâiele pe sol.' },
   pushup:     { name: 'Push-ups', kind: 'bw', muscle: 'piept', bw: true,
     cue: 'Corp rigid, pieptul atinge solul, coatele la ~45°.' },
+  speedDl:    { name: 'Deadlift (viteză)', kind: 'bb', inc: 5, main: true, muscle: 'lanț posterior', alt: ['Trap Bar Deadlift (viteză)', 'Romanian Deadlift ușor'],
+    cue: 'Bara lipită de tibii, spatele neutru. Fiecare repetare cât mai rapidă din podea până sus; lași bara jos controlat și resetezi. Dacă bara încetinește, oprește seria.' },
   pullup:     { name: 'Pull-ups', kind: 'bw', muscle: 'spate', bw: true,
     cue: 'Din atârnare completă, bărbia peste bară. Scalare: bandă elastică sau negative de 3–5 s.' },
 };
@@ -98,7 +100,8 @@ export const REPMAX = ['pullup', 'pushup', 'squatBw', 'situp', 'hlr', 'plank'];
 
 const L = (id, sets, min, max, extra = {}) => ({ id, sets, min, max, ...extra });
 
-export const DAYS = {
+// Planul Hybrid365 (ascuns din 2026-12-07; păstrat ca să poată fi readus)
+const H365 = {
   mon: {
     n: 1, name: 'Luni', title: 'Easy Run + Upper', short: 'Ușor + Upper',
     tone: 'mix', focus: 'Bază aerobă + forță pentru partea superioară',
@@ -177,11 +180,86 @@ export const DAYS = {
   },
 };
 
+/* 2026-12-07: planul din „The Ultimate Hybrid Athlete” (Alex Viada, Cap. 1–5 și modelul de săptămână din anexă),
+   cerut de sportiv în locul Hybrid365. Regulile din carte:
+   • forța: 2×/săptămână pe tipar — maxim (>90%, 4–6 repetări în total) + viteză (15–20 repetări la 70–85%), fără epuizare;
+   • hipertrofia: 8–10 repetări la 1–2 RIR, 6–8 serii pe sesiune, 8–12 serii pe săptămână pe grupă, la aparate;
+   • anduranța: sub-prag norvegian (3–4 × 8 min la 90–94% din prag, pauză 4:1), Zona 2 oprită la 10% derivă
+     (5% dacă a doua zi e sesiune-cheie), cross-training pentru volum aerob fără impact;
+   • sesiunile-cheie primele, după recuperare completă; fără volum de umplutură; fără descărcări clasice și fără teste dese.
+   Restricțiile sportivului: fără genuflexiuni cu bara (Hack Squat), fără Bench Press, fără Skull Crushers; >120 kg → cardio fără impact. */
+const UHA = {
+  mon: {
+    n: 1, name: 'Luni', title: 'Forță picioare', short: 'Forță lower', keystone: true,
+    tone: 'lift', focus: 'Forță maximă pe picioare, cu sistemul nervos odihnit',
+    brief: 'Sesiune-cheie: picioarele și sistemul nervos sunt odihnite. Puține repetări, foarte grele, perfecte.',
+    lifts: { label: 'Lower (forță maximă)', rest: 180, list: [
+      L('hackSquat', 3, 2, 2, { mode: 'max', rpe: 8.5 }), L('hamCurl', 4, 8, 10, { rpe: 8 }), L('calf', 3, 8, 10, { rpe: 8 }), L('cableCrunch', 3, 8, 10, { rpe: 8 }),
+    ] },
+    points: ['Hack Squat: 3 serii × 2 repetări la peste 90% — forță, nu oboseală.', 'Pauze lungi (3 min): fiecare repetare la fel de bună ca prima.', 'Accesoriile la 1–2 repetări în rezervă, niciodată până la cedare.', 'Seara: doar mobilitate ușoară, dacă vrei.'],
+    progression: ['Greutatea crește doar când aceeași greutate se simte mai ușoară (RPE mai mic).', 'Maximul de antrenament se recalculează din seriile tale, fără teste de 1RM.'],
+  },
+  tue: {
+    n: 2, name: 'Marți', title: 'Sub-prag + Upper volum', short: 'Sub-prag + Upper', keystone: true,
+    tone: 'mix', focus: 'Anduranță de calitate cu picioarele proaspete, apoi hipertrofie pe partea de sus',
+    brief: 'Sesiune-cheie: sub-pragul întâi, cu picioarele proaspete. Upper-ul de după nu afectează alergarea.',
+    threshold: true,
+    lifts: { label: 'Upper (hipertrofie)', rest: 120, list: [
+      L('hammerPress', 3, 8, 10, { rpe: 8 }), L('csRow', 3, 8, 10, { rpe: 8 }), L('latRaise', 2, 8, 10, { rpe: 8 }),
+    ] },
+    points: ['Sub-prag: 90–94% din prag, „controlat”, nu „la limită”.', 'Pauze scurte (4:1): mai mult timp de calitate, mai puțină oboseală.', 'Upper: 8 serii, 1–2 repetări în rezervă.'],
+    progression: ['Scara crește încet: 3 × 6 → 3 × 8 → 4 × 8 min.', 'Urci o treaptă doar când repetările sunt egale și efortul ≤ 7.'],
+  },
+  wed: {
+    n: 3, name: 'Miercuri', title: 'Bază aerobă', short: 'Zona 2',
+    tone: 'run', focus: 'Volum aerob fără impact mare (cross-training)',
+    brief: 'Zona 2 ușoară, de preferat pe bicicletă: volum aerob fără impact. Oprești la derivă.',
+    run: { type: 'easy', min: 45, max: 60, label: 'Zona 2 (bicicletă sau alergare ușoară)', goal: 'Bază aerobă și recuperare activă', cross: true },
+    points: ['Sub VT1: poți vorbi în propoziții întregi.', 'Bicicleta adaugă volum aerob fără impact pe genunchi.', 'Oprești când pulsul urcă cu 5–10% la același efort.'],
+    progression: ['+5 min pe săptămână până la 60 min.', 'Apoi aceeași durată la puls mai mic.'],
+  },
+  thu: {
+    n: 4, name: 'Joi', title: 'Forță upper', short: 'Forță upper', keystone: true,
+    tone: 'lift', focus: 'Împins și tracțiuni grele, apoi hipertrofie',
+    brief: 'Sesiune-cheie: împins și tracțiuni grele, apoi volum la aparate. Picioarele au 48 h de pauză până vineri.',
+    lifts: { label: 'Upper (forță + hipertrofie)', rest: 150, list: [
+      L('declinePress', 3, 2, 2, { mode: 'max', rpe: 8.5 }), L('wPull', 3, 2, 3, { mode: 'max', rpe: 8.5 }),
+      L('inclineDb', 3, 8, 10, { rpe: 8 }), L('pullLat', 3, 8, 10, { rpe: 8 }), L('seatedOhp', 3, 8, 10, { rpe: 8 }),
+      L('triRope', 3, 8, 10, { rpe: 8 }), L('altCurl', 3, 8, 10, { rpe: 8 }), L('cableCrunch', 3, 8, 10, { rpe: 8 }),
+    ] },
+    points: ['Decline Press și Weighted Pull Up: puține repetări, foarte grele, fără grind.', 'Restul la aparate și gantere: 8–10 repetări, 1–2 în rezervă.', 'Triceps doar la cablu (fără Skull Crushers).'],
+    progression: ['Greutate în plus când același efort scade pe RPE.', 'Ordinea accesoriilor se schimbă la 4 săptămâni.'],
+  },
+  fri: {
+    n: 5, name: 'Vineri', title: 'Pliometrie + Viteză + Zona 2', short: 'Viteză + Z2',
+    tone: 'mix', focus: 'Rigiditate și viteză pe picioare, volum pe picioare, apoi Zona 2 (pre-oboseală)',
+    brief: 'Pliometria și viteza excită sistemul nervos; Zona 2 de după folosește glicogenul deja consumat.',
+    liftsFirst: true,
+    finisher: { label: 'Pliometrie', plyo: true, emom: 8 },
+    lifts: { label: 'Lower (viteză + hipertrofie)', rest: 90, list: [
+      L('speedDl', 8, 2, 2, { mode: 'speed', rpe: 7 }), L('legPress', 3, 8, 10, { rpe: 8 }), L('legExt', 3, 8, 10, { rpe: 8 }), L('hamCurl', 4, 8, 10, { rpe: 8 }),
+    ] },
+    run: { type: 'easy2', min: 35, max: 45, label: 'Zona 2 după forță (pre-oboseală)', goal: 'Adaptări aerobe cu glicogenul parțial consumat' },
+    points: ['Deadlift de viteză: 8 × 2 la 70–85%, fiecare repetare explozivă.', 'Pliometria: calitate și picioare „rigide”, nu oboseală.', 'Zona 2 ușoară după: nu o transforma în tempo.'],
+    progression: ['Pliometria urcă singură de nivel după 4 săptămâni fără dureri.', 'Greutatea la viteză crește doar dacă bara rămâne rapidă (RPE ≤ 7).'],
+  },
+  sat: {
+    n: 6, name: 'Sâmbătă', title: 'Lungă Zona 2', short: 'Lungă',
+    tone: 'run', focus: 'Anduranță: cea mai mare cerință energetică, înaintea zilei de odihnă',
+    brief: 'Lungă și conversațională. Te oprești la 10% derivă a pulsului sau la 90 min.',
+    run: { type: 'long', min: 60, max: 90, label: 'Alergare lungă (Zona 2)', goal: 'Capacitate aerobă și rezistență',
+      structure: ['10 min încălzire foarte ușoară', 'Ritm conversațional constant, sub VT1', 'Oprești la 10% derivă a pulsului sau la final'] },
+    points: ['Ritm de conversație tot timpul.', 'Hidratare și puțini carbohidrați pe drum peste 60 min.', 'Derivă de 10% = gata, chiar dacă mai ai minute.'],
+    progression: ['+5–10 min pe săptămână până la 90 min.', 'Apoi ritm mai bun la același puls.'],
+  },
+  sun: { ...H365.sun, brief: 'Odihnă completă: nutriție și hidratare pentru glicogen. Elimini oboseala înaintea săptămânii noi.' },
+};
+
 export const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 export const dayKeyOf = (date) => DAY_KEYS[(date.getDay() + 6) % 7];
 
 // Prag (marți): scara de progresie Hybrid365
-export const THRESHOLD_LADDER = [
+const H365_LADDER = [
   { reps: 4, min: 6, rest: 90 },
   { reps: 5, min: 6, rest: 90 },
   { reps: 6, min: 6, rest: 90 },
@@ -191,6 +269,33 @@ export const THRESHOLD_LADDER = [
   { reps: 5, min: 8, rest: 75 },
   { reps: 5, min: 8, rest: 60 },
 ];
+// Sub-prag (Viada, modelul norvegian adaptat): 3–4 × 8 min la 90–94% din prag, pauza ≈ 1/4 din lucru; urcă încet.
+const UHA_LADDER = [
+  { reps: 3, min: 6, rest: 90 },
+  { reps: 3, min: 7, rest: 105 },
+  { reps: 3, min: 8, rest: 120 },
+  { reps: 4, min: 8, rest: 120 },
+  { reps: 4, min: 8, rest: 90 },
+];
+
+export const PLANS = {
+  uha: { id: 'uha', name: 'The Ultimate Hybrid Athlete', sub: 'Sistemul lui Alex Viada: sesiuni-cheie primele, forță maximă + viteză, hipertrofie la 1–2 RIR, sub-prag și Zona 2 oprită la derivă.',
+    days: UHA, ladder: UHA_LADDER, sub_threshold: true, noTestWeeks: true, noDeload: true,
+    frame: [['lift', 2, 'forță: lower luni, upper joi'], ['low', 1, 'viteză + pliometrie: vineri'], ['run', 3, 'Zona 2: miercuri, vineri, lunga'], ['int', 1, 'sub-prag: marți']] },
+  h365: { id: 'h365', name: 'Hybrid365', hidden: true, sub: 'Cadrul run-focused cu modificările tale.', days: H365, ladder: H365_LADDER,
+    frame: [['run', 3, 'alergări: ușoară, prag, lungă'], ['lift', 3, 'upper: forță + hipertrofie'], ['low', 1, 'lower: performanță'], ['int', 1, 'condiție hibridă']] },
+};
+export const DEFAULT_PLAN = 'uha';
+export const DAYS = { ...UHA };
+export let THRESHOLD_LADDER = UHA_LADDER;
+export let PLAN = PLANS.uha;
+/** Hybrid365 is hidden (2026-12-07): a hidden plan id falls back to the default. */
+export function usePlan(id, allowHidden = false) {
+  const P = PLANS[id] && (allowHidden || !PLANS[id].hidden) ? PLANS[id] : PLANS[DEFAULT_PLAN];
+  for (const k of Object.keys(P.days)) DAYS[k] = P.days[k];
+  THRESHOLD_LADDER = P.ladder; PLAN = P;
+  return P;
+}
 
 // Engine Builder (miercuri A1): densitate, apoi runde
 export const ENGINE_LADDER = [

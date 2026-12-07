@@ -1,11 +1,11 @@
-import { EX, DAYS, DAY_KEYS, dayKeyOf, CONDITIONING, AMRAP_STATIONS, REPMAX, THRESHOLD_LADDER, QUOTES, TESTS, TEST_DAYS } from './data/program.js';
+import { EX, DAYS, DAY_KEYS, PLAN, usePlan, dayKeyOf, CONDITIONING, AMRAP_STATIONS, REPMAX, THRESHOLD_LADDER, QUOTES, TESTS, TEST_DAYS } from './data/program.js';
 import { load, save, blank, migrate } from './engine/store.js';
 import { iso, uid, esc, fmtDate, fmtTime, parseIso, addDays, mondayOf, hrMaxFromAge, zones, daysBetween, e1rm } from './engine/util.js';
 import {
   readiness, liftTarget, repTarget, runTarget, thresholdTarget, conditioningPick, engineTarget, norwegianTarget, amrapTarget,
   fmtLoad, sessionPrs, weekIndex, weekStats, isDeload, maxFor, latestBodyweight, bestE1rm,
   isTestWeek, isTestWeekIdx, dayPlan, weeksToTest, benchHistory, benchFmt, benchBetter, hrStatus, hrRanges, vo2Cooper,
-  cardioMode, MODES, vo2Rockport, REDS_Q, redsResult, loadStats, bodyStats,
+  cardioMode, MODES, vo2Rockport, REDS_Q, redsResult, loadStats, bodyStats, liftOrder, plyoTarget, PLYO_LEVELS,
 } from './engine/engine.js';
 import { coachInsights, dayBrief, weeklyReport } from './engine/coach.js';
 import { runPhases, runAmrap, runEngine, startRest, stopRest, sound, chime, unlockAudio } from './ui/timer.js';
@@ -23,6 +23,7 @@ const MARK = '<svg class="hmark" viewBox="0 0 48 48" aria-hidden="true"><defs><l
 const LOGO = `<span class="hlogo">${MARK}<b>HYBRID</b></span>`;
 
 let st = load();
+usePlan(st.settings.plan);
 /** The Wim Hof guide waiting for the safety sheet's answer. */
 let pendingWh = null;
 const ui = { tab: 'azi', day: null, open: new Set(['tests']), condPick: null, prog: 'bench', rep: 'pushup', missReason: 'Oboseală', rq: { sleep: 3, energy: 3, sore: 2, stress: 2, mood: 3, ill: 'no', pain: false } };
@@ -179,7 +180,7 @@ function viewToday() {
   const words = String(D.title).split(' + ');
   const title = words.map((w, i) => (i === words.length - 1 && words.length > 1 ? `<em>${esc(w)}</em>` : esc(w))).join('<br><span class="tz-plus">+</span> ');
   const C = 2 * Math.PI * 34;
-  const zoneTxt = parts.find((p) => p.cls === 'run')?.sub.replace(/^Zona 2 · /, '') || '';
+  const zoneTxt = parts.find((p) => p.key === 'run')?.sub.replace(/^Zona 2 · /, '') || '';
   const cells = [[`${est}′`, 'durată'], [String(parts.length), parts.length === 1 ? 'bloc' : 'blocuri'], sets ? [String(sets), 'serii'] : null, zoneTxt ? [zoneTxt.replace(' bpm', ''), 'puls Z2'] : [`${wkDone}/7`, 'zile'] ].filter(Boolean).slice(0, 4);
   const dots = DAY_KEYS.map((k, i) => { const dn = doneOf(k), ms = missOf(k);
     return `<button data-a="day" data-v="${k}" aria-pressed="${k === day}" class="${dn ? 'done' : ''} ${ms ? 'missed' : ''} ${k === tk ? 'today' : ''}" aria-label="${DAYS[k].name}${dn ? ', făcută' : ms ? ', ratată' : ''}"><small>${DAYS[k].name.slice(0, 2)}</small><i>${dn ? I.check : parseIso(dates[i]).getDate()}</i></button>`; }).join('');
@@ -214,11 +215,13 @@ function viewToday() {
     <ol class="tz-steps">${parts.map((p, i) => `<li class="${p.cls} ${p.done(sess) ? 'ok' : ''}" style="--i:${i}"><button data-a="openPart" data-v="${p.key}"><span class="tz-n">${p.done(sess) ? I.check : String(i + 1).padStart(2, '0')}</span><div><b>${esc(p.name)}</b><small>${esc(p.sub)}</small></div><em>${p.min}′</em>${I.right}</button></li>`).join('')}</ol>
   </section>
   ${D.tests ? testsBlock(day, D, sess) : ''}
+  ${D.liftsFirst && D.finisher ? finBlock(sess, D, opts) : ''}
+  ${D.liftsFirst && D.lifts ? liftsBlock(day, sess, opts) : ''}
   ${D.run ? runBlock(day, sess, opts) : ''}
   ${D.threshold ? thrBlock(sess, opts) : ''}
-  ${D.lifts ? liftsBlock(day, sess, opts) : ''}
+  ${!D.liftsFirst && D.lifts ? liftsBlock(day, sess, opts) : ''}
   ${D.conditioning ? condBlock(sess, opts) : ''}
-  ${D.finisher ? finBlock(sess) : ''}
+  ${!D.liftsFirst && D.finisher ? finBlock(sess, D, opts) : ''}
   ${D.core ? coreBlock(day, sess, opts) : ''}
   ${D.recovery ? recBlock(sess) : ''}`}
   <div class="finish">${gate ? '' : sess?.done
@@ -258,10 +261,11 @@ function sessionParts(D, day, opts) {
   const P = [];
   if (D.tests) P.push({ name: 'Teste', sub: `${D.tests.length} ${D.tests.length === 1 ? 'test' : 'teste'}`, min: 15 * D.tests.length + 10, cls: 'test', key: 'tests', done: (s) => D.tests.every((k) => s?.tests?.[k] || (k === 'cooper' && s?.tests?.rockport)) });
   if (D.run) { const t = runTarget(st, day, opts); P.push({ name: t.mode === 'run' ? D.run.label : t.cm.label, sub: `Zona 2 · ${t.z2[0]}–${t.z2[1]} bpm`, min: t.min, cls: 'run', key: 'run', done: (s) => !!s?.run?.done }); }
-  if (D.threshold) { const t = thresholdTarget(st, opts); P.push({ name: t.easy ? 'Prag → ușor azi' : `Prag ${t.reps} × ${t.min}′`, sub: `${t.cm.label} · ${t.thr[0]}–${t.thr[1]} bpm`, min: t.easy ? 35 : Math.round(22 + t.reps * t.min + ((t.reps - 1) * t.rest) / 60), cls: 'run', key: 'thr', done: (s) => !!s?.thr?.done }); }
+  if (D.threshold) { const t = thresholdTarget(st, opts); P.push({ name: t.easy ? `${thrName()} → ușor azi` : `${thrName()} ${t.reps} × ${t.min}′`, sub: `${t.cm.label} · ${t.thr[0]}–${t.thr[1]} bpm`, min: t.easy ? 35 : Math.round(22 + t.reps * t.min + ((t.reps - 1) * t.rest) / 60), cls: 'run', key: 'thr', done: (s) => !!s?.thr?.done }); }
   if (D.lifts) { const sets = D.lifts.list.reduce((a, x) => a + x.sets, 0); P.push({ name: D.lifts.label, sub: `${D.lifts.list.length} exerciții · ${sets} serii`, min: Math.round(sets * 2.4), cls: 'lift', key: 'lifts', done: (s) => D.lifts.list.every((x) => s?.lifts?.[x.id]?.sets?.every((y) => y.done)) }); }
   if (D.conditioning) { const k = ui.condPick || conditioningPick(st); P.push({ name: CONDITIONING[k].name, sub: CONDITIONING[k].sub, min: 25, cls: 'int', key: 'cond', done: (s) => !!s?.cond?.done }); }
-  if (D.finisher) P.push({ name: D.finisher.label, sub: 'EMOM 10 min', min: 12, cls: 'int', key: 'fin', done: (s) => !!s?.fin?.done });
+  if (D.finisher) { const pl = D.finisher.plyo ? plyoTarget(st, opts) : null; P.push({ name: D.finisher.label, sub: pl ? `EMOM ${D.finisher.emom} min · ${pl.name}` : `EMOM ${D.finisher.emom || 10} min`, min: (D.finisher.emom || 10) + 2, cls: 'int', key: 'fin', done: (s) => !!s?.fin?.done }); }
+  if (D.liftsFirst) { for (const k of ['lifts', 'fin']) { const i = P.findIndex((p) => p.key === k); if (i > 0) P.unshift(P.splice(i, 1)[0]); } }
   if (D.core) P.push({ name: 'Abdomen', sub: D.core.list.map((x) => EX[x.id].name).join(' + '), min: 8, cls: 'core', key: 'core', done: (s) => D.core.list.every((x) => s?.core?.[x.id]?.sets?.every((y) => y.done)) });
   if (D.recovery) P.push({ name: 'Recovery & Mobility', sub: 'Mobilitate, stretching, respirație', min: 40, cls: 'rest', key: 'rec', done: (s) => Object.values(s?.rec?.items || {}).filter(Boolean).length >= 3 });
   return P;
@@ -312,6 +316,8 @@ function runBlock(day, sess, opts) {
     <p class="note coach"><b>Antrenor:</b> ${esc(t.note)}</p>
     ${t.modeNote ? `<p class="note warn">${esc(t.modeNote)}${t.cm.auto && t.cm.why.length ? ` Decizia antrenorului: ${esc(t.cm.why.join(', '))}.` : ''}${t.cm.back ? ` ${esc(t.cm.back)}` : ''}</p>` : ''}
     ${t.cm.note ? `<p class="note">${esc(t.cm.note)}</p>` : ''}
+    ${t.drift ? `<p class="note warn"><b>Stop la ${t.drift.pct}% derivă:</b> ${esc(t.drift.text)}</p>` : ''}
+    ${D.run.cross && t.mode === 'run' ? '<p class="note">Cross-training: azi poți face aceeași Zonă 2 pe bicicletă. Primele 4–5 săptămâni pe un aparat nou sunt pentru tehnică.</p>' : ''}
     ${t.structure ? `<ul class="steps">${t.structure.map((s, i) => `<li class="run"><b>${['Start', 'Bloc', 'Final'][i]}</b>${esc(s)}</li>`).join('')}</ul>` : ''}
     <div class="grid2 mt12">${field('data-f="run.min"', r.min ?? t.min, 'Minute', 'min', 'numeric')}${field('data-f="run.km"', r.km, 'Distanță', 'km')}</div>
     <div class="grid2 mt8">${field('data-f="run.pace"', r.pace, 'Ritm', '/km', 'text')}<span></span></div>
@@ -323,18 +329,19 @@ function runBlock(day, sess, opts) {
 }
 
 /* prag */
+const thrName = () => (PLAN.sub_threshold ? 'Sub-prag' : 'Prag');
 function thrBlock(sess, opts) {
   const t = thresholdTarget(st, opts); const r = sess?.thr || {};
   const ladder = `<div class="strip" style="height:6px" aria-label="Treapta ${t.level + 1} din ${THRESHOLD_LADDER.length}">${THRESHOLD_LADDER.map((_, i) => `<i class="${i <= t.level ? 'run' : ''}"></i>`).join('')}</div>`;
   const body = t.easy ? `
     <p class="note warn">${esc(t.note)}</p>
     <div class="row mt12"><button class="btn" data-a="runTimer" data-v="35">${I.play}Cronometru 35 min</button><button class="btn pri" style="flex:1" data-a="thrDone" data-easy="1">${r.done ? 'Bifat ✓' : 'Bifează varianta ușoară'}</button></div>` : `
-    <div class="target"><span class="big num">${t.reps} × ${t.min}</span><span class="unit">min la prag · ${t.rest} s ușor</span></div>
+    <div class="target"><span class="big num">${t.reps} × ${t.min}</span><span class="unit">min ${PLAN.sub_threshold ? 'la 90–94% din prag' : 'la prag'} · ${t.rest} s ușor</span></div>
     <p class="mut mt8" style="font-size:13px">Treapta ${t.level + 1} din ${THRESHOLD_LADDER.length}</p>${ladder}
-    <div class="pills"><span class="pill int">Puls prag ${t.thr[0]}–${t.thr[1]}</span><span class="pill">RPE țintă 7</span></div>
+    <div class="pills"><span class="pill int">Puls ${PLAN.sub_threshold ? 'sub-prag' : 'prag'} ${t.thr[0]}–${t.thr[1]}</span><span class="pill">RPE țintă ${PLAN.sub_threshold ? '6–7' : '7'}</span></div>
     <ul class="steps">
       <li class="run"><b>12 min</b>Încălzire ușoară + drills (genunchi sus, pendulări, 3 accelerări)</li>
-      <li class="int"><b>${t.reps} × ${t.min}′</b>${t.cm.mode === 'run' || t.cm.mode === 'runwalk' ? 'Ritm de prag' : t.cm.mode === 'bike' ? 'Efort de prag pe bicicletă (cadență 85–95)' : 'Efort de prag pe bandă: înclinare 12–15%, viteză constantă'}: „confortabil de greu”, poți spune 3–4 cuvinte</li>
+      <li class="int"><b>${t.reps} × ${t.min}′</b>${t.cm.mode === 'run' || t.cm.mode === 'runwalk' ? (PLAN.sub_threshold ? 'Ritm sub-prag (90–94% din ritmul de prag)' : 'Ritm de prag') : t.cm.mode === 'bike' ? 'Efort sub-prag pe bicicletă (cadență 85–95)' : 'Efort sub-prag pe bandă: înclinare 10–15%, viteză constantă'}: ${PLAN.sub_threshold ? '„controlat”, nu „la limită”, poți spune o propoziție scurtă' : '„confortabil de greu”, poți spune 3–4 cuvinte'}</li>
       <li class="run"><b>${t.rest} s</b>${t.cm.mode === 'run' || t.cm.mode === 'runwalk' ? 'Jogging ușor' : 'Efort foarte ușor'} între repetări</li>
       <li class="run"><b>10 min</b>Revenire ușoară</li>
     </ul>
@@ -345,14 +352,14 @@ function thrBlock(sess, opts) {
     ${rpeSeg('thr.rpe', r.rpe)}
     <div class="grid2"><div><label class="lbl">Split-uri egale?</label>${segYN('thr.even', r.even)}</div><div><label class="lbl">Toate repetările?</label>${segYN('thr.allReps', r.allReps)}</div></div>
     <div class="row mt12"><button class="btn" data-a="thrTimer">${I.play}Cronometru</button><button class="btn ${r.done ? '' : 'pri'}" style="flex:1" data-a="thrDone">${r.done ? 'Bifat ✓' : 'Bifează pragul'}</button></div>`;
-  return blockWrap('thr', 'run', t.easy ? 'Prag → ușor azi' : t.cm.mode === 'run' ? 'Threshold Run' : `Prag · ${t.cm.label}`, t.easy ? 'Readiness scăzut' : `${t.reps} × ${t.min} min · treapta ${t.level + 1}`, r.done, body);
+  return blockWrap('thr', 'run', t.easy ? `${thrName()} → ușor azi` : t.cm.mode === 'run' ? (PLAN.sub_threshold ? 'Sub-prag (model norvegian)' : 'Threshold Run') : `${thrName()} · ${t.cm.label}`, t.easy ? 'Readiness scăzut' : `${t.reps} × ${t.min} min · treapta ${t.level + 1}`, r.done, body);
 }
 
 /* ridicări */
 const ACT = { load: '+ greutate', reps: '+ repetări', hold: 'consolidează', reset: 'reset', start: 'start', deload: 'descărcare', ease: 'ușor azi' };
 function liftsBlock(day, sess, opts) {
   const D = DAYS[day]; let doneSets = 0, totalSets = 0;
-  const exs = D.lifts.list.map((slot) => {
+  const exs = liftOrder(st, D.lifts.list).map((slot) => {
     const ex = EX[slot.id]; const entry = sess?.lifts?.[slot.id];
     const t = entry?.plan || liftTarget(st, day, slot, opts);
     const rows = entry ? entry.sets : t.reps.map((r) => ({ w: t.w ?? '', r, done: false }));
@@ -361,7 +368,7 @@ function liftsBlock(day, sess, opts) {
     const unit = ex.kind === 'db' ? 'kg/m' : 'kg';
     return `<div class="ex" id="ex-${slot.id}">
       <div class="exh"><div class="n"><h4>${esc(swap || ex.name)}</h4>
-        <p class="tg">${swap ? `în loc de ${esc(ex.name)} · ` : ''}<b>${t.reps.length} × ${slot.min}–${slot.max}</b> @ <b>${fmtLoad(t.w, slot.id)}</b></p></div>
+        <p class="tg">${slot.mode === 'max' ? '<b>Forță maximă</b> · ' : slot.mode === 'speed' ? '<b>Viteză</b> · ' : ''}${swap ? `în loc de ${esc(ex.name)} · ` : ''}<b>${t.reps.length} × ${slot.min === slot.max ? slot.min : `${slot.min}–${slot.max}`}</b> @ <b>${fmtLoad(t.w, slot.id)}</b></p></div>
         <span class="act ${t.action}">${ACT[t.action] || ''}</span></div>
       <p class="note">${esc(t.note)}</p>
       <div class="sets">${rows.map((x, i) => `<div class="set ${x.done ? 'done' : ''}">
@@ -374,7 +381,7 @@ function liftsBlock(day, sess, opts) {
       ${ui.open.has('cue:' + slot.id) ? `<p class="cue">${esc(ex.cue)}</p>` : ''}
     </div>`;
   }).join('');
-  const body = `<p class="mut" style="font-size:13px">Pauză ${D.lifts.rest} s între serii · ${opts.ready?.zone === 'amber' ? '2' : '1–2'} repetări în rezervă la exercițiile principale. Bifează seria și pornește pauza automat.</p>${exs}`;
+  const body = `<p class="mut" style="font-size:13px">Pauză ${D.lifts.rest} s între serii · ${opts.ready?.zone === 'amber' ? '2' : '1–2'} repetări în rezervă, fără cedare. ${PLAN.noDeload ? 'Notează RPE-ul pe fiecare serie: greutatea crește doar când același efort se simte mai ușor.' : 'Bifează seria și pornește pauza automat.'}</p>${exs}`;
   return blockWrap('lifts', 'lift', D.lifts.label, `${D.lifts.list.length} exerciții · ${doneSets}/${totalSets} serii`, totalSets && doneSets >= totalSets, body);
 }
 
@@ -445,14 +452,21 @@ function condBlock(sess, opts) {
   return blockWrap('cond', 'int', 'Conditioning', `${CONDITIONING[pick].name} · ${CONDITIONING[pick].label}`, c.done, body);
 }
 
-function finBlock(sess) {
-  const f = sess?.fin || {}; const F = DAYS.fri.finisher;
-  const body = `<div class="target"><span class="big num">EMOM 10</span><span class="unit">alternant</span></div>
-    <ul class="steps"><li class="int"><b>Impar</b>${F.odd}</li><li class="int"><b>Par</b>${F.even}</li></ul>
-    <p class="note">Explozie maximă, nu oboseală: dacă viteza scade, oprește seria. Plyo push-ups se pot face cu mâinile pe bancă.</p>
+/** The EMOM block: the Hybrid365 power finisher, or Viada's plyometrics with the level picked by the engine. */
+function finFor(D, opts = {}) {
+  const F = D.finisher; if (!F.plyo) return { ...F, emom: F.emom || 10, note: 'Explozie maximă, nu oboseală: dacă viteza scade, oprește seria. Plyo push-ups se pot face cu mâinile pe bancă.' };
+  const p = plyoTarget(st, opts);
+  return { ...F, odd: p.odd, even: p.even, level: p.level, note: `${p.note} ${p.note2 || ''}`.trim(), tip: PLYO_LEVELS[p.level].note, name: p.name };
+}
+function finBlock(sess, D = DAYS.fri, opts = {}) {
+  const f = sess?.fin || {}; const F = finFor(D, opts);
+  const body = `<div class="target"><span class="big num">EMOM ${F.emom}</span><span class="unit">${F.plyo ? `nivelul ${F.level + 1} din ${PLYO_LEVELS.length} · ${esc(F.name)}` : 'alternant'}</span></div>
+    <ul class="steps"><li class="int"><b>Impar</b>${esc(F.odd)}</li><li class="int"><b>Par</b>${esc(F.even)}</li></ul>
+    ${F.tip ? `<p class="note">${esc(F.tip)}</p>` : ''}<p class="note coach"><b>Antrenor:</b> ${esc(F.note)}</p>
+    ${F.plyo ? `<div class="toggle mt8"><span class="mut" style="font-size:13.5px">Am simțit dureri (genunchi, tendoane)</span><button class="sw" role="switch" aria-checked="${!!f.pain}" data-a="finPain" aria-label="Dureri la pliometrie"></button></div>` : ''}
     ${rpeSeg('fin.rpe', f.rpe)}
     <div class="row mt12"><button class="btn" data-a="emomTimer">${I.play}Cronometru</button><button class="btn ${f.done ? '' : 'pri'}" style="flex:1" data-a="finDone">${f.done ? 'Bifat ✓' : 'Bifează'}</button></div>`;
-  return blockWrap('fin', 'int', F.label, 'EMOM 10 min · putere', f.done, body);
+  return blockWrap('fin', 'int', F.label, F.plyo ? `EMOM ${F.emom} min · ${F.name}` : `EMOM ${F.emom} min · putere`, f.done, body);
 }
 
 /* Sunday (2026-11-29): every item runs as a guided timer, the moves with animated figures; the breathing offers
@@ -547,6 +561,7 @@ function viewPlan() {
     body = `<p class="mut mt12" style="font-size:14px">Glisează prin zilele săptămânii.</p><ol class="wks flow">${cards}</ol>
     <div class="legend"><span><i style="background:var(--run)"></i>Anduranță</span><span><i style="background:var(--lift)"></i>Forță</span><span><i style="background:var(--int)"></i>Intensitate</span><span><i style="background:var(--test)"></i>Abdomen / test</span><span><i style="background:var(--rest)"></i>Recuperare</span></div>`;
   } else {
+    if (PLAN.noDeload) { body = viadaPlanBody(w, mon); return planShell(tabs, tab, body); }
     const cyc = w % 8; const cycNo = Math.floor(w / 8) + 1; const toTest = weeksToTest(st);
     const cycle = Array.from({ length: 8 }, (_, i) => `<li class="${i === 7 ? 'test' : i === 6 ? 'deload' : 'build'} ${i < cyc ? 'past' : i === cyc ? 'now' : ''}"><i></i><span>${i === 7 ? 'Test' : i === 6 ? 'Desc.' : `S${i + 1}`}</span></li>`).join('');
     const wkDone = DAY_KEYS.filter((k) => st.sessions.some((x) => x.day === k && x.done && x.date >= iso(mon) && x.date <= iso(addDays(mon, 6)))).length;
@@ -567,6 +582,9 @@ function viewPlan() {
     </ul>
     <p class="dim mt16" style="font-size:12.5px">Bazat pe cadrul Hybrid365 (run-focused). Modificări: Hack Squat în loc de Back Squat, Leg Extension în loc de Walking Lunge, bloc de abdomen, Engine Builder în Opțiunea A, Norvegianul 4×4 în Opțiunea B, circuit Squats / Push-ups / Sit-ups în Opțiunea C.</p>`;
   }
+  return planShell(tabs, tab, body);
+}
+function planShell(tabs, tab, body) {
   return `<section class="ghero ghero-s">
       <img class="ghero-img peaks" src="assets/peaks.svg" alt="">
       <div class="ghero-in"><h1 class="brush big">Planul</h1><p class="tagline">Disciplina îți<br>aduce libertatea.</p></div>
@@ -575,14 +593,49 @@ function viewPlan() {
     ${body}`;
 }
 
+/** Weekly hard sets per muscle group, counted from the plan itself (Viada: 8–12 per big group).
+    Heavy max-strength sets count; speed sets don't, they are far from failure. */
+const GROUP = { 'piept sus': 'piept', 'piept jos': 'piept', picioare: 'cvadricepși' };
+const BIG = new Set(['cvadricepși', 'femurali', 'piept', 'spate']);
+function weeklySets() {
+  const m = {};
+  for (const k of DAY_KEYS) for (const sl of DAYS[k].lifts?.list || []) { if (sl.mode === 'speed') continue; const g = GROUP[EX[sl.id].muscle] || EX[sl.id].muscle; m[g] = (m[g] || 0) + sl.sets; }
+  return Object.entries(m).sort((a, b) => b[1] - a[1]);
+}
+
+// Viada (2026-12-07): fără cicluri cu descărcare și test; progres lent, submaximal, continuu.
+function viadaPlanBody(w, mon) {
+  const wkDone = DAY_KEYS.filter((k) => st.sessions.some((x) => x.day === k && x.done && x.date >= iso(mon) && x.date <= iso(addDays(mon, 6)))).length;
+  const blk = Math.floor(w / 4) + 1; const inBlk = (w % 4) + 1;
+  const thr = thresholdTarget(st); const pl = plyoTarget(st);
+  return `<section class="cycle mt12">
+      <div class="cy-h"><div><p class="eyebrow">${esc(PLAN.name)}</p><h2>Blocul ${blk} · săptămâna ${inBlk} din 4</h2></div>${ringSmall(wkDone, 7)}</div>
+      <p class="mut" style="font-size:13px">Fără săptămâni de descărcare și fără teste dese: progres lent și continuu. La fiecare 4 săptămâni se schimbă ordinea accesoriilor.</p>
+    </section>
+    <div class="frame mt16">${PLAN.frame.map(([c, n, t]) => `<div class="${c}"><b>${n}</b><span>${t}</span></div>`).join('')}</div>
+    <h3 class="sec">Cum progresezi (automat)</h3>
+    <ul class="bul">
+      <li><b>Forță maximă</b> (Hack Squat luni, Decline Press și Weighted Pull Up joi): puține repetări la peste 90%. Greutatea crește doar când RPE-ul scade sub 8,5; fără teste de 1RM.</li>
+      <li><b>Viteză</b> (Deadlift vineri): 8 × 2 la 70–85%. Greutatea crește doar dacă bara rămâne rapidă (RPE ≤ 7).</li>
+      <li><b>Hipertrofie:</b> 8–10 repetări, 1–2 în rezervă. Întâi repetări, apoi greutate, și doar când RPE ≤ 8.</li>
+      <li><b>Sub-prag marți:</b> acum ${thr.reps} × ${thr.min} min, ${thr.rest} s pauză. Scara: 3×6 → 3×7 → 3×8 → 4×8 → pauză 90 s.</li>
+      <li><b>Zona 2:</b> oprești la 10% derivă a pulsului (5% înaintea unei sesiuni-cheie), maxim 90 min.</li>
+      <li><b>Pliometrie:</b> nivelul ${pl.level + 1} din ${PLYO_LEVELS.length} (${esc(pl.name)}). ${esc(pl.note)}</li>
+    </ul>
+    <h3 class="sec">Serii pe săptămână, pe grupă</h3>
+    <ul class="exlist">${weeklySets().map(([g, n]) => `<li><span>${esc(g)}</span><span>${n} serii${BIG.has(g) ? (n < 8 ? ' · sub 8' : n > 12 ? ' · peste 12' : ' · în ținta 8–12') : ' · + lucru indirect'}</span></li>`).join('')}</ul>
+    <p class="mut mt8" style="font-size:13px">Ținta din carte: 8–12 serii grele pe săptămână pentru grupele mari. Umerii, brațele, gambele și abdomenul primesc și lucru indirect din exercițiile mari.</p>
+    <p class="dim mt16" style="font-size:12.5px">Construit după „The Ultimate Hybrid Athlete” (Alex Viada), Cap. 1–5 și modelul de săptămână din anexă. Fără genuflexiuni cu bara (Hack Squat), fără Bench Press, fără Skull Crushers.</p>`;
+}
+
 function dayInfoSheet(k) {
   const D = DAYS[k]; const changed = new Set(['hackSquat', 'legExt', 'pecDeck', 'hammerPress', 'declinePress']);
   let h = `<h2>${D.name}: ${D.title}</h2><p class="mut mt8">${D.focus}</p>`;
   if (D.run) h += `<h3 class="sec">${D.run.label}</h3><p class="mut">${D.run.min}–${D.run.max} min · ${D.run.goal}</p>${D.run.structure ? `<ul class="bul">${D.run.structure.map((s) => `<li>${s}</li>`).join('')}</ul>` : ''}`;
-  if (D.threshold) h += `<h3 class="sec">Threshold Run · 45–55 min</h3><ul class="bul"><li>Încălzire 10–15 min + drills</li><li>4 × 6 min la ritm de prag, 90 s jogging ușor</li><li>Revenire 10 min</li></ul>`;
-  if (D.lifts) h += `<h3 class="sec">${D.lifts.label}</h3><ul class="exlist">${D.lifts.list.map((s) => `<li class="${changed.has(s.id) ? 'new' : ''}"><span>${EX[s.id].name}</span><span>${s.sets} × ${s.min}–${s.max}</span></li>`).join('')}</ul><p class="mut mt8" style="font-size:13px">Pauză ${D.lifts.rest} s între serii.</p>`;
+  if (D.threshold) { const t = thresholdTarget(st); h += PLAN.sub_threshold ? `<h3 class="sec">Sub-prag · model norvegian</h3><ul class="bul"><li>Încălzire 12 min + drills</li><li>${t.reps} × ${t.min} min la 90–94% din prag (puls ${t.thr[0]}–${t.thr[1]}), ${t.rest} s ușor între repetări</li><li>Revenire 10 min</li></ul>` : `<h3 class="sec">Threshold Run · 45–55 min</h3><ul class="bul"><li>Încălzire 10–15 min + drills</li><li>4 × 6 min la ritm de prag, 90 s jogging ușor</li><li>Revenire 10 min</li></ul>`; }
+  if (D.lifts) h += `<h3 class="sec">${D.lifts.label}</h3><ul class="exlist">${D.lifts.list.map((s) => `<li class="${changed.has(s.id) ? 'new' : ''}"><span>${EX[s.id].name}${s.mode === 'max' ? ' · forță maximă' : s.mode === 'speed' ? ' · viteză' : ''}</span><span>${s.sets} × ${s.min === s.max ? s.min : `${s.min}–${s.max}`}</span></li>`).join('')}</ul><p class="mut mt8" style="font-size:13px">Pauză ${D.lifts.rest} s între serii.</p>`;
   if (D.conditioning) h += `<h3 class="sec">Conditioning</h3><ul class="bul"><li><b>Opțiunea A · Engine Builder:</b> 8 runde × 250 m ski/row, 45 s pauză.</li><li><b>Opțiunea B · Norvegianul 4×4:</b> 4 × 4 min la 85–95% FCmax, 3 min recuperare activă.</li><li><b>Opțiunea C · Hybrid Circuit:</b> AMRAP 10 min — 10 Squats, 10 Push-ups, 10 Sit-ups.</li></ul>`;
-  if (D.finisher) h += `<h3 class="sec">Power Finisher</h3><ul class="bul"><li>EMOM 10 min alternant: minute impare ${D.finisher.odd}, pare ${D.finisher.even}.</li></ul>`;
+  if (D.finisher) { const F = finFor(D); h += `<h3 class="sec">${esc(F.label)}</h3><ul class="bul"><li>EMOM ${F.emom} min alternant: minute impare ${esc(F.odd)}, pare ${esc(F.even)}.</li>${F.plyo ? `<li>${esc(F.note)}</li>` : ''}</ul>`; }
   if (D.core) h += `<h3 class="sec">${D.core.label}</h3><ul class="exlist">${D.core.list.map((s) => { const t = repTarget(st, s.id, s.sets); return `<li class="${EX[s.id].pyr ? 'new' : ''}"><span>${EX[s.id].name}</span><span>${t.pyr ? `${t.pyr.join('·')} × 10 s` : `${s.sets} × ${t.per ?? '—'}${EX[s.id].kind === 'hold' ? ' s' : ''}`}</span></li>`; }).join('')}</ul>`;
   if (D.recovery) h += `<h3 class="sec">Rutina</h3><ul class="bul">${D.recovery.map((x) => `<li>${x.t}</li>`).join('')}</ul>`;
   h += `<h3 class="sec">Puncte de coaching</h3><ul class="bul">${D.points.map((p) => `<li>${p}</li>`).join('')}</ul>`;
@@ -665,10 +718,10 @@ function summary(s) {
   const p = [];
   const sets = Object.values(s.lifts || {}).reduce((a, e) => a + e.sets.filter((x) => x.done).length, 0);
   if (s.run?.done) p.push(`${s.run.min} min alergare`);
-  if (s.thr?.done) p.push(s.thr.easySwap ? 'prag → ușor' : `${s.thr.reps}×${s.thr.min}′ prag`);
+  if (s.thr?.done) p.push(s.thr.easySwap ? 'prag → ușor' : `${s.thr.reps}×${s.thr.min}′ ${PLAN.sub_threshold ? 'sub-prag' : 'prag'}`);
   if (sets) p.push(`${sets} serii`);
   if (s.cond?.done) p.push(CONDITIONING[s.cond.opt].name);
-  if (s.fin?.done) p.push('EMOM');
+  if (s.fin?.done) p.push(s.fin.plyo != null ? 'pliometrie' : 'EMOM');
   if (s.rec) p.push('recuperare');
   if (s.readiness) p.push(`readiness ${readiness(s.readiness, st, s.date).score}`);
   if (s.srpe && s.dur) p.push(`${s.srpe * s.dur} UA`);
@@ -708,7 +761,7 @@ function viewCoach() {
   const day = (k) => DAYS[k];
   const tg = [];
   const lt = (k, id) => { const slot = day(k).lifts.list.find((s) => s.id === id); const t = liftTarget(st, k, slot); return { n: `${EX[id].name} · ${day(k).name}`, v: t.w == null ? `${t.reps.length}×${slot.min}` : `${t.reps.length}×${t.reps[0]} @ ${fmtLoad(t.w, id)}`, s: t.note }; };
-  tg.push(lt('mon', 'bench'), lt('thu', 'hackSquat'), lt('thu', 'rdl'), lt('wed', 'wPull'), lt('fri', 'pushPress'));
+  for (const k of DAY_KEYS) for (const sl of DAYS[k].lifts?.list || []) if (sl.mode) { const x = lt(k, sl.id); if (x) tg.push(x); }
   const th = thresholdTarget(st); tg.push({ n: 'Prag · Marți', v: `${th.reps}×${th.min}′ / ${th.rest}s`, s: th.note });
   const lr = runTarget(st, 'sat'); tg.push({ n: 'Alergare lungă · Sâmbătă', v: `${lr.min} min`, s: lr.note });
   const am = amrapTarget(st); if (am.target) tg.push({ n: 'AMRAP Opțiunea C', v: `${am.target} rep`, s: am.note });
@@ -1427,11 +1480,12 @@ const actions = {
     s.cond.done = !s.cond.done; persist(); render();
   },
   emomTimer: () => {
-    const F = DAYS.fri.finisher; const ph = [{ label: 'Pregătește-te', sec: 10, cls: 'rest' }];
-    for (let i = 1; i <= 10; i++) ph.push({ label: `Minutul ${i}`, sec: 60, cls: i % 2 ? 'work' : 'gold', sub: i % 2 ? F.odd : F.even });
-    runPhases('Power Finisher', ph, { onDone: (ok) => { if (ok) { const s = ensureSess(curDay()); s.fin = { ...(s.fin || {}), done: true }; persist(); render(); } } });
+    const D = dayPlan(st, curDay()); const F = finFor(D, ctxOpts(findSess(today(), curDay()))); const ph = [{ label: 'Pregătește-te', sec: 10, cls: 'rest' }];
+    for (let i = 1; i <= F.emom; i++) ph.push({ label: `Minutul ${i}`, sec: 60, cls: i % 2 ? 'work' : 'gold', sub: i % 2 ? F.odd : F.even });
+    runPhases(F.label, ph, { onDone: (ok) => { if (ok) { const s = ensureSess(curDay()); s.fin = { ...(s.fin || {}), done: true }; persist(); render(); } } });
   },
-  finDone: () => { const s = ensureSess(curDay()); s.fin ||= {}; s.fin.done = !s.fin.done; persist(); render(); },
+  finDone: () => { const s = ensureSess(curDay()); s.fin ||= {}; const D = dayPlan(st, curDay()); if (D.finisher?.plyo && !s.fin.done) s.fin.plyo = finFor(D, ctxOpts(s)).level; s.fin.done = !s.fin.done; persist(); render(); },
+  finPain: () => { const s = ensureSess(curDay()); s.fin ||= {}; s.fin.pain = !s.fin.pain; persist(); render(); },
   recGo: (el) => {
     const id = el.dataset.v; const R = SUNDAY[id]; if (!R) return;
     const phases = R.moves.flatMap(movePhases).map((p) => ({ ...p, cls: 'easy', fig: figureFor(p.name) }));
@@ -1543,7 +1597,7 @@ const actions = {
   },
   reset: () => {
     if (!confirmReset()) return;
-    st = blank(); sound.on = st.settings.sound; sound.vib = st.settings.vibrate; persist(); closeSheet(); ui.tab = 'azi'; render();
+    st = blank(); usePlan(st.settings.plan); sound.on = st.settings.sound; sound.vib = st.settings.vibrate; persist(); closeSheet(); ui.tab = 'azi'; render();
   },
   qSet: (el) => { collectQ(); ui.q[el.dataset.k] = el.dataset.v === 'true' ? true : el.dataset.v === 'false' ? false : el.dataset.v; qRender(); },
   qTog: (el) => { collectQ(); const k = el.dataset.k; const a = new Set(ui.q[k] || []); a.has(el.dataset.v) ? a.delete(el.dataset.v) : a.add(el.dataset.v); ui.q[k] = [...a]; qRender(); },
@@ -1596,7 +1650,7 @@ document.addEventListener('change', (e) => {
   if (t.dataset.a === 'repSel') { ui.rep = t.value; render(); return; }
   if (t.dataset.a === 'import') {
     const f = t.files[0]; if (!f) return;
-    f.text().then((txt) => { try { const d = JSON.parse(txt); if (!d.v || !Array.isArray(d.sessions)) throw new Error(); st = migrate(d); sound.on = st.settings.sound; sound.vib = st.settings.vibrate; persist(); closeSheet(); render(); toast('Backup importat.'); } catch { toast('Fișierul nu e un backup HYBRID valid.'); } });
+    f.text().then((txt) => { try { const d = JSON.parse(txt); if (!d.v || !Array.isArray(d.sessions)) throw new Error(); st = migrate(d); usePlan(st.settings.plan); sound.on = st.settings.sound; sound.vib = st.settings.vibrate; persist(); closeSheet(); render(); toast('Backup importat.'); } catch { toast('Fișierul nu e un backup HYBRID valid.'); } });
     return;
   }
   if (t.dataset.l) {

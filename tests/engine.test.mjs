@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { blank } from '../js/engine/store.js';
-import { DAYS } from '../js/data/program.js';
+import { DAYS, usePlan } from '../js/data/program.js';
 import { liftTarget, repTarget, runTarget, thresholdTarget, readiness, amrapTarget, conditioningPick, sessionPrs } from '../js/engine/engine.js';
 import { coachInsights, weeklyReport } from '../js/engine/coach.js';
 import { isTestWeekIdx, hrStatus, dayPlan } from '../js/engine/engine.js';
@@ -9,6 +9,8 @@ import { iso, addDays } from '../js/engine/util.js';
 
 const mk = () => { const s = blank(); s.profile = { name: 'T', age: 23, weight: 134, hrMax: 192, start: iso(addDays(new Date(), -30)) }; return s; };
 const ago = (n) => iso(addDays(new Date(), -n));
+// these tests cover the Hybrid365 rules; the Viada plan has its own file
+usePlan('h365', true);
 const benchSlot = DAYS.mon.lifts.list[0];
 
 test('lift: no history → start', () => {

@@ -1,5 +1,5 @@
 // Antrenorul AQUILA: citește tot istoricul și produce recomandări concrete, ordonate după prioritate.
-import { EX, DAYS, DAY_KEYS, REPMAX, TEST_DAYS, CONDITIONING } from '../data/program.js';
+import { EX, DAYS, DAY_KEYS, REPMAX, TEST_DAYS, CONDITIONING, PLAN } from '../data/program.js';
 import { iso, parseIso, daysBetween, addDays, mondayOf } from './util.js';
 import { startMonday } from './store.js';
 import { weekIndex, weekStats, maxFor, readiness, latestBodyweight, isDeload, thresholdTarget, isTestWeek, isTestWeekIdx, weeksToTest, benchHistory, benchFmt, benchBetter, hrRanges, hrStatus, liftTarget, runTarget, conditioningPick, cardioMode, loadStats, bodyStats } from './engine.js';
@@ -39,7 +39,7 @@ export function coachInsights(st, today = iso()) {
   if (sick) add('alert', `Zi ratată: ${sick.missed.reason.toLowerCase()}`, sick.missed.reason === 'Boală'
     ? 'Revino gradual: prima sesiune după boală la ~70% volum, doar Zona 2 la alergare, fără prag sau teste până la 48 h după ce dispar simptomele.'
     : 'Nu forța zona afectată. Înlocuiește exercițiile care dor (butonul „Alternativă”) și alergarea cu bicicletă sau ramat. Dacă durerea persistă peste 7 zile, mergi la medic.');
-  if (missed.length >= 2) add('alert', `${missed.length} zile fără nimic notat`, `Lipsesc: ${missed.map((d) => DAYS[d].name).join(', ')}. Nu le recupera pe toate — prioritizează pragul de marți și sesiunea de picioare, restul le lași.`);
+  if (missed.length >= 2) add('alert', `${missed.length} zile fără nimic notat`, `Lipsesc: ${missed.map((d) => DAYS[d].name).join(', ')}. Nu le recupera pe toate — prioritizează ${PLAN.noDeload ? 'sesiunile-cheie (luni, marți, joi)' : 'pragul de marți și sesiunea de picioare'}, restul le lași.`);
   if (prev && prev.sessions >= 6) add('win', 'Săptămână completă', `${prev.sessions}/7 sesiuni săptămâna trecută. Asta construiește atleți hibrizi.`);
 
   // 2. Readiness: trend pe 7 zile
@@ -53,7 +53,7 @@ export function coachInsights(st, today = iso()) {
   // 3. Descărcare programată la fiecare 6 săptămâni
   if (isTestWeek(st, today)) add('act', 'Săptămâna de test', 'Luni–sâmbătă ai teste în loc de antrenamentele obișnuite. Odihnește-te bine, încălzește-te complet și notează fiecare rezultat — antrenorul compară cu testul anterior.');
   else if (weeksToTest(st, today) === 1) add('info', 'Săptămâna viitoare: test', 'Până la test: somn 8 h, fără serii până la epuizare. Rezultatele recalibrează țintele.');
-  if ((w + 2) % 8 === 0 && !isDeload(st, today) && !isTestWeek(st, today)) add('act', `Săptămâna ${w + 1}: descărcare planificată`, 'După 5 săptămâni de progresie, o săptămână mai ușoară consolidează adaptările. Volumul scade, intensitatea rămâne.', { do: 'deload', label: 'Activează descărcarea' });
+  if (!PLAN.noDeload && (w + 2) % 8 === 0 && !isDeload(st, today) && !isTestWeek(st, today)) add('act', `Săptămâna ${w + 1}: descărcare planificată`, 'După 5 săptămâni de progresie, o săptămână mai ușoară consolidează adaptările. Volumul scade, intensitatea rămâne.', { do: 'deload', label: 'Activează descărcarea' });
   if (isDeload(st, today)) add('info', 'Ești în descărcare', 'Țintele din „Azi” sunt deja reduse. Bară rapidă, alergare relaxată, somn mult.', { do: 'undeload', label: 'Anulează descărcarea' });
 
   // 4. Stagnări la ridicări
@@ -123,7 +123,7 @@ export function coachInsights(st, today = iso()) {
 // Brief-ul zilei: o frază clară pentru ecranul principal
 export function dayBrief(st, dayKey, ready) {
   const d = DAYS[dayKey];
-  const base = {
+  const base = d.brief || {
     mon: 'Pornești săptămâna cu elan: alergare ușoară, apoi upper curat.',
     tue: 'Sesiunea-cheie a săptămânii. Controlat, egal, puternic.',
     wed: 'Ridică greu cu intenție, apoi construiește motorul.',
@@ -172,8 +172,8 @@ export function weeklyReport(st, w) {
   if (prev && prev.runMin && cur.runMin > prev.runMin && cur.runMin <= prev.runMin * 1.15) good.push(`Volum de alergare în creștere controlată: ${prev.runMin} → ${cur.runMin} min.`);
   if (hrCount && inZone === hrCount) good.push('Toate alergările ușoare au stat în Zona 2.');
   if (readyAvg != null && readyAvg >= 70) good.push(`Readiness mediu ${readyAvg}/100 — recuperezi bine.`);
-  const keyMiss = [...skipped, ...marked.map((m) => m.day)].filter((d) => ['tue', 'thu'].includes(d));
-  if (keyMiss.length && !test) fix.push(`Ai ratat ${keyMiss.map((d) => DAYS[d].name).join(' și ')} — sesiuni-cheie (prag / picioare). Pune-le pe primul loc săptămâna viitoare.`);
+  const keyMiss = [...skipped, ...marked.map((m) => m.day)].filter((d) => (PLAN.noDeload ? !!DAYS[d].keystone : ['tue', 'thu'].includes(d)));
+  if (keyMiss.length && !test) fix.push(`Ai ratat ${keyMiss.map((d) => DAYS[d].name).join(' și ')} — sesiuni-cheie. Pune-le pe primul loc săptămâna viitoare.`);
   if (skipped.length) fix.push(`${skipped.length === 1 ? 'O zi' : `${skipped.length} zile`} fără nimic notat (${skipped.map((d) => DAYS[d].name).join(', ')}). Dacă nu poți, apasă „Zi ratată” — antrenorul ține cont de motiv.`);
   for (const m of marked) if (m.missed.reason) fix.push(`${DAYS[m.day].name}: ratată (${m.missed.reason.toLowerCase()}).`);
   if (hrCount && inZone < hrCount) fix.push(`${hrCount - inZone} din ${hrCount} alergări ușoare au ieșit din Zona 2 (${ranges.z2[0]}–${ranges.z2[1]} bpm). Mai încet — Zona 2 construiește motorul.`);
@@ -183,13 +183,11 @@ export function weeklyReport(st, w) {
 
   if (isTestWeekIdx(st, w + 1)) next.push('Urmează săptămâna de test: odihnă bună, fără serii până la epuizare.');
   else {
-    const tb = liftTarget(st, 'mon', DAYS.mon.lifts.list[0]);
-    if (tb.w != null) next.push(`Bench Press luni: ${tb.reps.length} × ${tb.reps[0]} @ ${tb.w} kg.`);
-    const th = liftTarget(st, 'thu', DAYS.thu.lifts.list[0]);
-    if (th.w != null) next.push(`Hack Squat joi: ${th.reps.length} × ${th.reps[0]} @ ${th.w} kg.`);
-    const thr = thresholdTarget(st); next.push(`Prag marți: ${thr.reps} × ${thr.min} min, ${thr.rest} s pauză.`);
+    for (const k of DAY_KEYS) { const sl = DAYS[k].lifts?.list[0]; if (!sl) continue; const t = liftTarget(st, k, sl); if (t.w != null) next.push(`${EX[sl.id].name} ${DAYS[k].name.toLowerCase()}: ${t.reps.length} × ${t.reps[0]} @ ${t.w} kg.`); }
+    const thrDay = DAY_KEYS.find((k) => DAYS[k].threshold);
+    if (thrDay) { const thr = thresholdTarget(st); next.push(`${PLAN.sub_threshold ? 'Sub-prag' : 'Prag'} ${DAYS[thrDay].name.toLowerCase()}: ${thr.reps} × ${thr.min} min, ${thr.rest} s pauză.`); }
     next.push(`Alergarea lungă sâmbătă: ${runTarget(st, 'sat').min} min în Zona 2.`);
-    const cp = conditioningPick(st, iso(addDays(start, 7))); next.push(`Miercuri: ${CONDITIONING[cp].name}.`);
+    if (DAY_KEYS.some((k) => DAYS[k].conditioning)) { const cp = conditioningPick(st, iso(addDays(start, 7))); next.push(`Miercuri: ${CONDITIONING[cp].name}.`); }
   }
 
   const tests = [];
