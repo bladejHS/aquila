@@ -82,11 +82,11 @@ test('sit-ups: test max, 60%, +2/week when all sets hit, cap 70%, retest after 3
   assert.equal(repTarget(s, 'situp', 4).mode, 'test');
 });
 
-test('ab days: sit-ups Thu x4 (Mon: 200 in the volume block), HLR Mon/Fri, plank Thu/Fri', () => {
-  assert.deepEqual(DAYS.mon.core.list.map((x) => x.id), ['hlr']);
+test('ab days: sit-ups Thu x4 (Mon: 200 in the volume block), HLR Fri, plank Thu/Fri', () => {
+  assert.equal(DAYS.mon.core, undefined);
   assert.deepEqual(DAYS.thu.core.list.map((x) => x.id), ['situp', 'plank']);
   assert.deepEqual(DAYS.fri.core.list.map((x) => x.id), ['hlr', 'plank']);
-  for (const d of ['mon', 'thu', 'fri']) for (const x of DAYS[d].core.list) assert.equal(x.sets, x.id === 'situp' ? 4 : 2);
+  for (const d of ['thu', 'fri']) for (const x of DAYS[d].core.list) assert.equal(x.sets, x.id === 'situp' ? 4 : 2);
 });
 
 test('run: +5 min after easy week, capped', () => {

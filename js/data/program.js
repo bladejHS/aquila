@@ -108,7 +108,6 @@ const H365 = {
     run: { type: 'easy', min: 30, max: 45, label: 'Alergare ușoară (Zona 2)', goal: 'Bază aerobă, anduranță și recuperare' },
     // 2026-12-07: volumul cerut de sportiv, în multe serii, în locul upper-ului cu greutăți (sit-ups-urile înlocuiesc și cele 4 serii de abdomen)
     volume: { label: 'Volum: Push-ups · Pull-ups · Sit-ups', list: [{ id: 'pushup', total: 200 }, { id: 'pullup', total: 60 }, { id: 'situp', total: 200 }] },
-    core: { label: 'Abdomen', list: [L('hlr', 2, 0, 0)] },
     points: ['Alergarea rămâne UȘOARĂ — stai în Zona 2.', 'Volumul în serii scurte, curate, departe de cedare.', 'Construiești elan pentru săptămână, nu oboseală.'],
     progression: ['+5–10 min la alergare în fiecare săptămână.', 'Seriile cresc singure când îți crește maximul la test.'],
   },

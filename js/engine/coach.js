@@ -124,7 +124,7 @@ export function coachInsights(st, today = iso()) {
 export function dayBrief(st, dayKey, ready) {
   const d = DAYS[dayKey];
   const base = d.brief || {
-    mon: 'Pornești săptămâna cu elan: alergare ușoară, apoi upper curat.',
+    mon: 'Pornești săptămâna cu elan: alergare ușoară, apoi volumul în serii scurte și curate.',
     tue: 'Sesiunea-cheie a săptămânii. Controlat, egal, puternic.',
     wed: 'Ridică greu cu intenție, apoi construiește motorul.',
     thu: 'Flush aerob, apoi forță pe picioare fără să omori alergarea.',
