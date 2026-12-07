@@ -1,6 +1,6 @@
 // AQUILA — programul de bază (cadrul Hybrid365, run-focused), cu modificările cerute:
 //  • Back Squat → Hack Squat • Walking Lunge → Leg Extension
-//  • Abdomen: Hanging Leg Raise, Sit-ups, Plank (luni, joi, vineri)
+//  • Abdomen: Hanging Leg Raise, Sit-ups, Plank (luni, joi, vineri) + Cable Crunch miercuri (cerut 2026-12-07)
 //  • Miercuri Opțiunea A: Engine Builder · Opțiunea B: Norvegianul 4×4
 //  • Miercuri Opțiunea C: AMRAP 10 min — Squats, Push-ups, Sit-ups
 
@@ -44,6 +44,8 @@ export const EX = {
     cue: 'Desfă frânghia jos, blochează 1 s.' },
   altCurl:    { name: 'Alternating Dumbbell Curl', kind: 'db', inc: 1, muscle: 'biceps',
     cue: 'Un braț pe rând, fără balans din trunchi.' },
+  cableCrunch: { name: 'Cable Crunch', kind: 'cb', inc: 2.5, muscle: 'abdomen', alt: ['Crunch la aparat', 'Weighted Crunch'],
+    cue: 'În genunchi, frânghia lângă tâmple, șoldurile fixe. Rulează coloana în jos, coatele spre coapse; strânge abdomenul 1 s, urcă lent.' },
 
   hackSquat:  { name: 'Hack Squat', kind: 'mc', inc: 5, main: true, muscle: 'cvadricepși', alt: ['Leg Press (picioare jos)', 'Belt Squat'],
     cue: 'Picioarele la lățimea umerilor, genunchii pe direcția vârfurilor. Coboară adânc, controlat; spatele lipit de spătar.' },
@@ -122,6 +124,7 @@ export const DAYS = {
     lifts: { label: 'Upper Body (forță)', rest: 90, list: [
       L('wPull', 4, 5, 8), L('pecDeck', 4, 12, 15), L('csRow', 4, 8, 10), L('seatedOhp', 3, 8, 10),
       L('facePull', 3, 12, 15), L('dbLat', 3, 12, 15), L('triRope', 3, 10, 12), L('altCurl', 3, 10, 12),
+      L('cableCrunch', 3, 12, 15),
     ] },
     conditioning: true,
     points: ['Ridică greu, cu intenție — lasă 1–2 repetări în rezervă la exercițiile principale.', 'Repetări de calitate, amplitudine completă.', 'Condiția trebuie să fie provocatoare, nu maximală.', 'Construiești forță și capacitate de lucru.'],
