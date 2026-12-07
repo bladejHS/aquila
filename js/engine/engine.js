@@ -314,6 +314,19 @@ export function liftOrder(st, list, date = iso()) {
   return Math.floor(weekIndex(st, date) / 4) % 2 ? [...lead, ...rest.reverse()] : list;
 }
 
+/* Volumul pe greutatea corpului (ex. 200 Push-ups): totalul se împarte în multe serii scurte, la ~50% din maxim,
+   ca fiecare serie să rămână curată și departe de cedare. Fără maxim testat pornim de la o serie prudentă. */
+const VOL_START = { pushup: 10, pullup: 3, situp: 15 };
+export function volumeTarget(st, id, total) {
+  const max = maxFor(st, id).value || 0;
+  const size = Math.max(id === 'pullup' ? 2 : 5, max ? Math.round(max * 0.5) : VOL_START[id] || 10);
+  const sets = Math.ceil(total / size);
+  let note = max ? `Serii de ~${size} (jumătate din maximul tău de ${max}). Te oprești cu 2–3 repetări înainte de cedare.` : `Nu ai încă un maxim testat: pornim cu serii de ${size}. Fă testul de repetări maxime ca seriile să se potrivească ție.`;
+  if (id === 'pullup' && max < 4) note += ' Dacă nu ieși cu repetări curate: bandă elastică, aparat asistat sau negative de 3–5 s.';
+  if (id === 'pushup' && max && max < 10) note += ' Când nu mai ies curat: mâinile pe bancă.';
+  return { size, sets, total, max, note };
+}
+
 /** Sesiune-cheie mâine? Atunci Zona 2 de azi se oprește la 5% derivă, nu la 10%. */
 export function keystoneTomorrow(day) {
   const next = DAY_KEYS[(DAY_KEYS.indexOf(day) + 1) % 7];

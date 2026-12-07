@@ -5,7 +5,7 @@ import {
   readiness, liftTarget, repTarget, runTarget, thresholdTarget, conditioningPick, engineTarget, norwegianTarget, amrapTarget,
   fmtLoad, sessionPrs, weekIndex, weekStats, isDeload, maxFor, latestBodyweight, bestE1rm,
   isTestWeek, isTestWeekIdx, dayPlan, weeksToTest, benchHistory, benchFmt, benchBetter, hrStatus, hrRanges, vo2Cooper,
-  cardioMode, MODES, vo2Rockport, REDS_Q, redsResult, loadStats, bodyStats, liftOrder, plyoTarget, PLYO_LEVELS,
+  cardioMode, MODES, vo2Rockport, REDS_Q, redsResult, loadStats, bodyStats, liftOrder, plyoTarget, PLYO_LEVELS, volumeTarget,
 } from './engine/engine.js';
 import { coachInsights, dayBrief, weeklyReport } from './engine/coach.js';
 import { runPhases, runAmrap, runEngine, startRest, stopRest, sound, chime, unlockAudio } from './ui/timer.js';
@@ -150,7 +150,7 @@ function components(D) {
   if (D.run || D.threshold) c.push('run');
   if (D.lifts) c.push('lift');
   if (D.conditioning || D.finisher) c.push('int');
-  if (D.core) c.push('core');
+  if (D.core || D.volume) c.push('core');
   if (D.recovery) c.push('rest');
   if (D.tests) c.push('test');
   return c;
@@ -222,6 +222,7 @@ function viewToday() {
   ${!D.liftsFirst && D.lifts ? liftsBlock(day, sess, opts) : ''}
   ${D.conditioning ? condBlock(sess, opts) : ''}
   ${!D.liftsFirst && D.finisher ? finBlock(sess, D, opts) : ''}
+  ${D.volume ? volBlock(day, sess) : ''}
   ${D.core ? coreBlock(day, sess, opts) : ''}
   ${D.recovery ? recBlock(sess) : ''}`}
   <div class="finish">${gate ? '' : sess?.done
@@ -266,6 +267,7 @@ function sessionParts(D, day, opts) {
   if (D.conditioning) { const k = ui.condPick || conditioningPick(st); P.push({ name: CONDITIONING[k].name, sub: CONDITIONING[k].sub, min: 25, cls: 'int', key: 'cond', done: (s) => !!s?.cond?.done }); }
   if (D.finisher) { const pl = D.finisher.plyo ? plyoTarget(st, opts) : null; P.push({ name: D.finisher.label, sub: pl ? `EMOM ${D.finisher.emom} min · ${pl.name}` : `EMOM ${D.finisher.emom || 10} min`, min: (D.finisher.emom || 10) + 2, cls: 'int', key: 'fin', done: (s) => !!s?.fin?.done }); }
   if (D.liftsFirst) { for (const k of ['lifts', 'fin']) { const i = P.findIndex((p) => p.key === k); if (i > 0) P.unshift(P.splice(i, 1)[0]); } }
+  if (D.volume) P.push({ name: 'Volum', sub: D.volume.list.map((x) => `${x.total} ${EX[x.id].name}`).join(' · '), min: 40, cls: 'core', key: 'vol', done: (s) => volDone(D, s) });
   if (D.core) P.push({ name: 'Abdomen', sub: D.core.list.map((x) => EX[x.id].name).join(' + '), min: 8, cls: 'core', key: 'core', done: (s) => D.core.list.every((x) => s?.core?.[x.id]?.sets?.every((y) => y.done)) });
   if (D.recovery) P.push({ name: 'Recovery & Mobility', sub: 'Mobilitate, stretching, respirație', min: 40, cls: 'rest', key: 'rec', done: (s) => Object.values(s?.rec?.items || {}).filter(Boolean).length >= 3 });
   return P;
@@ -383,6 +385,38 @@ function liftsBlock(day, sess, opts) {
   }).join('');
   const body = `<p class="mut" style="font-size:13px">Pauză ${D.lifts.rest} s între serii · ${opts.ready?.zone === 'amber' ? '2' : '1–2'} repetări în rezervă, fără cedare. ${PLAN.noDeload ? 'Notează RPE-ul pe fiecare serie: greutatea crește doar când același efort se simte mai ușor.' : 'Bifează seria și pornește pauza automat.'}</p>${exs}`;
   return blockWrap('lifts', 'lift', D.lifts.label, `${D.lifts.list.length} exerciții · ${doneSets}/${totalSets} serii`, totalSets && doneSets >= totalSets, body);
+}
+
+/* volum pe greutatea corpului (2026-12-07): 200 Push-ups, 60 Pull-ups, 200 Sit-ups în multe serii */
+const volSum = (e) => (e?.sets || []).filter((x) => x.done).reduce((a, x) => a + (+x.r || 0), 0);
+const volDone = (D, s) => D.volume.list.every((x) => volSum(s?.vol?.[x.id]) >= x.total);
+function volEntry(sess, id) {
+  sess.vol ||= {};
+  if (sess.vol[id]) return sess.vol[id];
+  const slot = DAYS[sess.day].volume.list.find((x) => x.id === id);
+  const t = volumeTarget(st, id, slot.total);
+  return (sess.vol[id] = { size: t.size, sets: Array.from({ length: t.sets }, (_, k) => ({ r: Math.min(t.size, slot.total - k * t.size), done: false })) });
+}
+function volBlock(day, sess) {
+  const D = DAYS[day];
+  const exs = D.volume.list.map((slot) => {
+    const ex = EX[slot.id]; const t = volumeTarget(st, slot.id, slot.total); const e = sess?.vol?.[slot.id];
+    const rows = e ? e.sets : Array.from({ length: t.sets }, (_, k) => ({ r: Math.min(t.size, slot.total - k * t.size), done: false }));
+    const got = volSum(e);
+    return `<div class="ex">
+      <div class="exh"><div class="n"><h4>${ex.name}</h4><p class="tg"><b>${got} / ${slot.total}</b> · ${rows.length} serii × ~${e?.size ?? t.size}</p></div>
+        <span class="act ${got >= slot.total ? 'load' : 'reps'}">${got >= slot.total ? 'gata' : 'volum'}</span></div>
+      <p class="note">${esc(t.note)}</p>
+      <div class="sets">${rows.map((x, i) => `<div class="set core ${x.done ? 'done' : ''}" style="grid-template-columns:26px 1fr 44px">
+        <span class="si">${i + 1}</span>${field(`data-v2="${slot.id}:${i}"`, x.r, 'Repetări', 'rep', 'numeric')}
+        <button class="chk ${x.done ? 'on' : ''}" data-a="volDone" data-id="${slot.id}" data-i="${i}" aria-label="Serie ${i + 1}">${I.check}</button></div>`).join('')}</div>
+      <div class="exmeta"><button class="linkbtn" data-a="cue" data-v="${slot.id}">Execuție</button><button class="linkbtn" data-a="volAdd" data-v="${slot.id}">+ serie</button></div>
+      ${ui.open.has('cue:' + slot.id) ? `<p class="cue">${esc(ex.cue)}</p>` : ''}
+    </div>`;
+  }).join('');
+  const done = !!sess && volDone(D, sess);
+  return blockWrap('vol', 'core', D.volume.label, D.volume.list.map((x) => `${volSum(sess?.vol?.[x.id])}/${x.total} ${EX[x.id].name}`).join(' · '), done,
+    `<p class="mut" style="font-size:13px">Multe serii scurte, fără cedare. Le poți face în circuit (o serie din fiecare, 60–90 s pauză) sau pe rând. Dacă o serie iese mai mică, scrie numărul real: totalul se recalculează, iar „+ serie” adaugă una nouă.</p>${exs}`);
 }
 
 /* abdomen & repetări maxime */
@@ -636,6 +670,7 @@ function dayInfoSheet(k) {
   if (D.lifts) h += `<h3 class="sec">${D.lifts.label}</h3><ul class="exlist">${D.lifts.list.map((s) => `<li class="${changed.has(s.id) ? 'new' : ''}"><span>${EX[s.id].name}${s.mode === 'max' ? ' · forță maximă' : s.mode === 'speed' ? ' · viteză' : ''}</span><span>${s.sets} × ${s.min === s.max ? s.min : `${s.min}–${s.max}`}</span></li>`).join('')}</ul><p class="mut mt8" style="font-size:13px">Pauză ${D.lifts.rest} s între serii.</p>`;
   if (D.conditioning) h += `<h3 class="sec">Conditioning</h3><ul class="bul"><li><b>Opțiunea A · Engine Builder:</b> 8 runde × 250 m ski/row, 45 s pauză.</li><li><b>Opțiunea B · Norvegianul 4×4:</b> 4 × 4 min la 85–95% FCmax, 3 min recuperare activă.</li><li><b>Opțiunea C · Hybrid Circuit:</b> AMRAP 10 min — 10 Squats, 10 Push-ups, 10 Sit-ups.</li></ul>`;
   if (D.finisher) { const F = finFor(D); h += `<h3 class="sec">${esc(F.label)}</h3><ul class="bul"><li>EMOM ${F.emom} min alternant: minute impare ${esc(F.odd)}, pare ${esc(F.even)}.</li>${F.plyo ? `<li>${esc(F.note)}</li>` : ''}</ul>`; }
+  if (D.volume) h += `<h3 class="sec">${D.volume.label}</h3><ul class="exlist">${D.volume.list.map((x) => { const t = volumeTarget(st, x.id, x.total); return `<li class="new"><span>${EX[x.id].name}</span><span>${x.total} în ${t.sets} × ~${t.size}</span></li>`; }).join('')}</ul>`;
   if (D.core) h += `<h3 class="sec">${D.core.label}</h3><ul class="exlist">${D.core.list.map((s) => { const t = repTarget(st, s.id, s.sets); return `<li class="${EX[s.id].pyr ? 'new' : ''}"><span>${EX[s.id].name}</span><span>${t.pyr ? `${t.pyr.join('·')} × 10 s` : `${s.sets} × ${t.per ?? '—'}${EX[s.id].kind === 'hold' ? ' s' : ''}`}</span></li>`; }).join('')}</ul>`;
   if (D.recovery) h += `<h3 class="sec">Rutina</h3><ul class="bul">${D.recovery.map((x) => `<li>${x.t}</li>`).join('')}</ul>`;
   h += `<h3 class="sec">Puncte de coaching</h3><ul class="bul">${D.points.map((p) => `<li>${p}</li>`).join('')}</ul>`;
@@ -720,6 +755,7 @@ function summary(s) {
   if (s.run?.done) p.push(`${s.run.min} min alergare`);
   if (s.thr?.done) p.push(s.thr.easySwap ? 'prag → ușor' : `${s.thr.reps}×${s.thr.min}′ ${PLAN.sub_threshold ? 'sub-prag' : 'prag'}`);
   if (sets) p.push(`${sets} serii`);
+  for (const [id, e] of Object.entries(s.vol || {})) { const n = volSum(e); if (n) p.push(`${n} ${EX[id].name}`); }
   if (s.cond?.done) p.push(CONDITIONING[s.cond.opt].name);
   if (s.fin?.done) p.push(s.fin.plyo != null ? 'pliometrie' : 'EMOM');
   if (s.rec) p.push('recuperare');
@@ -1386,6 +1422,14 @@ const actions = {
     persist(); render();
     if (x.done) { const main = EX[id].main; startRest(main ? st.settings.restMain : st.settings.restAcc, EX[id].name); }
   },
+  volDone: (el) => {
+    const s = ensureSess(curDay()); const id = el.dataset.id; const i = +el.dataset.i; const e = volEntry(s, id);
+    e.sets[i].r = numOr(readRow(`[data-v2="${id}:${i}"]`) ?? e.sets[i].r); e.sets[i].done = !e.sets[i].done;
+    if (e.sets[i].done) { haptic(12); ui.justSet = `[data-a="volDone"][data-id="${id}"][data-i="${i}"]`; }
+    persist(); render();
+    if (e.sets[i].done) startRest(id === 'pullup' ? 90 : 60, EX[id].name);
+  },
+  volAdd: (el) => { const s = ensureSess(curDay()); const e = volEntry(s, el.dataset.v); e.sets.push({ r: e.size, done: false }); persist(); render(); },
   coreDone: (el) => {
     const s = ensureSess(curDay()); const id = el.dataset.id; const i = +el.dataset.i; const e = coreEntry(s, id);
     e.sets[i].r = numOr(readRow(`[data-c="${id}:${i}"]`) ?? e.sets[i].r); e.sets[i].done = !e.sets[i].done;
@@ -1659,6 +1703,9 @@ document.addEventListener('change', (e) => {
     // greutatea scrisă la o serie se propagă la seriile următoare încă nefăcute
     if (k === 'w') for (let j = +i + 1; j < e2.sets.length; j++) if (!e2.sets[j].done) { e2.sets[j].w = numOr(t.value); const inp = document.querySelector(`[data-l="${id}:${j}:w"]`); if (inp) inp.value = t.value; }
     persist(); return;
+  }
+  if (t.dataset.v2) {
+    const [id, i] = t.dataset.v2.split(':'); const s = ensureSess(curDay()); volEntry(s, id).sets[+i].r = numOr(t.value); persist(); return;
   }
   if (t.dataset.c) {
     const [id, i] = t.dataset.c.split(':'); const s = ensureSess(curDay()); const e2 = coreEntry(s, id);

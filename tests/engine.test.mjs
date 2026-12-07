@@ -20,21 +20,21 @@ test('lift: no history → start', () => {
 
 test('lift: all top of range → add load, reset reps', () => {
   const s = mk();
-  s.sessions.push({ id: 'a', date: ago(7), day: 'mon', done: true, lifts: { bench: { sets: Array(4).fill(0).map(() => ({ w: 80, r: 8, done: true })) } } });
+  s.sessions.push({ id: 'a', date: ago(7), day: 'mon', done: true, lifts: { [benchSlot.id]: { sets: Array(4).fill(0).map(() => ({ w: 80, r: 8, done: true })) } } });
   const t = liftTarget(s, 'mon', benchSlot);
-  assert.equal(t.action, 'load'); assert.equal(t.w, 82.5); assert.deepEqual(t.reps, [6, 6, 6, 6]);
+  assert.equal(t.action, 'load'); assert.equal(t.w, 82); assert.deepEqual(t.reps, [6, 6, 6, 6]);
 });
 
 test('lift: within range → +1 rep per set, same load', () => {
   const s = mk();
-  s.sessions.push({ id: 'a', date: ago(7), day: 'mon', done: true, lifts: { bench: { sets: [8, 7, 6, 6].map((r) => ({ w: 80, r, done: true })) } } });
+  s.sessions.push({ id: 'a', date: ago(7), day: 'mon', done: true, lifts: { [benchSlot.id]: { sets: [8, 7, 6, 6].map((r) => ({ w: 80, r, done: true })) } } });
   const t = liftTarget(s, 'mon', benchSlot);
   assert.equal(t.action, 'reps'); assert.equal(t.w, 80); assert.deepEqual(t.reps, [8, 8, 7, 7]);
 });
 
 test('lift: two failing sessions → reset −10%', () => {
   const s = mk();
-  for (const d of [7, 14]) s.sessions.push({ id: 'x' + d, date: ago(d), day: 'mon', done: true, lifts: { bench: { sets: [6, 5, 4, 4].map((r) => ({ w: 100, r, done: true })) } } });
+  for (const d of [7, 14]) s.sessions.push({ id: 'x' + d, date: ago(d), day: 'mon', done: true, lifts: { [benchSlot.id]: { sets: [6, 5, 4, 4].map((r) => ({ w: 100, r, done: true })) } } });
   const t = liftTarget(s, 'mon', benchSlot);
   assert.equal(t.action, 'reset'); assert.equal(t.w, 90);
 });
@@ -56,9 +56,9 @@ test('chest swaps: Wed Pec Deck, Fri Decline + Hammer, sets unchanged', () => {
 
 test('lift: red readiness drops a set and 10%', () => {
   const s = mk();
-  s.sessions.push({ id: 'a', date: ago(7), day: 'mon', done: true, lifts: { bench: { sets: [8, 7, 6, 6].map((r) => ({ w: 80, r, done: true })) } } });
+  s.sessions.push({ id: 'a', date: ago(7), day: 'mon', done: true, lifts: { [benchSlot.id]: { sets: [8, 7, 6, 6].map((r) => ({ w: 80, r, done: true })) } } });
   const t = liftTarget(s, 'mon', benchSlot, { ready: { zone: 'red' } });
-  assert.equal(t.sets, 3); assert.equal(t.w, 72.5);
+  assert.equal(t.sets, 3); assert.equal(t.w, 72);
 });
 
 test('core weekly: HLR 5 +2, plank 45 +10 s', () => {
@@ -82,8 +82,8 @@ test('sit-ups: test max, 60%, +2/week when all sets hit, cap 70%, retest after 3
   assert.equal(repTarget(s, 'situp', 4).mode, 'test');
 });
 
-test('ab days: sit-ups Mon/Thu x4, HLR Mon/Fri, plank Thu/Fri', () => {
-  assert.deepEqual(DAYS.mon.core.list.map((x) => x.id), ['hlr', 'situp']);
+test('ab days: sit-ups Thu x4 (Mon: 200 in the volume block), HLR Mon/Fri, plank Thu/Fri', () => {
+  assert.deepEqual(DAYS.mon.core.list.map((x) => x.id), ['hlr']);
   assert.deepEqual(DAYS.thu.core.list.map((x) => x.id), ['situp', 'plank']);
   assert.deepEqual(DAYS.fri.core.list.map((x) => x.id), ['hlr', 'plank']);
   for (const d of ['mon', 'thu', 'fri']) for (const x of DAYS[d].core.list) assert.equal(x.sets, x.id === 'situp' ? 4 : 2);
@@ -132,8 +132,8 @@ test('conditioning rotates weekly', () => {
 
 test('PR detection + coach runs', () => {
   const s = mk();
-  s.sessions.push({ id: 'a', date: ago(7), day: 'mon', done: true, lifts: { bench: { sets: [{ w: 80, r: 8, done: true }] } } });
-  const n = { id: 'b', date: ago(0), day: 'mon', done: true, lifts: { bench: { sets: [{ w: 85, r: 8, done: true }] } } };
+  s.sessions.push({ id: 'a', date: ago(7), day: 'mon', done: true, lifts: { [benchSlot.id]: { sets: [{ w: 80, r: 8, done: true }] } } });
+  const n = { id: 'b', date: ago(0), day: 'mon', done: true, lifts: { [benchSlot.id]: { sets: [{ w: 85, r: 8, done: true }] } } };
   s.sessions.push(n);
   assert.equal(sessionPrs(s, n).length, 1);
   assert.ok(coachInsights(s).length > 0);
@@ -141,8 +141,8 @@ test('PR detection + coach runs', () => {
 
 test('reduced (deload) sessions are not a progression baseline', () => {
   const s = mk();
-  s.sessions.push({ id: 'n', date: ago(14), day: 'mon', done: true, lifts: { bench: { sets: [8, 7, 6, 6].map((r) => ({ w: 80, r, done: true })) } } });
-  s.sessions.push({ id: 'd', date: ago(7), day: 'mon', done: true, lifts: { bench: { plan: { action: 'deload' }, sets: [6, 6].map((r) => ({ w: 72.5, r, done: true })) } } });
+  s.sessions.push({ id: 'n', date: ago(14), day: 'mon', done: true, lifts: { [benchSlot.id]: { sets: [8, 7, 6, 6].map((r) => ({ w: 80, r, done: true })) } } });
+  s.sessions.push({ id: 'd', date: ago(7), day: 'mon', done: true, lifts: { [benchSlot.id]: { plan: { action: 'deload' }, sets: [6, 6].map((r) => ({ w: 72.5, r, done: true })) } } });
   assert.equal(liftTarget(s, 'mon', benchSlot).w, 80);
 });
 
@@ -208,7 +208,7 @@ test('load stats: sRPE and monotony', async () => {
 test('xp: levels, session xp, badges', async () => {
   const { levelOf, sessionXp, earnedBadges } = await import('../js/engine/xp.js');
   assert.equal(levelOf(0).level, 1); assert.equal(levelOf(500).level, 2); assert.equal(levelOf(1499).level, 2); assert.equal(levelOf(1500).level, 3);
-  const s = { done: true, lifts: { bench: { sets: [{ done: true }, { done: true }, { done: false }] } }, core: {}, run: { done: true }, prs: [{ text: 'x' }], readiness: {} };
+  const s = { done: true, lifts: { [benchSlot.id]: { sets: [{ done: true }, { done: true }, { done: false }] } }, core: {}, run: { done: true }, prs: [{ text: 'x' }], readiness: {} };
   assert.equal(sessionXp(s).total, 100 + 10 + 20 + 50 + 25);
   const st = mk(); st.xp = 0; st.badges = {}; st.races = []; st.bench = []; st.chal = {}; st.chalManual = {}; st.disc = { nofap: { start: null, best: 0, resets: [] }, dopa: { started: null, days: {} } };
   st.sessions.push({ id: 'a', date: ago(1), day: 'mon', done: true, lifts: {}, core: {}, prs: [{ text: 'pr' }] });

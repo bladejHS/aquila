@@ -2,18 +2,30 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { blank } from '../js/engine/store.js';
 import { DAYS, DAY_KEYS, EX, PLAN, usePlan } from '../js/data/program.js';
-import { liftTarget, runTarget, thresholdTarget, plyoTarget, isTestWeekIdx, keystoneTomorrow } from '../js/engine/engine.js';
+import { liftTarget, runTarget, thresholdTarget, plyoTarget, isTestWeekIdx, keystoneTomorrow, volumeTarget } from '../js/engine/engine.js';
 import { iso, addDays } from '../js/engine/util.js';
 
-usePlan('uha');
+usePlan('uha', true);
 const mk = () => { const s = blank(); s.profile = { name: 'T', age: 23, weight: 134, hrMax: 192, start: iso(addDays(new Date(), -30)) }; return s; };
 const ago = (n) => iso(addDays(new Date(), -n));
 const all = () => DAY_KEYS.flatMap((k) => DAYS[k].lifts?.list || []);
 
-test('uha: default plan, Hybrid365 cannot be picked', () => {
-  assert.equal(blank().settings.plan, 'uha');
-  assert.equal(usePlan('h365').id, 'uha');
+test('Hybrid365 is the default again, Viada is hidden', () => {
+  assert.equal(blank().settings.plan, 'h365');
+  assert.equal(usePlan('uha').id, 'h365');
+  assert.equal(DAYS.mon.volume.list.map((x) => x.total).join(), '200,60,200');
+  assert.ok(!DAYS_KEYS_LIFTS().some((id) => ['bench', 'cgBench'].includes(id)));
+  usePlan('uha', true);
   assert.equal(PLAN.id, 'uha');
+});
+function DAYS_KEYS_LIFTS() { return DAY_KEYS.flatMap((k) => DAYS[k].lifts?.list || []).map((x) => x.id); }
+
+test('volume: 200 push-ups split into many short sets', () => {
+  const s = mk();
+  let t = volumeTarget(s, 'pushup', 200); assert.equal(t.size, 10); assert.equal(t.sets, 20);
+  s.tests.push({ date: ago(3), ex: 'pushup', value: 30 });
+  t = volumeTarget(s, 'pushup', 200); assert.equal(t.size, 15); assert.equal(t.sets, 14);
+  t = volumeTarget(s, 'pullup', 60); assert.equal(t.size, 3); assert.equal(t.sets, 20);
 });
 
 test('uha: no squat, bench, close-grip bench or skull crushers', () => {

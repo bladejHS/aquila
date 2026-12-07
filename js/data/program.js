@@ -107,10 +107,12 @@ const H365 = {
     tone: 'mix', focus: 'Bază aerobă + forță pentru partea superioară',
     run: { type: 'easy', min: 30, max: 45, label: 'Alergare ușoară (Zona 2)', goal: 'Bază aerobă, anduranță și recuperare' },
     lifts: { label: 'Upper Body (forță)', rest: 90, list: [
-      L('bench', 4, 6, 8), L('pullLat', 4, 6, 10), L('lowHighDb', 3, 12, 15), L('csRow', 3, 8, 10),
+      L('inclineDb', 4, 6, 8), L('pullLat', 4, 6, 10), L('lowHighDb', 3, 12, 15), L('csRow', 3, 8, 10),
       L('latRaise', 3, 12, 15), L('triPush', 3, 10, 12), L('biCurl', 3, 10, 12),
     ] },
-    core: { label: 'Abdomen', list: [L('hlr', 2, 0, 0), L('situp', 4, 0, 0)] },
+    // 2026-12-07: volumul cerut de sportiv, în multe serii (sit-ups-urile de aici înlocuiesc cele 4 serii de abdomen)
+    volume: { label: 'Volum: Push-ups · Pull-ups · Sit-ups', list: [{ id: 'pushup', total: 200 }, { id: 'pullup', total: 60 }, { id: 'situp', total: 200 }] },
+    core: { label: 'Abdomen', list: [L('hlr', 2, 0, 0)] },
     points: ['Alergarea rămâne UȘOARĂ — stai în Zona 2.', 'Tempo controlat și amplitudine completă la ridicări.', 'Construiești elan pentru săptămână, nu oboseală.'],
     progression: ['+5–10 min la alergare în fiecare săptămână.', 'Ridicări: întâi repetări, apoi greutate.'],
   },
@@ -150,7 +152,7 @@ const H365 = {
     tone: 'lift', focus: 'Forță maximă + putere explozivă',
     lifts: { label: 'Upper Body (forță + putere)', rest: 90, list: [
       L('declinePress', 5, 3, 5), L('wPull', 4, 4, 6), L('hammerPress', 4, 6, 8), L('csRow', 4, 6, 8),
-      L('pushPress', 4, 3, 5), L('cgBench', 3, 8, 10), L('bbCurl', 3, 8, 10), L('triOh', 3, 10, 12),
+      L('pushPress', 4, 3, 5), L('triPush', 3, 10, 12), L('bbCurl', 3, 8, 10), L('triOh', 3, 10, 12),
     ] },
     finisher: { label: 'Power Finisher', emom: 10, odd: '6 Med Ball Chest Throws', even: '8 Plyo Push-ups' },
     core: { label: 'Abdomen', list: [L('hlr', 2, 0, 0), L('plank', 2, 0, 0)] },
@@ -279,17 +281,18 @@ const UHA_LADDER = [
 ];
 
 export const PLANS = {
-  uha: { id: 'uha', name: 'The Ultimate Hybrid Athlete', sub: 'Sistemul lui Alex Viada: sesiuni-cheie primele, forță maximă + viteză, hipertrofie la 1–2 RIR, sub-prag și Zona 2 oprită la derivă.',
+  // ascuns din nou pe 2026-12-07 (seara), la cererea sportivului
+  uha: { id: 'uha', name: 'The Ultimate Hybrid Athlete', hidden: true, sub: 'Sistemul lui Alex Viada: sesiuni-cheie primele, forță maximă + viteză, hipertrofie la 1–2 RIR, sub-prag și Zona 2 oprită la derivă.',
     days: UHA, ladder: UHA_LADDER, sub_threshold: true, noTestWeeks: true, noDeload: true,
     frame: [['lift', 2, 'forță: lower luni, upper joi'], ['low', 1, 'viteză + pliometrie: vineri'], ['run', 3, 'Zona 2: miercuri, vineri, lunga'], ['int', 1, 'sub-prag: marți']] },
-  h365: { id: 'h365', name: 'Hybrid365', hidden: true, sub: 'Cadrul run-focused cu modificările tale.', days: H365, ladder: H365_LADDER,
+  h365: { id: 'h365', name: 'Hybrid365', sub: 'Cadrul run-focused cu modificările tale.', days: H365, ladder: H365_LADDER,
     frame: [['run', 3, 'alergări: ușoară, prag, lungă'], ['lift', 3, 'upper: forță + hipertrofie'], ['low', 1, 'lower: performanță'], ['int', 1, 'condiție hibridă']] },
 };
-export const DEFAULT_PLAN = 'uha';
-export const DAYS = { ...UHA };
-export let THRESHOLD_LADDER = UHA_LADDER;
-export let PLAN = PLANS.uha;
-/** Hybrid365 is hidden (2026-12-07): a hidden plan id falls back to the default. */
+export const DEFAULT_PLAN = 'h365';
+export const DAYS = { ...H365 };
+export let THRESHOLD_LADDER = H365_LADDER;
+export let PLAN = PLANS.h365;
+/** A hidden plan id (Viada, since 2026-12-07 evening) falls back to the default. */
 export function usePlan(id, allowHidden = false) {
   const P = PLANS[id] && (allowHidden || !PLANS[id].hidden) ? PLANS[id] : PLANS[DEFAULT_PLAN];
   for (const k of Object.keys(P.days)) DAYS[k] = P.days[k];
