@@ -11,7 +11,7 @@ const mk = () => { const s = blank(); s.profile = { name: 'T', age: 23, weight: 
 const ago = (n) => iso(addDays(new Date(), -n));
 // these tests cover the Hybrid365 rules; the Viada plan has its own file
 usePlan('h365', true);
-const benchSlot = DAYS.mon.lifts.list[0];
+const benchSlot = { id: 'inclineDb', sets: 4, min: 6, max: 8 };
 
 test('lift: no history → start', () => {
   const t = liftTarget(mk(), 'mon', benchSlot);
@@ -148,7 +148,7 @@ test('reduced (deload) sessions are not a progression baseline', () => {
 
 test('dumbbell isolation rounds to its own increment', () => {
   const s = mk();
-  const slot = DAYS.mon.lifts.list.find((x) => x.id === 'latRaise');
+  const slot = { id: 'latRaise', sets: 3, min: 12, max: 15 };
   s.sessions.push({ id: 'l', date: ago(7), day: 'mon', done: true, lifts: { latRaise: { sets: [15, 15, 15].map((r) => ({ w: 12, r, done: true })) } } });
   assert.equal(liftTarget(s, 'mon', slot).w, 13);
 });

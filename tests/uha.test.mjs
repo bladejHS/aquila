@@ -14,6 +14,7 @@ test('Hybrid365 is the default again, Viada is hidden', () => {
   assert.equal(blank().settings.plan, 'h365');
   assert.equal(usePlan('uha').id, 'h365');
   assert.equal(DAYS.mon.volume.list.map((x) => x.total).join(), '200,60,200');
+  assert.equal(DAYS.mon.lifts, undefined);
   assert.ok(!DAYS_KEYS_LIFTS().some((id) => ['bench', 'cgBench'].includes(id)));
   usePlan('uha', true);
   assert.equal(PLAN.id, 'uha');

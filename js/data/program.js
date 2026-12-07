@@ -103,18 +103,14 @@ const L = (id, sets, min, max, extra = {}) => ({ id, sets, min, max, ...extra })
 // Planul Hybrid365 (ascuns din 2026-12-07; păstrat ca să poată fi readus)
 const H365 = {
   mon: {
-    n: 1, name: 'Luni', title: 'Easy Run + Upper', short: 'Ușor + Upper',
-    tone: 'mix', focus: 'Bază aerobă + forță pentru partea superioară',
+    n: 1, name: 'Luni', title: 'Easy Run + Volum', short: 'Ușor + Volum',
+    tone: 'mix', focus: 'Bază aerobă + volum pe greutatea corpului',
     run: { type: 'easy', min: 30, max: 45, label: 'Alergare ușoară (Zona 2)', goal: 'Bază aerobă, anduranță și recuperare' },
-    lifts: { label: 'Upper Body (forță)', rest: 90, list: [
-      L('inclineDb', 4, 6, 8), L('pullLat', 4, 6, 10), L('lowHighDb', 3, 12, 15), L('csRow', 3, 8, 10),
-      L('latRaise', 3, 12, 15), L('triPush', 3, 10, 12), L('biCurl', 3, 10, 12),
-    ] },
-    // 2026-12-07: volumul cerut de sportiv, în multe serii (sit-ups-urile de aici înlocuiesc cele 4 serii de abdomen)
+    // 2026-12-07: volumul cerut de sportiv, în multe serii, în locul upper-ului cu greutăți (sit-ups-urile înlocuiesc și cele 4 serii de abdomen)
     volume: { label: 'Volum: Push-ups · Pull-ups · Sit-ups', list: [{ id: 'pushup', total: 200 }, { id: 'pullup', total: 60 }, { id: 'situp', total: 200 }] },
     core: { label: 'Abdomen', list: [L('hlr', 2, 0, 0)] },
-    points: ['Alergarea rămâne UȘOARĂ — stai în Zona 2.', 'Tempo controlat și amplitudine completă la ridicări.', 'Construiești elan pentru săptămână, nu oboseală.'],
-    progression: ['+5–10 min la alergare în fiecare săptămână.', 'Ridicări: întâi repetări, apoi greutate.'],
+    points: ['Alergarea rămâne UȘOARĂ — stai în Zona 2.', 'Volumul în serii scurte, curate, departe de cedare.', 'Construiești elan pentru săptămână, nu oboseală.'],
+    progression: ['+5–10 min la alergare în fiecare săptămână.', 'Seriile cresc singure când îți crește maximul la test.'],
   },
   tue: {
     n: 2, name: 'Marți', title: 'Threshold Run', short: 'Prag',
