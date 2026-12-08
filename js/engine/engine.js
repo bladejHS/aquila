@@ -1,6 +1,6 @@
 // Motorul de progresie AQUILA — aplică regulile Hybrid365 sesiune cu sesiune.
 import { EX, DAYS, DAY_KEYS, TEST_DAYS, TESTS, THRESHOLD_LADDER, ENGINE_LADDER, AMRAP_STATIONS, CORE_WEEKLY, PLAN } from '../data/program.js';
-import { roundTo, e1rm, clamp, daysBetween, iso, parseIso, mondayOf, zones, hrMaxFromAge } from './util.js';
+import { roundTo, e1rm, brzycki, fmtPace, clamp, daysBetween, iso, parseIso, addDays, mondayOf, zones, hrMaxFromAge } from './util.js';
 import { startMonday } from './store.js';
 
 /* ───────── utilitare istoric ───────── */
@@ -14,13 +14,86 @@ export const isDeload = (st, date = iso()) => st.deload.includes(weekIndex(st, d
 /* ───────── săptămâna de test: automat la fiecare a 8-a săptămână, sau pornită manual ───────── */
 export const TEST_EVERY = 8;
 // Viada: fără teste maximale dese; maximul de antrenament vine din seriile obișnuite, testele rămân doar la cerere.
-export const isTestWeekIdx = (st, w) => st.testWeeks.includes(w) || (!PLAN.noTestWeeks && (w + 1) % TEST_EVERY === 0 && !st.testSkip.includes(w));
+const weekDate = (st, w) => iso(addDays(parseIso(startMonday(st)), w * 7));
+// Macrociclul ghidului: testul cade în săptămâna 24; celelalte planuri testează la fiecare a 8-a săptămână.
+const autoTest = (st, w) => (PLAN.macro ? macroPhase(st, weekDate(st, w)).test : !PLAN.noTestWeeks && (w + 1) % TEST_EVERY === 0);
+export const isTestWeekIdx = (st, w) => st.testWeeks.includes(w) || (autoTest(st, w) && !st.testSkip.includes(w));
 export const isTestWeek = (st, date = iso()) => isTestWeekIdx(st, weekIndex(st, date));
-export const dayPlan = (st, day, date = iso()) => (isTestWeek(st, date) && TEST_DAYS[day]) || DAYS[day];
+export const testDays = () => PLAN.testDays || TEST_DAYS;
+export const dayPlan = (st, day, date = iso()) => (isTestWeek(st, date) && testDays()[day]) || DAYS[day];
 export function weeksToTest(st, date = iso()) {
   const w = weekIndex(st, date);
-  for (let i = 0; i < 20; i++) if (isTestWeekIdx(st, w + i)) return i;
+  for (let i = 0; i < 30; i++) if (isTestWeekIdx(st, w + i)) return i;
   return null;
+}
+
+/* ───────── macrociclul de 24 de săptămâni (ghidul Viada, Programul Final) ───────── */
+// Blocul 1 fundație (1–6), 2 motor aerob și prag (7–12), 3 kickboxing și putere (13–18),
+// 4 integrare (19–21 sesiuni combinate, 22–23 volum −35% cu aceeași intensitate, 24 test).
+export const BLOCKS = [
+  { n: 1, name: 'Fundație universală', focus: 'Forță, hipertrofie și bază aerobă (Zona 2 + înot). Kickboxing și prag la nivel tehnic, RPE 7,5–8.' },
+  { n: 2, name: 'Motor aerob, viteză & prag 5K/10K', focus: 'Accent pe alergare: sub-pragul trece luni, în prospețime maximă; hipertrofia de vineri scade la 2 serii; forța pe picioare la menținere.' },
+  { n: 3, name: 'Pivotare specifică & putere explozivă', focus: 'Accent pe kickboxing, pliometrie și rezistența la flotări/abdomene. Forța: 2 sesiuni scurte la peste 90%, fără febră musculară; alergarea la jumătate din volum.' },
+  { n: 4, name: 'Integrare & peaking', focus: 'Săptămânile 19–21: sesiuni combinate (forță urmată de alergare, sparring după efort). 22–23: volum −35%, aceeași intensitate. 24: testare.' },
+];
+export function macroPhase(st, date = iso()) {
+  const start = st.settings?.uhaStart || startMonday(st);
+  const idx = Math.floor(daysBetween(start, iso(mondayOf(parseIso(date)))) / 7);
+  const i = ((idx % 24) + 24) % 24; const week = i + 1;
+  const block = Math.min(4, Math.floor(i / 6) + 1);
+  return { week, block, cycle: Math.floor(idx / 24) + 1, combo: week >= 19 && week <= 21, taper: week === 22 || week === 23, test: week === 24, info: BLOCKS[block - 1] };
+}
+const phaseNow = (st, date) => (PLAN.macro ? macroPhase(st, date) : null);
+
+/* ───────── Training Max: calibrare (Brzycki), apoi regula de promovare ───────── */
+export const TM_KEY = { hackSquat: 'tmHack', rdl: 'tmRdl', declinePress: 'tmDecline', ohp: 'tmOhp' };
+const TM_STEP = { hackSquat: 5, rdl: 5, declinePress: 2.5, ohp: 2.5 };
+const slotFor = (exId) => { for (const k of DAY_KEYS) { const sl = DAYS[k].lifts?.list.find((x) => x.id === exId && x.pct); if (sl) return sl; } return null; };
+export function tmInfo(st, exId, slot = slotFor(exId)) {
+  const step = TM_STEP[exId] || 2.5;
+  const cal = st.bench.filter((b) => b.key === TM_KEY[exId] && b.value).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
+  let tm = cal?.value || 0; let from = cal?.date || null; let src = cal ? 'calib' : null;
+  if (!tm) {
+    // fără calibrare salvată: cea mai bună serie curată (≤ 10 repetări, sub RPE 10) din istoric
+    for (const s of st.sessions) {
+      const e = s.lifts?.[exId]; if (!s.done || !e || e.swap) continue;
+      for (const x of e.sets) if (x.done && !(+x.rpe >= 10)) { const v = brzycki(+x.w, +x.r); if (v > tm) { tm = v; from = s.date; src = 'sets'; } }
+    }
+  }
+  if (!tm) return { tm: null, streak: 0, bumps: 0, step, cap: (slot?.rpe || 8) - 1 };
+  tm = roundTo(tm, 0.5);
+  const cap = (slot?.rpe || 8) - 1;
+  let streak = 0, first = null, bumps = 0;
+  const later = st.sessions.filter((s) => s.done && s.date >= from && s.lifts?.[exId]?.plan?.tm != null && !s.lifts[exId].swap).sort((a, b) => (a.date < b.date ? -1 : 1));
+  for (const s of later) {
+    const e = s.lifts[exId]; if (Math.abs(e.plan.tm - tm) > 0.01 || ['ease', 'deload', 'brake'].includes(e.plan.action)) continue;
+    const sets = e.sets.filter((x) => x.done); const rpes = sets.map((x) => +x.rpe).filter(Boolean);
+    const ok = sets.length >= (e.plan.sets || 1) && sets.every((x) => +x.r >= (slot?.min || 1)) && rpes.length === sets.length && Math.max(...rpes) <= cap;
+    if (!ok) { streak = 0; first = null; continue; }
+    streak++; first ||= s.date;
+    if (streak >= 3 && daysBetween(first, s.date) >= 14) { tm += step; bumps++; streak = 0; first = null; }
+  }
+  return { tm, src, from, streak, bumps, step, cap };
+}
+
+/* ───────── ritmul de 5K (VT2) și zonele personale (VT1, prag) ───────── */
+const lastBench = (st, key) => st.bench.filter((b) => b.key === key && b.value).sort((a, b) => (a.date < b.date ? 1 : -1))[0] || null;
+export function paceInfo(st) {
+  const cal = lastBench(st, 'vt2'); if (!cal) return null;
+  let pace = cal.value, streak = 0, bumps = 0;
+  const thr = st.sessions.filter((s) => s.done && s.date > cal.date && s.thr?.done && !s.thr.easySwap && !s.thr.reduced).sort((a, b) => (a.date < b.date ? -1 : 1));
+  for (const s of thr) {
+    // promovare: 3 sesiuni la rând cu RPE ≤ 7 (ținta e 8) și toate repetările → ritmul de 5K scade cu 4 s/km
+    if (s.thr.rpe && s.thr.rpe <= 7 && s.thr.allReps !== false) { streak++; if (streak >= 3) { pace -= 4; bumps++; streak = 0; } } else streak = 0;
+  }
+  return { pace, from: cal.date, streak, bumps, sub: [Math.round(pace / 0.94), Math.round(pace / 0.92)], vo2: lastBench(st, 'vvo2')?.value || null };
+}
+export function myZones(st) {
+  const z = zones(st.profile?.hrMax || hrMaxFromAge(st.profile?.age || 30), st.profile?.hrRest);
+  const vt1 = lastBench(st, 'vt1')?.value; const lthr = lastBench(st, 'lthr')?.value;
+  if (vt1) z.z2 = [vt1 - 12, vt1];
+  if (lthr) z.thr = [Math.round(lthr * 0.95), lthr];
+  return { ...z, vt1: vt1 || null, lthr: lthr || null };
 }
 
 /* ───────── rezultate de test ───────── */
@@ -44,10 +117,13 @@ export function benchFmt(key, v) {
   if (T.kind === 'amrap') return `${v} rep`;
   if (T.kind === 'time') return `${Math.floor(v / 60)}:${String(Math.round(v % 60)).padStart(2, '0')}`;
   if (T.kind === 'z2') return `${v} km`;
+  if (T.kind === 'tm') return `TM ${Math.round(v)} kg`;
+  if (T.kind === 'hr') return `${v} bpm`;
+  if (T.kind === 'pace') return `${fmtPace(v)} /km`;
   return String(v);
 }
-// mai mare = mai bine, cu excepția timpului
-export const benchBetter = (key, a, b) => (TESTS[key].kind === 'time' ? a < b : a > b);
+// mai mare = mai bine, cu excepția timpului și a ritmului
+export const benchBetter = (key, a, b) => (['time', 'pace'].includes(TESTS[key].kind) ? a < b : a > b);
 
 /* ───────── încadrarea în zona de puls ───────── */
 export function hrStatus(hr, range) {
@@ -57,8 +133,7 @@ export function hrStatus(hr, range) {
   return { k: 'in', d: 0 };
 }
 export function hrRanges(st) {
-  const hrMax = st.profile?.hrMax || hrMaxFromAge(st.profile?.age || 30);
-  return zones(hrMax, st.profile?.hrRest);
+  return myZones(st);
 }
 
 const stepFor = (kind, w) => {
@@ -224,11 +299,38 @@ export function bestE1rm(st, exId) {
   return best;
 }
 
+/** Ghidul: seriile de forță se fac pe procente din TM; greutatea urcă doar prin regula de promovare. */
+function pctTarget(st, slot, opts) {
+  const ex = EX[slot.id]; const info = tmInfo(st, slot.id, slot); const ph = phaseNow(st);
+  let sets = ph?.taper ? Math.max(2, Math.round(slot.sets * 0.65)) : slot.sets;
+  const reps = slot.mode === 'speed' ? slot.min : slot.max;
+  const pctTxt = `${Math.round(slot.pct * 1000) / 10}% din TM`;
+  if (!info.tm) {
+    return { w: null, reps: Array(sets).fill(reps), sets, action: 'start', tm: null,
+      note: `Calibrare: urcă în trepte până la un ${slot.mode === 'speed' ? '5RM' : '3RM sau 5RM'} curat (fără grind) și notează greutatea, repetările și RPE-ul. Din seria ta HYBRID calculează TM-ul (Brzycki), apoi lucrezi la ${pctTxt}.` };
+  }
+  const w = roundLoad(ex.kind, info.tm * slot.pct, ex.inc);
+  const last = doneSessions(st).find((s) => s.lifts?.[slot.id]?.sets?.some((x) => x.done));
+  const promoted = last?.lifts[slot.id].plan?.tm != null && last.lifts[slot.id].plan.tm < info.tm;
+  let action = promoted ? 'load' : 'hold';
+  let note = `${pctTxt}: TM ${info.tm} kg${promoted ? ` — promovat de la ${last.lifts[slot.id].plan.tm} kg` : ''}. Greutatea rămâne până la 3 sesiuni în 2+ săptămâni cu RPE ≤ ${info.cap} (acum ${info.streak}/3).`;
+  // regula de frânare: data trecută RPE-ul a sărit cu 2 peste țintă → o serie mai puțin azi
+  const lastRpe = last ? Math.max(0, ...last.lifts[slot.id].sets.filter((x) => x.done).map((x) => +x.rpe || 0)) : 0;
+  if (slot.rpe && lastRpe >= slot.rpe + 2 && daysBetween(last.date, iso()) <= 10) { sets = Math.max(2, sets - 1); action = 'brake'; note = `Frânare: data trecută RPE ${lastRpe}, cu 2 peste țintă. Azi o serie mai puțin, aceeași greutate. ${note}`; }
+  if (ph?.taper) note = `Săptămâna ${ph.week}: volum −35%, aceeași intensitate. ${note}`;
+  let t = { w, reps: Array(sets).fill(reps), sets, action, tm: info.tm, note };
+  if (opts.ready?.zone === 'red') t = { ...t, reps: t.reps.slice(0, Math.max(2, sets - 1)), w: roundLoad(ex.kind, w * 0.9, ex.inc), action: 'ease', note: 'Readiness roșu: o serie mai puțin, −10% greutate.' };
+  t.sets = t.reps.length;
+  return t;
+}
+
 export function liftTarget(st, day, slot, opts = {}) {
+  if (slot.pct) return pctTarget(st, slot, opts);
   const ex = EX[slot.id];
   const hist = liftHistory(st, day, slot.id);
   const deload = opts.deload;
-  const sets = deload ? Math.max(2, Math.ceil(slot.sets * 0.6)) : slot.sets;
+  const taper = phaseNow(st)?.taper;
+  const sets = deload ? Math.max(2, Math.ceil(slot.sets * 0.6)) : taper ? Math.max(1, Math.round(slot.sets * 0.65)) : slot.sets;
   const flat = (r) => Array.from({ length: sets }, () => r);
   let t;
 
@@ -301,7 +403,11 @@ export function liftTarget(st, day, slot, opts = {}) {
   }
   if (slot.mode === 'max') t.note = `Forță maximă (>90%): ${t.reps.length} × ${slot.min === slot.max ? slot.min : `${slot.min}–${slot.max}`}, pauze lungi, fără grind. ${t.note}`;
   if (slot.mode === 'speed') t.note = `Viteză (70–85%): ${t.reps.length} × ${slot.min}, fiecare repetare explozivă; dacă bara încetinește, oprește. ${t.note}`;
+  if (slot.mode === 'heavy') t.note = `Greu: ${t.reps.length} × ${slot.min}, 2 repetări în rezervă, pauză 2–3 min. ${t.note}`;
   if (!slot.mode && slot.rpe) t.note += ' Hipertrofie: 1–2 repetări în rezervă, niciodată până la cedare.';
+  if (slot.myo) t.note += ' Ultima serie Myo-reps: după serie, 15 s pauză, +3 repetări, 15 s pauză, +3 repetări.';
+  if (slot.ss) t.note += ' Superset cu celelalte exerciții marcate: fără pauză între ele, 60–90 s după runda completă.';
+  if (taper && !deload) t.note = `Săptămâna de reducere: volum −35%, aceeași greutate. ${t.note}`;
   t.sets = t.reps.length;
   return t;
 }
@@ -420,7 +526,21 @@ function situpTarget(st, sets, opts) {
 }
 
 export function repTarget(st, exId, sets = 3, opts = {}) {
-  const ex = EX[exId];
+  const ex = EX[exId]; const sl = opts.slot || {};
+  if (sl.fixed) {
+    const max = maxFor(st, exId).value;
+    return { mode: 'train', per: sl.fixed, sets, fixed: true, note: `${sl.fixed} repetări curate pe serie.${max && max < sl.fixed ? ` Maximul tău e ${max}: fă cât ies curat, apoi termină cu genunchii la piept.` : ''}` };
+  }
+  if (sl.emom || sl.dens) {
+    // ghidul: blocuri submaximale de densitate — EMOM la 40–50% din maxim, densitate la 3–4 repetări în rezervă
+    const { value: max, testDate } = maxFor(st, exId);
+    if (!max) return { mode: 'test', per: null, sets, note: 'Seria 1: maxim de repetări curate. Din el se calculează restul seriilor.' };
+    let per = sl.emom ? Math.max(3, Math.round(max * 0.45)) : Math.max(3, Math.min(max - 4, Math.round(max * 0.65)));
+    let note = sl.emom ? `${per} pe minut (~45% din maximul tău de ${max}), 3–4 în rezervă.` : `${per} pe serie: maximul tău de ${max} minus 3–4 repetări în rezervă, cu oboseala de după sală.`;
+    if (opts.ready?.zone === 'red') { per = Math.max(3, Math.round(per * 0.8)); note = 'Readiness roșu: −20% pe serie azi.'; }
+    const since = testDate ? daysBetween(testDate, iso()) : 999;
+    return { mode: 'train', per, sets, max, note, retest: since >= 42 };
+  }
   // McGill Big 3: piramidă fixă de ținute de 10 s
   if (ex.pyr) return { mode: 'train', per: null, pyr: ex.pyr.slice(0, sets), sets, note: `Ținute de 8–10 s: ${ex.pyr.join(' · ')}${ex.side ? ' pe fiecare parte' : ''}, 20–30 s pauză între serii. Calitate, nu oboseală.` };
   if (exId === 'situp') return situpTarget(st, sets, opts);
@@ -475,8 +595,7 @@ function lastRun(st, day) {
 export function runTarget(st, day, opts = {}) {
   const r = DAYS[day].run;
   const prev = lastRun(st, day);
-  const hrMax = st.profile?.hrMax || hrMaxFromAge(st.profile?.age || 30);
-  const z = zones(hrMax, st.profile?.hrRest);
+  const z = myZones(st);
   let min;
   let note;
   if (!prev) { min = r.min; note = `Începem cu ${r.min} min. Ritm conversațional, puls ${z.z2[0]}–${z.z2[1]}.`; }
@@ -492,6 +611,7 @@ export function runTarget(st, day, opts = {}) {
     else { min = p.min; note = 'Mai puțin de o săptămână de la ultima: păstrăm durata.'; }
   }
   if (opts.deload) { min = Math.round(min * 0.7 / 5) * 5; note = 'Descărcare: −30% durată, aceeași Zonă 2.'; }
+  else if (phaseNow(st)?.taper) { min = Math.max(20, Math.round(min * 0.65 / 5) * 5); note = 'Săptămâna de reducere: −35% durată, aceeași Zonă 2.'; }
   if (opts.ready?.zone === 'red') { min = Math.max(20, Math.round(min * 0.75 / 5) * 5); note = 'Readiness roșu: −25% durată, ritm foarte relaxat.'; }
   const cm = cardioMode(st, opts);
   const z2 = adj(z.z2, cm.hrAdj);
@@ -509,20 +629,20 @@ export function runTarget(st, day, opts = {}) {
 // Viada: sub-pragul (90–94% din ritmul de prag) cade chiar sub zona de prag a pulsului.
 function subRange(z) {
   if (!PLAN.sub_threshold) return z.thr;
+  if (z.lthr) return [Math.round(z.lthr * 0.93), Math.round(z.lthr * 0.97)];
   const mid = (z.thr[0] + z.thr[1]) / 2;
   return [Math.round(mid * 0.94), Math.round(mid * 0.97)];
 }
 export function thresholdTarget(st, opts = {}) {
   let level = 0;
   const L0 = THRESHOLD_LADDER[0];
-  let note = PLAN.sub_threshold ? `Start: ${L0.reps} × ${L0.min} min la 90–94% din prag, ${L0.rest} s ușor între repetări. „Controlat”, nu „la limită”.` : `Start: ${L0.reps} × ${L0.min} min la prag, ${L0.rest} s ușor între repetări.`;
+  let note = PLAN.sub_threshold ? `Start: ${L0.reps} × ${L0.min} min la ${PLAN.thrPct || '90–94% din prag'}, ${L0.rest} s ușor între repetări. „Controlat”, nu „la limită”.` : `Start: ${L0.reps} × ${L0.min} min la prag, ${L0.rest} s ușor între repetări.`;
   for (const s of doneSessions(st)) {
     if (!s.thr?.done || s.thr.reduced) continue;
     const t = s.thr;
     const lv = t.level ?? 0;
     if (t.easySwap) { level = lv; note = 'Data trecută ai făcut varianta ușoară. Reluăm același nivel.'; break; }
-    const zz = zones(st.profile?.hrMax || hrMaxFromAge(st.profile?.age || 30), st.profile?.hrRest);
-    const zr = subRange(zz);
+    const zr = subRange(myZones(st));
     if (t.hr && t.hr > zr[1] + 3) { level = lv; note = `Puls mediu ${t.hr} — peste zona ${PLAN.sub_threshold ? 'de sub-prag' : 'de prag'} (${zr[0]}–${zr[1]}). Același nivel, ritm puțin mai lent.`; break; }
     if (t.allReps === false || (t.rpe && t.rpe >= 9)) { level = Math.max(0, lv - 1); note = 'Prea greu data trecută: un pas înapoi, split-uri egale.'; }
     else if (t.rpe && t.rpe <= 7 && t.even === true) { level = Math.min(THRESHOLD_LADDER.length - 1, lv + 1); note = lv + 1 >= THRESHOLD_LADDER.length ? 'Ai urcat toată scara. Acum crește ritmul cu 2–3 s/km la aceeași structură.' : 'Controlat și egal data trecută → următoarea treaptă.'; }
@@ -531,14 +651,18 @@ export function thresholdTarget(st, opts = {}) {
   }
   if (opts.deload) level = Math.max(0, level - 2);
   level = Math.min(level, THRESHOLD_LADDER.length - 1);
-  const L = THRESHOLD_LADDER[level];
-  const hrMax = st.profile?.hrMax || hrMaxFromAge(st.profile?.age || 30);
-  const z = zones(hrMax, st.profile?.hrRest);
+  let L = THRESHOLD_LADDER[level];
+  const z = myZones(st);
+  const ph = phaseNow(st);
+  // ghidul: în blocul de kickboxing alergarea e menținere (jumătate din volum), în reducere −1 interval; intensitatea rămâne
+  if (ph?.block === 3) { L = { ...L, reps: Math.max(2, Math.ceil(L.reps / 2)) }; note = `Blocul 3: menținere, ${L.reps} intervale la aceeași intensitate. ${note}`; }
+  if (ph?.taper) { L = { ...L, reps: Math.max(2, L.reps - 1) }; note = `Reducere: ${L.reps} intervale, aceeași intensitate. ${note}`; }
+  const pi = PLAN.macro ? paceInfo(st) : null;
   const cm = cardioMode(st, { ...opts, hard: true });
   // sub-prag (Viada): 90–94% din ritmul de prag ≈ pulsul chiar sub zona de prag
   const thr = adj(subRange(z), cm.hrAdj);
   if (opts.ready?.zone === 'red') return { level, ...L, easy: true, thr, z2: adj(z.z2, cm.hrAdj), cm, note: 'Readiness roșu: azi nu faci prag. 30–40 min ușor în Zona 2, reluăm marțea viitoare.' };
-  return { level, ...L, thr, cm, note };
+  return { level, ...L, thr, cm, note, pace: pi && cm.mode === 'run' ? pi.sub : null, pace5k: pi?.pace || null };
 }
 
 /* ───────── condiție (miercuri) ───────── */

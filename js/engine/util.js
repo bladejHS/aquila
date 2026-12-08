@@ -11,6 +11,9 @@ export const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toS
 
 // e1RM (Epley); pentru repetări > 12 estimarea devine slabă, o plafonăm
 export const e1rm = (w, r) => (w > 0 && r > 0 ? w * (1 + Math.min(r, 12) / 30) : 0);
+// Brzycki (ghidul Viada, calibrarea TM): 1RM = greutate / (1,0278 − 0,0278 × repetări); valabil pe 1–10 repetări
+export const brzycki = (w, r) => (w > 0 && r > 0 && r <= 10 ? w / (1.0278 - 0.0278 * r) : 0);
+export const fmtPace = (sec) => { const t = Math.round(sec); return t > 0 ? `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}` : '—'; };
 
 // FCmax: Tanaka (208 − 0.7 × vârsta)
 export const hrMaxFromAge = (age) => Math.round(208 - 0.7 * age);

@@ -15,7 +15,7 @@ export function levelOf(xp) {
 export function sessionXp(s) {
   const sets = Object.values(s.lifts || {}).reduce((a, e) => a + e.sets.filter((x) => x.done).length, 0)
     + Object.values(s.core || {}).reduce((a, e) => a + e.sets.filter((x) => x.done).length, 0);
-  const blocks = ['run', 'thr', 'cond', 'fin'].filter((k) => s[k]?.done).length + (s.rec ? 1 : 0) + Object.keys(s.tests || {}).length;
+  const blocks = ['run', 'thr', 'cond', 'fin', 'sport', 'swim'].filter((k) => s[k]?.done).length + (s.rec ? 1 : 0) + Object.keys(s.tests || {}).length;
   const parts = [['Sesiune finalizată', 100], ['Serii bifate', sets * 5], ['Blocuri complete', blocks * 20], ['Recorduri', (s.prs?.length || 0) * 50], ['Check-in', s.readiness ? 25 : 0]];
   return { total: parts.reduce((a, p) => a + p[1], 0), parts: parts.filter((p) => p[1] > 0) };
 }
