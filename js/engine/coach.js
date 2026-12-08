@@ -2,7 +2,7 @@
 import { EX, DAYS, DAY_KEYS, REPMAX, CONDITIONING, PLAN, THRESHOLD_LADDER } from '../data/program.js';
 import { iso, parseIso, daysBetween, addDays, mondayOf } from './util.js';
 import { startMonday } from './store.js';
-import { weekIndex, weekStats, maxFor, readiness, latestBodyweight, isDeload, thresholdTarget, isTestWeek, isTestWeekIdx, weeksToTest, benchHistory, benchFmt, benchBetter, hrRanges, hrStatus, liftTarget, runTarget, conditioningPick, cardioMode, loadStats, bodyStats, testDays, tmInfo, TM_KEY, paceInfo, macroPhase } from './engine.js';
+import { weekIndex, weekStats, maxFor, readiness, latestBodyweight, isDeload, thresholdTarget, isTestWeek, isTestWeekIdx, weeksToTest, benchHistory, benchFmt, benchBetter, hrRanges, hrStatus, liftTarget, runTarget, conditioningPick, cardioMode, loadStats, bodyStats, testDays, tmInfo, tmLifts, taperText, paceInfo, macroPhase } from './engine.js';
 
 const PRIO = { alert: 0, act: 1, win: 2, info: 3 };
 
@@ -23,12 +23,12 @@ export function coachInsights(st, today = iso()) {
 
   // Programul Final: calibrarea inițială (TM-uri și ritmul de prag) și poziția în macrociclu
   if (PLAN.macro) {
-    const miss = Object.keys(TM_KEY).filter((id) => !tmInfo(st, id).tm);
+    const miss = tmLifts().filter((id) => !tmInfo(st, id).tm);
     const runCal = !paceInfo(st) && !st.bench.some((b) => b.key === 'lthr');
     if (miss.length || runCal) add('act', 'Calibrarea inițială', `${miss.length ? `Fără TM la ${miss.map((id) => EX[id].name).join(', ')}` : 'TM-urile sunt calculate'}${runCal ? '; lipsește testul de prag (VT2)' : ''}. Procentele de forță și ritmurile vin din aceste repere. Primele serii grele se pot folosi direct ca test.`, { do: 'calib', label: 'Calibrare' });
     const ph = macroPhase(st, today);
-    if (ph.week % 6 === 1 && ph.week < 24) add('info', `Blocul ${ph.block} începe: ${ph.info.name}`, ph.info.focus);
-    if (ph.taper) add('info', `Săptămâna ${ph.week}: reducere`, 'Volumul scade cu ~35%, intensitatea rămâne. Somn mult; săptămâna 24 e test.');
+    if (ph.week === ph.info.from && !ph.test) add('info', `Blocul ${ph.block} începe: ${ph.info.name}`, ph.info.focus);
+    if (ph.taper && !ph.test) add('info', `Săptămâna ${ph.week}: ${ph.deload ? 'descărcare' : 'reducere'}`, `${taperText(ph)[0].toUpperCase()}${taperText(ph).slice(1)}, intensitatea rămâne. Somn mult; testul vine în săptămâna ${PLAN.macroDef.test}.`);
   }
 
   if (!done.length) {
@@ -49,7 +49,7 @@ export function coachInsights(st, today = iso()) {
   if (sick) add('alert', `Zi ratată: ${sick.missed.reason.toLowerCase()}`, sick.missed.reason === 'Boală'
     ? 'Revino gradual: prima sesiune după boală la ~70% volum, doar Zona 2 la alergare, fără prag sau teste până la 48 h după ce dispar simptomele.'
     : 'Nu forța zona afectată. Înlocuiește exercițiile care dor (butonul „Alternativă”) și alergarea cu bicicletă sau ramat. Dacă durerea persistă peste 7 zile, mergi la medic.');
-  if (missed.length >= 2) add('alert', `${missed.length} zile fără nimic notat`, `Lipsesc: ${missed.map((d) => DAYS[d].name).join(', ')}. Nu le recupera pe toate — prioritizează ${PLAN.noDeload ? 'sesiunile-cheie (luni, marți, joi)' : 'pragul de marți și sesiunea de picioare'}, restul le lași.`);
+  if (missed.length >= 2) add('alert', `${missed.length} zile fără nimic notat`, `Lipsesc: ${missed.map((d) => DAYS[d].name).join(', ')}. Nu le recupera pe toate — prioritizează ${PLAN.noDeload ? `sesiunile-cheie (${DAY_KEYS.filter((k) => DAYS[k].keystone).map((k) => DAYS[k].name.toLowerCase()).join(', ')})` : 'pragul de marți și sesiunea de picioare'}, restul le lași.`);
   if (prev && prev.sessions >= 6) add('win', 'Săptămână completă', `${prev.sessions}/7 sesiuni săptămâna trecută. Asta construiește atleți hibrizi.`);
 
   // 2. Readiness: trend pe 7 zile
@@ -196,7 +196,7 @@ export function weeklyReport(st, w) {
     for (const k of DAY_KEYS) { const sl = DAYS[k].lifts?.list[0]; if (!sl) continue; const t = liftTarget(st, k, sl); if (t.w != null) next.push(`${EX[sl.id].name} ${DAYS[k].name.toLowerCase()}: ${t.reps.length} × ${t.reps[0]} @ ${t.w} kg.`); }
     const thrDay = DAY_KEYS.find((k) => DAYS[k].threshold);
     if (thrDay) { const thr = thresholdTarget(st); next.push(`${PLAN.sub_threshold ? 'Sub-prag' : 'Prag'} ${DAYS[thrDay].name.toLowerCase()}: ${thr.reps} × ${thr.min} min, ${thr.rest} s pauză.`); }
-    next.push(`Alergarea de sâmbătă: ${runTarget(st, 'sat').min} min în Zona 2.`);
+    for (const k of DAY_KEYS.filter((d) => DAYS[d].run)) next.push(`${DAYS[k].run.label} ${DAYS[k].name.toLowerCase()}: ${runTarget(st, k).min} min în Zona 2.`);
     if (DAY_KEYS.some((k) => DAYS[k].conditioning)) { const cp = conditioningPick(st, iso(addDays(start, 7))); next.push(`Miercuri: ${CONDITIONING[cp].name}.`); }
   }
 

@@ -5,7 +5,7 @@ export const KEY = 'aquila:v1';
 export const blank = () => ({
   v: 1,
   profile: null, // { name, age, weight, height, hrMax, hrRest, start }
-  settings: { plan: 'uha', uhaStart: null, sound: true, vibrate: true, motNotes: true, lowImpact: false, condMode: 'auto', restMain: 120, restAcc: 90, introOn: true, introStart: 0, introDur: 25 },
+  settings: { plan: 'sys2', uhaStart: null, sys2Start: null, sound: true, vibrate: true, motNotes: true, lowImpact: false, condMode: 'auto', restMain: 120, restAcc: 90, introOn: true, introStart: 0, introDur: 25 },
   swaps: {},      // exId -> nume alternativ
   sessions: [],   // vezi engine.js
   tests: [],      // { date, ex, value }

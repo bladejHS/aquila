@@ -74,7 +74,7 @@ export const EX = {
     cue: 'Coatele spre tavan, întindere completă în spatele capului.' },
 
   // Abdomen și greutate corporală — progresie pe repetări
-  hlr:        { name: 'Hanging Leg Raise', kind: 'bw', muscle: 'abdomen', bw: true,
+  hlr:        { name: 'Hanging Leg Raise', kind: 'bw', muscle: 'abdomen', bw: true, scale: 'fă cât ies curat, apoi termină cu genunchii la piept',
     cue: 'Fără balans: scapulele active, ridică picioarele cu bazinul rulat. Scalare: genunchii la piept.' },
   situp:      { name: 'Sit-ups', kind: 'bw', muscle: 'abdomen', bw: true,
     cue: 'Tălpile pe sol, urci vertebră cu vertebră, fără să tragi de gât.' },
@@ -93,8 +93,40 @@ export const EX = {
     cue: 'Corp rigid, pieptul atinge solul, coatele la ~45°.' },
   speedDl:    { name: 'Deadlift (viteză)', kind: 'bb', inc: 5, main: true, muscle: 'lanț posterior', alt: ['Trap Bar Deadlift (viteză)', 'Romanian Deadlift ușor'],
     cue: 'Bara lipită de tibii, spatele neutru. Fiecare repetare cât mai rapidă din podea până sus; lași bara jos controlat și resetezi. Dacă bara încetinește, oprește seria.' },
-  pullup:     { name: 'Pull-ups', kind: 'bw', muscle: 'spate', bw: true,
+  pullup:     { name: 'Pull-ups', kind: 'bw', muscle: 'spate', bw: true, scale: 'fă cât ies curat, restul cu bandă elastică sau negative de 3–5 s',
     cue: 'Din atârnare completă, bărbia peste bară. Scalare: bandă elastică sau negative de 3–5 s.' },
+
+  // Sistemul 2 (2026-12-09): exercițiile noi din „Sistemul Complet de Antrenament Hibrid de Performanță”
+  trapDl:     { name: 'Trap Bar Deadlift', kind: 'bb', inc: 5, main: true, muscle: 'lanț posterior', alt: ['Deadlift clasic', 'Romanian Deadlift'],
+    cue: 'Mânerele înalte, stai în centrul barei. Spatele neutru, împingi podeaua cu picioarele și termini cu fesierii strânși. 2 repetări în rezervă, fără grind.' },
+  inclineHammer: { name: 'Incline Hammer Strength Press', kind: 'mc', inc: 5, muscle: 'piept sus', alt: ['Incline Chest Press (aparat)', 'Incline Dumbbell Press'],
+    cue: 'Spatele lipit de spătar, omoplații strânși. Coboară până simți întinderea pieptului sus, împinge fără să blochezi coatele.' },
+  tbarRow:    { name: 'Chest-Supported T-Bar Row', kind: 'mc', inc: 5, muscle: 'spate', alt: ['Machine Row', 'Chest Supported Row (gantere)'],
+    cue: 'Pieptul lipit de suport, trage cu coatele spre șolduri, pauză 1 s sus. La seriile explozive: tragere cât mai rapidă, coborâre controlată.' },
+  nLatPull:   { name: 'Neutral-Grip Lat Pulldown', kind: 'cb', inc: 2.5, muscle: 'spate', alt: ['Lat Pulldown', 'Pull Up asistat'],
+    cue: 'Priză neutră, pieptul sus. Trage coatele spre buzunare, controlează urcarea până la întinderea completă.' },
+  cableX:     { name: 'Cable Crossover', kind: 'cb', inc: 2.5, muscle: 'piept', alt: ['Pec Deck', 'Cable Fly'],
+    cue: 'Scripeții la nivel mediu-jos, mâinile se întâlnesc în fața pieptului. Ultima serie: dropset, −30% greutate și continui până la 1 repetare în rezervă.' },
+  rearDelt:   { name: 'Rear Delt Cable Fly', kind: 'cb', inc: 2.5, muscle: 'umeri spate', alt: ['Reverse Pec Deck'],
+    cue: 'Brațele aproape întinse, deschide în lateral la nivelul umerilor, fără să ridici umerii spre urechi.' },
+  chestPress: { name: 'Machine Chest Press', kind: 'mc', inc: 5, main: true, muscle: 'piept', alt: ['Hammer Chest Press', 'Dumbbell Press (viteză)'],
+    cue: 'În locul Speed Bench-ului (fără Bench Press). Coborâre controlată, împins cât mai rapid; dacă viteza scade vizibil, oprești seria.' },
+  tibRaise:   { name: 'Tibialis Raise', kind: 'mc', inc: 2.5, muscle: 'tibie', alt: ['Tibialis Raise la perete'],
+    cue: 'Spatele la perete, călcâiele la ~30 cm de el. Ridică vârfurile spre tibie, coboară lent. Fără aparat: greutatea corpului, notezi 0.' },
+  cableLat:   { name: 'Cable Lateral Raise', kind: 'cb', inc: 2.5, muscle: 'umeri', alt: ['Dumbbell Lateral Raise'],
+    cue: 'Cablul din partea opusă, pornește din spatele corpului. Ridică în lateral până la nivelul umărului, coborâre în 2 s.' },
+  inclineCurl: { name: 'Incline Dumbbell Curl', kind: 'db', inc: 1, muscle: 'biceps', alt: ['Bicep Curl'],
+    cue: 'Banca la 45–60°, brațele atârnă în spatele corpului. Urcare fără balans, coborâre în 3 secunde.' },
+  straightArm: { name: 'Straight-Arm Lat Pulldown', kind: 'cb', inc: 2.5, muscle: 'spate', alt: ['Dumbbell Pullover'],
+    cue: 'Brațele aproape întinse, ușor aplecat în față. Coboară bara până la coapse din umeri, nu din coate.' },
+  pallof:     { name: 'Cable Pallof Press (rotație explozivă)', kind: 'bw', muscle: 'core', bw: true, side: true,
+    cue: 'Lateral față de cablu, mâinile la piept. Împinge înainte fără să lași trunchiul să se rotească, apoi rotație explozivă dinspre șold. Repetările se fac pe fiecare parte.' },
+  copen:      { name: 'Copenhagen Plank', kind: 'hold', muscle: 'adductori', bw: true, side: true, scale: 'ține cât iese curat, cu genunchiul pe bancă (pârghie scurtă)',
+    cue: 'Plank lateral cu piciorul de sus pe bancă și cel de jos liber. Bazinul sus, linie dreaptă. Scalare: genunchiul pe bancă în loc de gleznă.' },
+  vups:       { name: 'V-ups', kind: 'bw', muscle: 'abdomen', bw: true, scale: 'fă cât ies curat, restul ca tuck-ups (genunchii la piept)',
+    cue: 'Întins pe spate, ridici simultan trunchiul și picioarele întinse și atingi vârfurile. Scalare: tuck-ups.' },
+  plyoPush:   { name: 'Plyo Push-ups', kind: 'bw', muscle: 'piept', bw: true, scale: 'fă-le cu mâinile pe bancă',
+    cue: 'Corp rigid, împinge exploziv până se desprind palmele; aterizare moale, cu coatele ușor îndoite. Scalare: mâinile pe bancă.' },
 };
 
 // rep-max: exercițiile cu progresie spre „cât mai multe repetări”
@@ -296,6 +328,137 @@ function uhaDays(ph = {}) {
 }
 const UHA = uhaDays({ block: 1 });
 
+/* 2026-12-09: „Sistemul Complet de Antrenament Hibrid de Performanță” (Desktop → Sisteme antrenament → sistemul 2.pdf),
+   cerut de sportiv ca sistemul HYBRID. Ce vine din document:
+   • macrociclu de 16 săptămâni în 4 blocuri de 4 (3 de acumulare + descărcare la 60% volum, aceeași intensitate);
+   • 6 zile + 1 zi liberă, sesiuni duble la minimum 6 h, mereu viteză / forță / tehnică înainte de volum;
+   • compusele se opresc la 1–2 RIR, Myo-reps și dropset-uri doar la aparate de izolare;
+   • TM-ul crește la începutul fiecărui bloc (+5 kg lower / +2,5 kg upper) dacă RPE-ul mediu a scăzut.
+   Păstrate din programul anterior, la cererea sportivului: metodele la flotări (densitate cu 3–4 în rezervă, EMOM la ~45% din
+   maxim) și la abdomene (sit-ups: test de maxim → ~60%, +2 pe săptămână, de 3 ori pe săptămână cu zile libere între ele).
+   Restricțiile rămân: fără genuflexiuni cu bara, fără Bench Press (Machine Chest Press în locul Speed Bench-ului),
+   fără skull crushers / extensii deasupra capului (Rope Pushdown în locul Overhead Cable Extension), fără aterizări peste 120 kg. */
+function sys2Days(ph = {}) {
+  const b = ph.block || 1;
+  // Blocul 1: 10–12 repetări la 2 RIR, 10–12 serii pe grupă; blocurile 2–3: 7–9, apoi 6–8 serii (o serie mai puțin pe exercițiu)
+  const hy = (id, sets, min, max, x = {}) => {
+    const up = b === 1 && max <= 10 && !x.keep;
+    return L(id, b === 1 ? sets : Math.max(2, sets - 1), up ? min + 2 : min, up ? max + 2 : max, { rpe: b === 1 ? 8 : 9, ...x });
+  };
+  const z2 = b === 3 ? 30 : 35;
+  return {
+    mon: {
+      n: 1, name: 'Luni', title: 'Keystone 1 + Zona 2', short: 'Viteză + putere', keystone: true, liftsFirst: true,
+      tone: 'lift', focus: 'Dimineața agilitate, contrast PAP și forță explozivă pe picioare; seara Zona 2 pe bicicletă (min. 6 h)',
+      brief: 'Sesiune-cheie cu sistemul nervos proaspăt: decelerare și agilitate, Trap Bar greu urmat de sărituri, Hack Squat exploziv. Seara doar Zona 2 ușoară.',
+      drills: { label: 'Decelerare & agilitate reactivă', kind: 'agil', min: 15 },
+      lifts: { label: 'PAP + Dynamic Effort lower', rest: 180, cutoff: true, list: [
+        L('trapDl', 3, 3, 3, { mode: 'max', pct: b === 1 ? 0.8 : 0.865, rpe: 8 }),
+        L('hackSquat', 6, 2, 2, { mode: 'speed', pct: 0.7, rpe: 7 }),
+      ] },
+      post: { label: 'Contrast PAP & pliometrie', kind: 'pap', min: 12 },
+      run: { type: 'easy', min: z2, max: z2, label: 'Recuperare activă Zona 2 (bicicletă / row)', goal: 'Sub VT1, seara', bike: true, gap: 6 },
+      core: { label: 'Abdomene', note: '4 serii după sesiunea de seară, 45 s pauză. Metoda rămâne: maxim → ~60%, +2 pe serie în fiecare săptămână bifată.', list: [L('situp', 4, 0, 0, { rest: 45 })] },
+      points: [`Trap Bar: 3 × 3 la ${b === 1 ? '78–83' : '85–88'}% din TM, 2 în rezervă, pauză 3 min; apoi 6 min pauză completă și abia atunci săriturile.`, 'Hack Squat: 6 × 2 la 70% din TM, coborâre în 2 s, urcare cât mai explozivă, pauză 60 s.', 'Pragul de viteză: dacă viteza scade vizibil sau RPE-ul trece de 8, oprești seriile rămase.', 'Seara: Zona 2 sub VT1, la minimum 6 ore după sală.'],
+      progression: ['TM-ul crește la începutul blocului următor (+5 kg) dacă RPE-ul mediu a scăzut.', 'Agilitatea: aceeași calitate, viteză mai mare de la un bloc la altul.'],
+    },
+    tue: {
+      n: 2, name: 'Marți', title: 'Lupte 1 + Upper 1', short: 'Lupte + upper', sportFirst: true,
+      tone: 'mix', focus: 'Dimineața tehnică, footwork și combinații de viteză; seara hipertrofie upper și echilibru scapular (min. 6 h)',
+      brief: 'Lupte de viteză dimineața; seara piept, spate și umeri la aparate, 1–2 în rezervă, apoi densitate la flotări.',
+      sport: { label: 'Lupte 1 · tehnică, footwork & combinații', kind: 'kb', min: 60, rounds: { n: 6, work: 180, rest: 60 }, rpe: b === 1 ? '7' : '7,5',
+        how: ['15 min footwork și eschive, cu bandă elastică la glezne', '6 reprize × 3 min la palmare / sac: explozii de 2–4 lovituri la viteză maximă, resetezi garda', '1 min pauză între reprize'] },
+      lifts: { label: 'Hipertrofie upper 1', rest: 120, gap: 6, list: [
+        hy('inclineHammer', 4, 8, 10), hy('tbarRow', 4, 8, 10), hy('flatDb', 3, 8, 10), hy('nLatPull', 4, 10, 10),
+        hy('cableX', 3, 12, 12, { drop: true }), hy('rearDelt', 3, 15, 15, { ss: true }), hy('facePull', 3, 15, 15, { ss: true }),
+      ] },
+      core: { label: 'Densitate flotări', note: '4 serii cu 3–4 repetări în rezervă, 45–60 s pauză — aceeași metodă ca până acum.', list: [L('pushup', 4, 0, 0, { dens: true, rest: 50 })] },
+      points: ['Raport 1,5 : 1 tras / împins: rows, pulldown, rear delts și face pulls țin umerii sănătoși pentru lovituri.', 'Cable Crossover: ultima serie dropset.', 'Rear Delt Fly + Face Pull în superset, fără pauză între ele.', 'Totul la 1–2 repetări în rezervă.'],
+      progression: [b === 1 ? 'Blocul 1: 10–12 repetări; întâi repetări, apoi greutate.' : 'Întâi repetări, apoi greutate, doar cu RPE sub 9.', 'Flotările: seriile cresc singure când îți crește maximul.'],
+    },
+    wed: {
+      n: 3, name: 'Miercuri', title: 'Sub-prag + Core', short: 'Sub-prag',
+      tone: 'run', focus: '5 × 5 min la 90–94% din VT2, apoi core anti-rotație, abdomene, mobilitate toracică și gât',
+      brief: 'Efort susținut, dar sub prag: intervale de 5 minute cu 75 s pauză. Bicicletă, AirBike, row sau alergare pe iarbă.',
+      threshold: true, thrNote: 'Alternează bicicleta, AirBike-ul, row-ul sau alergarea pe iarbă, ca să limitezi impactul pe oase și articulații.',
+      core: { label: 'Core anti-rotație & abdomene', note: 'Pallof, ridicări de picioare și Copenhagen: 3 serii, 45 s pauză. Sit-ups ca până acum: 4 serii, 30 s pauză.', list: [
+        L('pallof', 3, 0, 0, { fixed: 10 }), L('hlr', 3, 0, 0, { fixed: 12 }), L('copen', 3, 0, 0, { fixed: 25 }), L('situp', 4, 0, 0, { rest: 30 }),
+      ] },
+      recovery: [
+        { id: 'thor', t: 'Mobilitate toracică: 8–10 min (rotații în patru labe, extensii pe foam roller)' },
+        { id: 'neck', t: 'Gât: izometrii în 4 direcții, 3 × 10 s fiecare' },
+        { id: 'hips', t: 'Șolduri și adductori: 5 min de mobilitate ușoară' },
+      ], recLabel: 'Mobilitate toracică & gât', recMin: 15,
+      points: ['Intervalele: 90–94% din ritmul sau wattajul de VT2 — susținut, dar sub acumularea de lactat.', '75 s pauză ușoară între intervale.', 'Copenhagen Plank: protecție pentru zona inghinală la lovituri și schimbări de direcție.'],
+      progression: ['5 × 5 → 6 × 5 când RPE-ul scade și split-urile sunt egale.', 'La începutul fiecărui bloc, ritmul de VT2 se îmbunătățește cu 2–3% dacă RPE-ul mediu a scăzut.'],
+    },
+    thu: {
+      n: 4, name: 'Joi', title: 'Keystone 2 + Lupte 2', short: 'Putere + sparring', keystone: true,
+      tone: 'mix', focus: 'Dimineața viteză și putere upper; seara sparring condiționat și tranziții (min. 6 h)',
+      brief: b === 1 ? 'Împins și tras la viteză maximă dimineața. Seara, blocul 1: drill-uri tehnice și tranziții, fără sparring dur.' : 'Împins și tras la viteză maximă dimineața, seara sparring condiționat.',
+      lifts: { label: 'Viteză & putere upper', rest: 60, cutoff: true, list: [
+        L('chestPress', 8, 3, 3, { mode: 'speed', pct: 0.65, rpe: 7 }),
+        L('tbarRow', 4, 4, 4, { mode: 'speed', pct: 0.65, rpe: 7 }),
+      ] },
+      post: { label: 'Putere rotațională', kind: 'rot', min: 6 },
+      core: { label: 'Plyo push-ups', note: '3 serii de 5, explozive, pauză completă 60–90 s. Calitate, nu oboseală.', list: [L('plyoPush', 3, 0, 0, { fixed: 5 })] },
+      sport: { label: b === 1 ? 'Lupte 2 · drill-uri tehnice & tranziții' : b === 3 ? 'Lupte 2 · reprize la intensitate de meci' : 'Lupte 2 · sparring condiționat & tranziții', kind: 'spar', min: 60,
+        rounds: { n: b === 3 ? 8 : 6, work: 180, rest: 60 }, rpe: b === 1 ? '7' : b === 3 ? '8–9' : '8', gap: 6,
+        how: b === 1 ? ['Drill-uri de tranziție și footwork cu partenerul', 'Reprize la sac / palmare, 3 min lucru / 1 min pauză', 'Fără sparring dur în blocul 1 (RPE 7)']
+          : ['4 reprize de sparring tehnic cu restricții (doar jab / footwork sau doar contraatac)', `${b === 3 ? '4' : '2–4'} reprize de sparring liber la ${b === 3 ? 'intensitate de meci' : '80% intensitate'}`, '3 min lucru / 1 min pauză'] },
+      points: ['Machine Chest Press (în locul Speed Bench-ului): 8 × 3 la 65% din TM, viteză maximă pe împins, pauză 60 s.', 'Rows explozive: 4 × 4 la 65% din TM.', 'Pragul de viteză: dacă viteza scade vizibil sau RPE-ul trece de 8, oprești seriile rămase.', 'Sparring-ul seara, la minimum 6 ore după sală.'],
+      progression: ['TM-ul crește la începutul blocului următor (+2,5 kg) dacă RPE-ul mediu a scăzut.', b === 1 ? 'Sparring-ul condiționat începe în blocul 2.' : 'Reprizele cresc în blocul 3 (6 → 8).'],
+    },
+    fri: {
+      n: 5, name: 'Vineri', title: 'Lower + Zona 2', short: 'Lower + Z2', liftsFirst: true,
+      tone: 'lift', focus: 'Picioare și lanț posterior la aparate stabile, apoi imediat 25–30 min de bicicletă în Zona 2',
+      brief: 'Hipertrofie pe picioare la aparate, nimic până la cedare; imediat după, Zona 2 pe bicicletă.',
+      lifts: { label: 'Hipertrofie lower & lanț posterior', rest: 120, list: [
+        hy('hackSquat', 4, 8, 10, { rpe: 9 }), hy('rdl', 3, 8, 10, { rpe: 8 }), hy('legPress', 3, 10, 12, { rpe: 9, drop: true }), hy('hamCurl', 4, 10, 12, { rpe: 9 }),
+        L('legExt', 1, 12, 12, { rpe: 9, myo: '12 repetări, apoi 3 mini-serii de 4 cu 15 s pauză (Myo-reps)' }), hy('calf', 3, 15, 15, { ss: true }), hy('tibRaise', 3, 15, 15, { ss: true }),
+      ] },
+      run: { type: 'easy2', min: 25, max: 30, label: 'Pre-oboseală Zona 2 (bicicletă)', goal: 'Imediat după picioare, fără stres pe sistemul nervos', bike: true },
+      core: { label: 'Abdomene', note: '4 serii după bicicletă, 45 s pauză (metoda ta de sit-ups).', list: [L('situp', 4, 0, 0, { rest: 45 })] },
+      points: ['RDL la 2 repetări în rezervă, restul la 1–2.', 'Leg Press: ultima serie dropset.', 'Leg Extension: Myo-reps — 12, apoi 3 × 4 cu 15 s pauză.', 'Calf Raise + Tibialis Raise în superset.'],
+      progression: [b === 1 ? 'Blocul 1: 10–12 repetări la Hack Squat și RDL.' : 'Întâi repetări, apoi greutate.', 'Zona 2: te oprești la 5% derivă a pulsului.'],
+    },
+    sat: {
+      n: 6, name: 'Sâmbătă', title: 'Upper 2 + EMOM', short: 'Estetică + EMOM',
+      tone: 'mix', focus: 'Umeri, brațe și V-taper, apoi EMOM de rezistență musculară și sprinturi scurte în Zona 6',
+      brief: 'Estetică la cabluri și aparate, apoi EMOM-ul de 6 minute cu flotări, tracțiuni și V-ups. Sprinturile de 10 s la final.',
+      lifts: { label: 'Estetică V-taper & brațe', rest: 90, list: [
+        hy('cableLat', 4, 12, 15, { rpe: 9 }), hy('declinePress', 3, 10, 10, { rpe: 9 }), hy('inclineCurl', 3, 10, 10, { rpe: 9 }),
+        hy('triRope', 3, 10, 12, { rpe: 9 }), hy('straightArm', 3, 12, 12),
+      ] },
+      core: { label: 'EMOM 6 min · rezistență musculară', emomAlt: '6 tracțiuni stricte + 10 V-ups', note: 'Minutele 1, 3, 5: flotări explozive la ~45% din maxim (metoda EMOM de până acum). Minutele 2, 4, 6: 6 tracțiuni stricte + 10 V-ups.', list: [
+        L('pushup', 3, 0, 0, { emom: true }), L('pullup', 3, 0, 0, { fixed: 6 }), L('vups', 3, 0, 0, { fixed: 10 }),
+      ] },
+      finLast: true,
+      finisher: { label: 'Sprinturi alactacide Zona 6', emom: 6, opt: b < 3, odd: '10 s sprint la 100% pe AirBike sau row, apoi 50 s pauză completă', even: '10 s sprint la 100% pe AirBike sau row, apoi 50 s pauză completă',
+        note: 'Viteză maximă din prima secundă; dacă puterea scade mult, oprește. Antrenează refacerea dintre schimburile de lovituri.' },
+      recovery: [
+        { id: 'cool', t: '5–10 min revenire ușoară' },
+        { id: 'stretch', t: '10–15 min stretching (45–60 s pe întindere)' },
+        { id: 'meal', t: 'Masă cu proteine și carbohidrați în 1–2 ore' },
+      ], recLabel: 'Protocol de recuperare', recMin: 20,
+      points: ['Overhead Cable Extension din document e înlocuită cu Rope Pushdown (fără extensii deasupra capului).', 'Incline Curl: excentric în 3 s.', b < 3 ? 'Sprinturile sunt opționale în blocurile 1–2.' : 'Blocul 3: sprinturile intră în program.'],
+      progression: ['EMOM: flotările cresc cu maximul tău; tracțiunile, cu bandă până ies 6 stricte.', 'Lateral raises: întâi repetări (12 → 15), apoi greutate.'],
+    },
+    sun: {
+      n: 7, name: 'Duminică', title: 'Odihnă totală', short: 'Odihnă', tone: 'rest', focus: 'Odihnă totală și realimentare',
+      brief: 'Zero antrenamente: somn, mâncare și pregătire pentru Keystone 1 de luni.',
+      recovery: [
+        { id: 'sleep', t: 'Somn lung: 8–9 ore' },
+        { id: 'flow', t: 'Plimbare sau mobilitate ușoară, 10–15 min (opțional)' },
+        { id: 'food', t: 'Realimentare: proteine la fiecare masă (cantitățile le dă NUTRIX)' },
+      ], recLabel: 'Odihnă & realimentare', recMin: 15,
+      points: ['Odihna e parte din program.', 'Documentul cere duminica cei mai puțini carbohidrați din săptămână (2,5–3 g/kg); cifrele exacte, pe masa ta slabă, sunt în NUTRIX.'],
+      progression: ['Notează somnul și cum te simți: luni e sesiunea-cheie 1.'],
+    },
+  };
+}
+const SYS2 = sys2Days({ block: 1 });
+
 
 export const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 export const dayKeyOf = (date) => DAY_KEYS[(date.getDay() + 6) % 7];
@@ -319,19 +482,74 @@ const UHA_LADDER = [
   { reps: 4, min: 8, rest: 90 },
 ];
 
+// Sub-prag norvegian (Sistemul 2): 5–6 × 5 min la 90–94% din VT2, 75 s pauză
+const SYS2_LADDER = [
+  { reps: 5, min: 5, rest: 75 },
+  { reps: 6, min: 5, rest: 75 },
+];
+
+// Macrociclul ghidului Viada (24 de săptămâni): fără descărcări totale, reducere în 22–23, test în 24
+const UHA_MACRO = {
+  weeks: 24, combo: [19, 20, 21], taper: [22, 23], test: 24, volF: { taper: 0.65 },
+  blocks: [
+    { n: 1, from: 1, to: 6, name: 'Fundație universală', focus: 'Forță, hipertrofie și bază aerobă (Zona 2 + înot). Kickboxing și prag la nivel tehnic, RPE 7,5–8.' },
+    { n: 2, from: 7, to: 12, name: 'Motor aerob, viteză & prag 5K/10K', focus: 'Accent pe alergare: sub-pragul trece luni, în prospețime maximă; hipertrofia de vineri scade la 2 serii; forța pe picioare la menținere.' },
+    { n: 3, from: 13, to: 18, name: 'Pivotare specifică & putere explozivă', focus: 'Accent pe kickboxing, pliometrie și rezistența la flotări/abdomene. Forța: 2 sesiuni scurte la peste 90%, fără febră musculară; alergarea la jumătate din volum.' },
+    { n: 4, from: 19, to: 24, name: 'Integrare & peaking', focus: 'Săptămânile 19–21: sesiuni combinate (forță urmată de alergare, sparring după efort). 22–23: volum −35%, aceeași intensitate. 24: testare.' },
+  ],
+};
+// Sistemul 2: 4 blocuri de 4 săptămâni; descărcare la 60% volum în 4, 8, 12; blocul 4 cu volum −40–50%, test în 16
+const SYS2_MACRO = {
+  weeks: 16, deload: [4, 8, 12], taper: [13, 14, 15, 16], test: 16, volF: { deload: 0.6, taper: 0.55 },
+  blocks: [
+    { n: 1, from: 1, to: 4, name: 'Fundație & motor aerob', focus: 'Hipertrofie la aparate (10–12 repetări, 2 în rezervă), Zona 2 oprită la 5% derivă, mecanica decelerării. Forța de bază la 78–83% din TM, fără grind; lupte strict tehnice (RPE 7, fără sparring dur). Săptămâna 4: descărcare.' },
+    { n: 2, from: 5, to: 8, name: 'Putere & prag anaerob', focus: 'Efort maxim 85–90% din TM + efort dinamic 70% la viteză maximă, pliometrie orizontală și laterală, sub-prag norvegian. Hipertrofia scade la 7–9 serii pe grupă. Începe sparring-ul condiționat. Săptămâna 8: descărcare.' },
+    { n: 3, from: 9, to: 12, name: 'Viteză maximală & luptă', focus: 'Potențare post-activare și sprinturi alactacide, agilitate reactivă la viteză maximă, reprize la intensitate de meci (3 min / 1 min). Hipertrofie de menținere, Zona 2 doar recuperare (30 min). Săptămâna 12: descărcare.' },
+    { n: 4, from: 13, to: 16, name: 'Consolidare & vârf', focus: 'Intensitatea și viteza rămân la 95–100%, volumul total scade cu 40–50% ca să dispară oboseala reziduală. Testarea reperelor finale în săptămâna 16.' },
+  ],
+};
+
 export const PLANS = {
-  // 2026-12-08: Programul Final din ghidul The Ultimate Hybrid Athlete devine planul HYBRID
-  uha: { id: 'uha', name: 'The Ultimate Hybrid Athlete', sub: 'Programul Final al atletului hibrid complet: forță pe TM, hipertrofie la aparate, 5K/10K, kickboxing, înot, flotări și abdomene.',
+  // 2026-12-09: „Sistemul Complet de Antrenament Hibrid de Performanță” (sistemul 2) devine planul HYBRID
+  sys2: { id: 'sys2', name: 'Sistemul Complet de Performanță', sub: 'Viteză, agilitate, putere, estetică, lupte și rezistență, în 4 blocuri de 4 săptămâni.',
+    days: SYS2, variant: sys2Days, ladder: SYS2_LADDER, sub_threshold: true, thrPct: '90–94% din VT2', thrRpe: '7–8', noDeload: true,
+    macro: 16, macroDef: SYS2_MACRO, startKey: 'sys2Start', drift: 5, driftAfter: 15, tmRule: 'block',
+    tm: ['trapDl', 'hackSquat', 'chestPress', 'tbarRow'],
+    calib: ['tmTrap', 'tmHack', 'tmChest', 'tmRow', 'pullup', 'pushup', 'situp', 'vt1', 'vt2', 'vvo2'],
+    frame: [['lift', 4, 'forță: keystone luni și joi, hipertrofie marți, vineri, sâmbătă'], ['int', 2, 'lupte: tehnică marți, sparring joi'], ['run', 3, 'Zona 2 luni și vineri, sub-prag miercuri'], ['low', 1, 'agilitate + PAP luni']],
+    rules: [
+      ['Sesiuni duble', 'minimum 6 ore între dimineață și seară, mereu viteză / forță / tehnică înainte de volum și anduranță.'],
+      ['Fără epuizare pe compuse', 'forța și hipertrofia se opresc la 1–2 repetări în rezervă; Myo-reps și dropset-uri doar la aparate de izolare.'],
+      ['Pragul de viteză', 'în zilele keystone (luni, joi), dacă viteza scade vizibil sau RPE-ul trece de 8, oprești seriile rămase.'],
+      ['Deriva cardiacă', 'oprești Zona 2 imediat ce pulsul urcă cu 5% față de primele 15 minute, la același ritm sau wattaj.'],
+      ['Progresia la 4 săptămâni', 'la începutul fiecărui bloc, TM +5 kg la lower și +2,5 kg la upper, dacă RPE-ul mediu a scăzut în blocul trecut.'],
+      ['Descărcare', 'săptămânile 4, 8, 12: volum la 60%, aceeași intensitate. Blocul 4: volum −40–50%, test în săptămâna 16.'],
+      ['Flotări și abdomene', 'aceleași metode ca până acum: densitate cu 3–4 în rezervă (marți), EMOM la ~45% din maxim (sâmbătă), sit-ups la ~60% din maxim cu +2 pe săptămână (luni, miercuri, vineri).'],
+      ['Nutriție', 'proteine 2,2–2,5 g/kg; carbohidrați 5–6,5 g/kg în zilele duble (luni, marți, joi) + 40 g lichizi între sesiuni, 3,5–4,5 g/kg în zilele moderate, 2,5–3 g/kg duminica; 500–1000 mg sodiu pe litru de apă la antrenament. La greutatea ta, cantitățile se calculează pe masa slabă — le ai în NUTRIX.'],
+    ],
+    source: 'După „Sistemul Complet de Antrenament Hibrid de Performanță” (metodologia Alex Viada). Adaptări pentru tine: Hack Squat în loc de genuflexiuni, Machine Chest Press în loc de Speed Bench, Rope Pushdown în loc de Overhead Cable Extension, fără aterizări peste 120 kg, cardio fără impact de la 120 kg în sus.' },
+  // ascuns pe 2026-12-09, când a venit sistemul 2
+  uha: { id: 'uha', name: 'The Ultimate Hybrid Athlete', hidden: true, sub: 'Programul Final al atletului hibrid complet: forță pe TM, hipertrofie la aparate, 5K/10K, kickboxing, înot, flotări și abdomene.',
     days: UHA, variant: uhaDays, ladder: UHA_LADDER, sub_threshold: true, thrPct: '92–94% din ritmul de 5K', thrRpe: '8', noDeload: true, macro: 24,
-    frame: [['lift', 3, 'forță: lower luni, upper marți, hipertrofie vineri'], ['run', 3, 'Zona 2 miercuri, sub-prag joi, fartlek sâmbătă'], ['int', 2, 'kickboxing: marți, sâmbătă'], ['low', 1, 'agilitate + pliometrie luni']] },
+    macroDef: UHA_MACRO, startKey: 'uhaStart', rotate: true, thrHalfBlock: 3, tm: ['hackSquat', 'rdl', 'declinePress', 'ohp'],
+    calib: ['tmHack', 'tmRdl', 'tmDecline', 'tmOhp', 'wPull', 'pushup', 'situp', 'vt1', 'vt2', 'vvo2'],
+    frame: [['lift', 3, 'forță: lower luni, upper marți, hipertrofie vineri'], ['run', 3, 'Zona 2 miercuri, sub-prag joi, fartlek sâmbătă'], ['int', 2, 'kickboxing: marți, sâmbătă'], ['low', 1, 'agilitate + pliometrie luni']],
+    rules: [
+      ['Promovare', 'aceleași greutăți și ritmuri 3–4 săptămâni, până când RPE-ul scade constant. Atunci TM +5 kg la picioare, +2,5 kg la upper, ritmul de 5K −4 s/km, iar seriile de flotări și abdomene cresc cu maximul tău.'],
+      ['Frânare', 'RPE cu 2 peste țintă într-o zi-cheie sau derivă de peste 5% devreme în alergare → tai 1–2 serii sau oprești alergarea. Data viitoare antrenorul scade o serie.'],
+      ['Zona 2', 'te oprești la 5% derivă înaintea unei zile-cheie (10% în rest), cel mult 90–120 min.'],
+      ['Fără descărcări totale', 'doar săptămânile 22–23 au volum −35% cu aceeași intensitate; săptămâna 24 e test.'],
+      ['Nutriție', 'carbohidrați rapizi (30–50 g) + electroliți între sesiunile de marți și sâmbătă; 1–2 g EPA/DHA pe zi; 1,2–1,5 l de lichide pentru fiecare kg pierdut la antrenament, maximum 1 l/oră. Cantitățile zilnice le calculează NUTRIX.'],
+    ],
+    source: 'După „Ghid Complet: The Ultimate Hybrid Athlete (Cap. 1–5 & Program Final)”, Alex Viada. Adaptări pentru tine: Hack Squat în loc de genuflexiuni, Decline Chest Press în loc de Bench Press, fără aterizări peste 120 kg, cardio fără impact de la 120 kg.' },
   // ascuns pe 2026-12-08, când a venit Programul Final
   h365: { id: 'h365', name: 'Hybrid365', hidden: true, sub: 'Cadrul run-focused cu modificările tale.', days: H365, ladder: H365_LADDER,
     frame: [['run', 3, 'alergări: ușoară, prag, lungă'], ['lift', 3, 'upper: forță + hipertrofie'], ['low', 1, 'lower: performanță'], ['int', 1, 'condiție hibridă']] },
 };
-export const DEFAULT_PLAN = 'uha';
-export const DAYS = { ...UHA };
-export let THRESHOLD_LADDER = UHA_LADDER;
-export let PLAN = PLANS.uha;
+export const DEFAULT_PLAN = 'sys2';
+export const DAYS = { ...SYS2 };
+export let THRESHOLD_LADDER = SYS2_LADDER;
+export let PLAN = PLANS.sys2;
 /** A hidden plan id falls back to the default. `phase` is the macrocycle position ({ block, combo }) for plans that change by block. */
 export function usePlan(id, allowHidden = false, phase = null) {
   const P = PLANS[id] && (allowHidden || !PLANS[id].hidden) ? PLANS[id] : PLANS[DEFAULT_PLAN];
@@ -385,6 +603,9 @@ export const TESTS = {
   tmHack:    { kind: 'tm', ex: 'hackSquat', name: 'Hack Squat · TM', how: 'Încălzire progresivă, apoi un 3RM sau 5RM curat, fără grind și fără zi de odihnă specială. TM = greutate ÷ (1,0278 − 0,0278 × repetări).' },
   tmRdl:     { kind: 'tm', ex: 'rdl', name: 'Romanian Deadlift · TM', how: 'Un 3RM sau 5RM curat, spatele neutru pe toată seria. Din el se calculează procentele de viteză.' },
   tmDecline: { kind: 'tm', ex: 'declinePress', name: 'Decline Chest Press · TM', how: 'În locul Bench Press-ului din ghid: un 3RM sau 5RM curat la aparat.' },
+  tmTrap:    { kind: 'tm', ex: 'trapDl', name: 'Trap Bar Deadlift · TM', how: 'Mânerele înalte. Încălzire progresivă, apoi un 3RM sau 5RM curat, fără grind. TM = greutate ÷ (1,0278 − 0,0278 × repetări).' },
+  tmChest:   { kind: 'tm', ex: 'chestPress', name: 'Machine Chest Press · TM', how: 'În locul Bench Press-ului: un 3RM sau 5RM curat la aparat. Din el se calculează seriile de viteză (65%).' },
+  tmRow:     { kind: 'tm', ex: 'tbarRow', name: 'Chest-Supported T-Bar Row · TM', how: 'Un 3RM sau 5RM curat, pieptul lipit de suport, fără smucituri.' },
   tmOhp:     { kind: 'tm', ex: 'ohp', name: 'Overhead Press · TM', how: 'Un 3RM sau 5RM curat, în picioare, fără împingere din genunchi.' },
   vt1:       { kind: 'hr', name: 'VT1 · testul vorbirii', how: 'Crești ritmul treptat. VT1 e pulsul la care încă poți rosti o propoziție de 10–15 cuvinte, dar ai nevoie să tragi aer adânc imediat după. Devine limita de sus a Zonei 2.' },
   vt2:       { kind: 'pace', hr: 'lthr', name: 'VT2 · 20–25 min maximal', how: 'După încălzire, 20–25 min cât de repede poți ține constant. Ritmul mediu = ritmul tău de 5K (pragul); pulsul mediu = pulsul de prag. Peste 120 kg: pe bicicletă, notezi doar pulsul.' },
@@ -401,6 +622,16 @@ export const UHA_TEST_DAYS = {
   sat: { n: 6, name: 'Sâmbătă', title: 'Calibrare · vVO₂max', tone: 'test', focus: 'Ritmul la VO₂max', warm: '15 min ușor + 3 accelerări', tests: ['vvo2'] },
 };
 PLANS.uha.testDays = UHA_TEST_DAYS;
+
+// Sistemul 2: testarea reperelor finale în săptămâna 16 (aceleași teste servesc și ca recalibrare)
+export const SYS2_TEST_DAYS = {
+  mon: { n: 1, name: 'Luni', title: 'Test · Forță lower', tone: 'test', focus: 'TM pe Trap Bar și Hack Squat, maximele la flotări și abdomene', warm: '10 min ușor + serii progresive', tests: ['tmTrap', 'tmHack', 'pushup', 'situp'] },
+  tue: { n: 2, name: 'Marți', title: 'Test · Forță upper', tone: 'test', focus: 'TM pe Machine Chest Press și T-Bar Row, tracțiuni', warm: '10 min ușor + serii progresive', tests: ['tmChest', 'tmRow', 'pullup'] },
+  wed: { n: 3, name: 'Miercuri', title: 'Test · VT1', tone: 'test', focus: 'Pulsul de la testul vorbirii', warm: '10 min foarte ușor', tests: ['vt1'] },
+  thu: { n: 4, name: 'Joi', title: 'Test · VT2', tone: 'test', focus: 'Ritmul / wattajul și pulsul de prag', warm: '15 min ușor + 3 accelerări', tests: ['vt2'] },
+  sat: { n: 6, name: 'Sâmbătă', title: 'Test · vVO₂max', tone: 'test', focus: 'Ritmul la VO₂max', warm: '15 min ușor + 3 accelerări', tests: ['vvo2'] },
+};
+PLANS.sys2.testDays = SYS2_TEST_DAYS;
 
 export const TEST_DAYS = {
   mon: { n: 1, name: 'Luni', title: 'Test · Greutatea corpului', tone: 'test', focus: 'Repetări maxime curate', warm: '10 min alergare ușoară + mobilitate, 5 min pauză între teste', tests: ['pullup', 'pushup', 'plank'] },
