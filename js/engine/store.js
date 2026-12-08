@@ -5,7 +5,7 @@ export const KEY = 'aquila:v1';
 export const blank = () => ({
   v: 1,
   profile: null, // { name, age, weight, height, hrMax, hrRest, start }
-  settings: { plan: 'sys2', uhaStart: null, sys2Start: null, sound: true, vibrate: true, motNotes: true, lowImpact: false, condMode: 'auto', restMain: 120, restAcc: 90, introOn: true, introStart: 0, introDur: 25 },
+  settings: { plan: 'sys2', uhaStart: null, sys2Start: null, compressed: false, sound: true, vibrate: true, motNotes: true, lowImpact: false, condMode: 'auto', restMain: 120, restAcc: 90, introOn: true, introStart: 0, introDur: 25 },
   swaps: {},      // exId -> nume alternativ
   sessions: [],   // vezi engine.js
   tests: [],      // { date, ex, value }
@@ -23,6 +23,8 @@ export const blank = () => ({
   chal: {},       // provocări de 30 de zile pornite: id -> data de start
   chalManual: {}, // zile bifate manual: id -> { data: true }
   disc: { nofap: { start: null, best: 0, resets: [] }, dopa: { started: null, days: {} } },
+  rhr: [],       // puls de dimineață: { date, bpm }
+  shifts: [],    // zile în care regula pulsului a decalat programul cu 24 h
   seen: {},
 });
 
@@ -45,7 +47,7 @@ export function migrate(s) {
     .map((x) => ({ ...x, lifts: obj(x.lifts) || {}, core: obj(x.core) || {} }));
   return {
     ...b, ...s, profile: obj(s.profile), settings: { ...b.settings, ...(obj(s.settings) || {}) }, swaps: obj(s.swaps) || {},
-    sessions, tests: arr(s.tests), body: arr(s.body), deload: arr(s.deload), testWeeks: arr(s.testWeeks), testSkip: arr(s.testSkip), bench: arr(s.bench), reds: arr(s.reds), xp: +s.xp || 0, xpLog: arr(s.xpLog), badges: obj(s.badges) || {}, races: arr(s.races), race: obj(s.race), chal: obj(s.chal) || {}, chalManual: obj(s.chalManual) || {}, disc: { nofap: { start: null, best: 0, resets: [], ...(obj(s.disc)?.nofap || {}) }, dopa: { started: null, days: {}, ...(obj(s.disc)?.dopa || {}) } }, seen: obj(s.seen) || {},
+    sessions, tests: arr(s.tests), body: arr(s.body), deload: arr(s.deload), testWeeks: arr(s.testWeeks), testSkip: arr(s.testSkip), bench: arr(s.bench), reds: arr(s.reds), xp: +s.xp || 0, xpLog: arr(s.xpLog), badges: obj(s.badges) || {}, races: arr(s.races), race: obj(s.race), chal: obj(s.chal) || {}, chalManual: obj(s.chalManual) || {}, disc: { nofap: { start: null, best: 0, resets: [], ...(obj(s.disc)?.nofap || {}) }, dopa: { started: null, days: {}, ...(obj(s.disc)?.dopa || {}) } }, seen: obj(s.seen) || {}, rhr: arr(s.rhr), shifts: arr(s.shifts),
   };
 }
 

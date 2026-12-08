@@ -1,5 +1,5 @@
 // Motorul de progresie AQUILA — aplică regulile Hybrid365 sesiune cu sesiune.
-import { EX, DAYS, DAY_KEYS, TEST_DAYS, TESTS, THRESHOLD_LADDER, ENGINE_LADDER, AMRAP_STATIONS, CORE_WEEKLY, PLAN, PLANS } from '../data/program.js';
+import { EX, DAYS, DAY_KEYS, TEST_DAYS, TESTS, THRESHOLD_LADDER, ENGINE_LADDER, AMRAP_STATIONS, CORE_WEEKLY, PLAN, PLANS, dayKeyOf } from '../data/program.js';
 import { roundTo, e1rm, brzycki, fmtPace, clamp, daysBetween, iso, parseIso, addDays, mondayOf, zones, hrMaxFromAge } from './util.js';
 import { startMonday } from './store.js';
 
@@ -26,6 +26,28 @@ export function weeksToTest(st, date = iso()) {
   for (let i = 0; i < 30; i++) if (isTestWeekIdx(st, w + i)) return i;
   return null;
 }
+
+/* ───────── regula pulsului de dimineață (sistemul 2) ───────── */
+/** Morning heart rate ≥ 5 bpm over the 7-day mean on this day and the day before (mean from the 7 days before those two, ≥ 3 values). */
+export function rhrCheck(st, date = iso()) {
+  const v = (d) => (st.rhr || []).find((x) => x.date === d)?.bpm || null;
+  const prev = iso(addDays(parseIso(date), -1));
+  const base = (st.rhr || []).filter((x) => x.date < prev && daysBetween(x.date, prev) <= 7).map((x) => +x.bpm).filter(Boolean);
+  if (base.length < 3) return { base: null, today: v(date), need: 3 - base.length, alert: false };
+  const mean = Math.round(base.reduce((a, b) => a + b, 0) / base.length);
+  const t = v(date); const y = v(prev);
+  return { base: mean, today: t, yesterday: y, alert: !!(t && y && t >= mean + 5 && y >= mean + 5) };
+}
+/** Plan day for a date: the calendar day, unless the morning-HR rule moved the week by 24 h ('z2' on the day it fired). */
+export function effectiveDay(st, date = iso()) {
+  const base = dayKeyOf(parseIso(date));
+  if (!PLAN.rhrRule) return base;
+  const mon = iso(mondayOf(parseIso(date)));
+  const sh = (st.shifts || []).filter((d) => d >= mon && d <= date);
+  if (sh.includes(date)) return 'z2';
+  return DAY_KEYS[Math.max(0, DAY_KEYS.indexOf(base) - sh.length)];
+}
+export const isRestDay = (D) => !!D.recovery && !D.lifts && !D.run && !D.threshold && !D.sport;
 
 /* ───────── macrociclul planului activ (blocuri, descărcări, reducere, test) ───────── */
 const macroDef = () => PLAN.macroDef || PLANS.uha.macroDef;

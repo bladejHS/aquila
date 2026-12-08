@@ -125,6 +125,8 @@ export const EX = {
     cue: 'Plank lateral cu piciorul de sus pe bancă și cel de jos liber. Bazinul sus, linie dreaptă. Scalare: genunchiul pe bancă în loc de gleznă.' },
   vups:       { name: 'V-ups', kind: 'bw', muscle: 'abdomen', bw: true, scale: 'fă cât ies curat, restul ca tuck-ups (genunchii la piept)',
     cue: 'Întins pe spate, ridici simultan trunchiul și picioarele întinse și atingi vârfurile. Scalare: tuck-ups.' },
+  hackVol:    { name: 'Hack Squat (volum)', kind: 'mc', inc: 5, muscle: 'cvadricepși', alt: ['Leg Press'],
+    cue: 'Varianta comprimată: seriile de volum de vineri, mutate luni după viteză. Coborâre controlată, 1–2 repetări în rezervă.' },
   plyoPush:   { name: 'Plyo Push-ups', kind: 'bw', muscle: 'piept', bw: true, scale: 'fă-le cu mâinile pe bancă',
     cue: 'Corp rigid, împinge exploziv până se desprind palmele; aterizare moale, cu coatele ușor îndoite. Scalare: mâinile pe bancă.' },
 };
@@ -346,7 +348,7 @@ function sys2Days(ph = {}) {
     return L(id, b === 1 ? sets : Math.max(2, sets - 1), up ? min + 2 : min, up ? max + 2 : max, { rpe: b === 1 ? 8 : 9, ...x });
   };
   const z2 = b === 3 ? 30 : 35;
-  return {
+  const days = {
     mon: {
       n: 1, name: 'Luni', title: 'Keystone 1 + Zona 2', short: 'Viteză + putere', keystone: true, liftsFirst: true,
       tone: 'lift', focus: 'Dimineața agilitate, contrast PAP și forță explozivă pe picioare; seara Zona 2 pe bicicletă (min. 6 h)',
@@ -456,8 +458,28 @@ function sys2Days(ph = {}) {
       progression: ['Notează somnul și cum te simți: luni e sesiunea-cheie 1.'],
     },
   };
+  // Varianta comprimată (5 zile), aleasă din Setări: 3 serii de Hack Squat și 3 de Hamstring Curl se mută luni, după blocul de viteză; vinerea devine zi liberă
+  if (ph.compressed) {
+    days.mon = { ...days.mon, lifts: { ...days.mon.lifts, list: [...days.mon.lifts.list, L('hackVol', 3, 8, 10, { rpe: 9 }), L('hamCurl', 3, 10, 12, { rpe: 9 })] },
+      points: [...days.mon.points, 'Varianta comprimată: după Hack Squat-ul exploziv, 3 × 8–10 Hack Squat de volum și 3 × 10–12 Hamstring Curl, la 1–2 în rezervă.'] };
+    days.fri = { n: 5, name: 'Vineri', title: 'Odihnă', short: 'Odihnă', tone: 'rest', focus: 'Varianta comprimată: vinerea e zi liberă',
+      brief: 'Varianta pe 5 zile: hipertrofia de picioare s-a mutat luni. Azi odihnă, plimbare ușoară dacă vrei.',
+      recovery: [{ id: 'walk', t: 'Plimbare ușoară, 20–30 min (opțional)' }, { id: 'flow', t: 'Mobilitate ușoară, 10 min' }, { id: 'sleep', t: 'Somn lung: 8–9 ore' }], recLabel: 'Zi liberă', recMin: 15,
+      points: ['Ai ales varianta comprimată din Setări.'], progression: ['Revii la 6 zile oricând, din Setări.'] };
+  }
+  return days;
 }
 const SYS2 = sys2Days({ block: 1 });
+
+/* Regula pulsului de dimineață (sistemul 2): puls ≥ +5 bpm peste media pe 7 zile, 2 zile la rând → sesiunea grea devine
+   35 min de Zona 2 ușoară, iar restul săptămânii se decalează cu 24 h. Ziua de înlocuire are cheia 'z2'. */
+export const Z2_DAY = {
+  n: null, name: 'Azi', title: 'Zona 2 ușoară', short: 'Zona 2', tone: 'run', focus: 'Pulsul de dimineață e crescut 2 zile la rând: sesiunea grea se mută pe mâine',
+  brief: 'Corpul nu s-a refăcut: azi doar 35 min de Zona 2 ușoară. Sesiunea programată vine mâine, restul săptămânii se decalează cu o zi.',
+  run: { type: 'rz2', min: 35, max: 35, label: 'Zona 2 ușoară (regula pulsului)', goal: 'Recuperare, sub VT1', bike: true },
+  points: ['Puls jos, respirație relaxată, fără intervale.', 'Somn mai mult în noaptea asta.', 'Măsoară pulsul și mâine dimineață.'],
+  progression: ['Revii la program mâine, cu sesiunea pe care ai mutat-o.'],
+};
 
 
 export const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
@@ -515,11 +537,13 @@ export const PLANS = {
     days: SYS2, variant: sys2Days, ladder: SYS2_LADDER, sub_threshold: true, thrPct: '90–94% din VT2', thrRpe: '7–8', noDeload: true,
     macro: 16, macroDef: SYS2_MACRO, startKey: 'sys2Start', drift: 5, driftAfter: 15, tmRule: 'block',
     tm: ['trapDl', 'hackSquat', 'chestPress', 'tbarRow'],
-    calib: ['tmTrap', 'tmHack', 'tmChest', 'tmRow', 'pullup', 'pushup', 'situp', 'vt1', 'vt2', 'vvo2'],
+    calib: ['tmTrap', 'tmHack', 'tmChest', 'tmRow', 'pullup', 'pushup', 'situp', 'vt1', 'vt2', 'vvo2'], rhrRule: true, compressible: true,
     frame: [['lift', 4, 'forță: keystone luni și joi, hipertrofie marți, vineri, sâmbătă'], ['int', 2, 'lupte: tehnică marți, sparring joi'], ['run', 3, 'Zona 2 luni și vineri, sub-prag miercuri'], ['low', 1, 'agilitate + PAP luni']],
     rules: [
       ['Sesiuni duble', 'minimum 6 ore între dimineață și seară, mereu viteză / forță / tehnică înainte de volum și anduranță.'],
       ['Fără epuizare pe compuse', 'forța și hipertrofia se opresc la 1–2 repetări în rezervă; Myo-reps și dropset-uri doar la aparate de izolare.'],
+      ['Pulsul de dimineață', 'dacă e cu cel puțin 5 bpm peste media ta pe 7 zile două dimineți la rând, sesiunea grea devine 35 min de Zona 2 ușoară, iar programul se decalează cu 24 h.'],
+      ['Varianta comprimată (5 zile)', 'din Setări: 3 serii de Hack Squat și 3 de Hamstring Curl se mută luni, după blocul de viteză, iar vinerea devine zi liberă.'],
       ['Pragul de viteză', 'în zilele keystone (luni, joi), dacă viteza scade vizibil sau RPE-ul trece de 8, oprești seriile rămase.'],
       ['Deriva cardiacă', 'oprești Zona 2 imediat ce pulsul urcă cu 5% față de primele 15 minute, la același ritm sau wattaj.'],
       ['Progresia la 4 săptămâni', 'la începutul fiecărui bloc, TM +5 kg la lower și +2,5 kg la upper, dacă RPE-ul mediu a scăzut în blocul trecut.'],
@@ -547,7 +571,7 @@ export const PLANS = {
     frame: [['run', 3, 'alergări: ușoară, prag, lungă'], ['lift', 3, 'upper: forță + hipertrofie'], ['low', 1, 'lower: performanță'], ['int', 1, 'condiție hibridă']] },
 };
 export const DEFAULT_PLAN = 'sys2';
-export const DAYS = { ...SYS2 };
+export const DAYS = { ...SYS2, z2: Z2_DAY };
 export let THRESHOLD_LADDER = SYS2_LADDER;
 export let PLAN = PLANS.sys2;
 /** A hidden plan id falls back to the default. `phase` is the macrocycle position ({ block, combo }) for plans that change by block. */
@@ -555,6 +579,7 @@ export function usePlan(id, allowHidden = false, phase = null) {
   const P = PLANS[id] && (allowHidden || !PLANS[id].hidden) ? PLANS[id] : PLANS[DEFAULT_PLAN];
   const days = P.variant && phase ? P.variant(phase) : P.days;
   for (const k of Object.keys(days)) DAYS[k] = days[k];
+  DAYS.z2 = Z2_DAY;
   THRESHOLD_LADDER = P.ladder; PLAN = P;
   return P;
 }

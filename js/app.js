@@ -1,4 +1,4 @@
-import { EX, DAYS, DAY_KEYS, PLAN, usePlan, dayKeyOf, CONDITIONING, AMRAP_STATIONS, REPMAX, THRESHOLD_LADDER, QUOTES, TESTS } from './data/program.js';
+import { EX, DAYS, DAY_KEYS, PLAN, usePlan, CONDITIONING, AMRAP_STATIONS, REPMAX, THRESHOLD_LADDER, QUOTES, TESTS } from './data/program.js';
 import { load, save, blank, migrate } from './engine/store.js';
 import { iso, uid, esc, fmtDate, fmtTime, fmtPace, parseIso, addDays, mondayOf, hrMaxFromAge, zones, daysBetween, e1rm, brzycki } from './engine/util.js';
 import {
@@ -6,7 +6,7 @@ import {
   fmtLoad, sessionPrs, weekIndex, weekStats, isDeload, maxFor, latestBodyweight, bestE1rm,
   isTestWeek, isTestWeekIdx, dayPlan, weeksToTest, benchHistory, benchFmt, benchBetter, hrStatus, hrRanges, vo2Cooper,
   cardioMode, MODES, vo2Rockport, REDS_Q, redsResult, loadStats, bodyStats, liftOrder, plyoTarget, PLYO_LEVELS, volumeTarget,
-  macroPhase, taperText, macroStartKey, tmLifts, tmInfo, TM_KEY, paceInfo, testDays, RUN_MAX_KG,
+  rhrCheck, effectiveDay, isRestDay, macroPhase, taperText, macroStartKey, tmLifts, tmInfo, TM_KEY, paceInfo, testDays, RUN_MAX_KG,
 } from './engine/engine.js';
 import { coachInsights, dayBrief, weeklyReport } from './engine/coach.js';
 import { runPhases, runAmrap, runEngine, startRest, stopRest, sound, chime, unlockAudio } from './ui/timer.js';
@@ -32,16 +32,17 @@ let saveWarned = false;
 const persist = () => { if (!save(st) && !saveWarned) { saveWarned = true; toast('Nu pot salva datele (spațiu plin?). Exportă un backup din Setări.'); } };
 /** Activates the saved plan; the guide's plan starts its 24-week macrocycle on the Monday it was first opened
     and then picks the week of the current block. */
+const planPhase = () => ({ ...macroPhase(st), compressed: !!st.settings.compressed });
 function applyPlan() {
   usePlan(st.settings.plan);
   if (st.settings.plan !== PLAN.id) { st.settings.plan = PLAN.id; save(st); }
   if (!PLAN.macro) return;
   if (!st.settings[macroStartKey()]) { st.settings[macroStartKey()] = iso(mondayOf(new Date())); save(st); }
-  usePlan(st.settings.plan, false, macroPhase(st));
+  usePlan(st.settings.plan, false, planPhase());
 }
 applyPlan();
 const today = () => iso();
-const todayKey = () => dayKeyOf(new Date());
+const todayKey = () => effectiveDay(st, today());
 sound.on = st.settings.sound; sound.vib = st.settings.vibrate;
 
 /* ───────── icoane ───────── */
@@ -109,7 +110,7 @@ let lastTab = null;
 function render() {
   nav();
   if (!st.profile) { main.innerHTML = onboarding(); return; }
-  if (PLAN.macro) usePlan(st.settings.plan, false, macroPhase(st));
+  if (PLAN.macro) usePlan(st.settings.plan, false, planPhase());
   const v = { azi: viewToday, plan: viewPlan, chal: viewChallenges, prog: viewProgress, coach: viewCoach }[ui.tab];
   main.innerHTML = shell(v());
   main.querySelectorAll('.flow').forEach(coverflow);
@@ -187,7 +188,7 @@ function viewToday() {
   // zile la rând cu antrenament bifat (azi nu rupe seria cât timp ziua nu s-a terminat)
   let streak = 0; for (let i = 1; i < 120; i++) { const d = iso(addDays(new Date(), -i)); if (st.sessions.some((s) => s.date === d && s.done)) streak++; else break; }
   if (st.sessions.some((s) => s.date === today() && s.done)) streak++;
-  const dIdx = DAY_KEYS.indexOf(day); const dDate = parseIso(dates[dIdx]);
+  const dIdx = DAY_KEYS.includes(day) ? DAY_KEYS.indexOf(day) : (new Date().getDay() + 6) % 7; const dDate = parseIso(dates[dIdx]);
   const eyebrow = `${DAYS[day].name} ${dDate.getDate()} ${['ian', 'feb', 'mar', 'apr', 'mai', 'iun', 'iul', 'aug', 'sep', 'oct', 'nov', 'dec'][dDate.getMonth()]} · Săptămâna ${weekIndex(st) + 1}`;
   const status = sess?.done ? ['done', 'Gata'] : sess?.missed ? ['miss', 'Ratată'] : doneParts ? ['live', 'În desfășurare'] : ['new', day === tk ? 'Azi' : 'Neînceput'];
   const words = String(D.title).split(' + ');
@@ -201,6 +202,7 @@ function viewToday() {
   const total = parts.reduce((a, p) => a + p.min, 0) || 1;
   return `
   ${reportBanner()}
+  ${rhrCard()}
   <section class="tz">
     <div class="tz-eye"><span>${esc(eyebrow)}</span><span class="tz-st ${status[0]}"><i></i>${status[1]}</span></div>
     <div class="tz-card">
@@ -261,6 +263,17 @@ function viewToday() {
     <button data-a="tab" data-v="prog">${I.prog}<span>Progres</span></button>
     <button data-a="tab" data-v="chal">${I.trophy}<span>Provocări</span></button>
   </div>`;
+}
+
+/* Regula pulsului de dimineață (sistemul 2): pulsul se notează aici, iar la 2 dimineți la rând cu ≥ +5 bpm peste media
+   pe 7 zile, sesiunea grea de azi devine Zona 2 ușoară și programul se decalează cu 24 h. */
+function rhrCard() {
+  if (!PLAN.rhrRule) return '';
+  const r = rhrCheck(st); const shifted = (st.shifts || []).includes(today());
+  if (shifted) return `<div class="ready"><h3>Regula pulsului: azi Zona 2 ușoară</h3><p class="mut" style="font-size:13.5px">Puls de dimineață ${r.today || '—'} bpm azi și ${r.yesterday || '—'} ieri, față de media ta de ${r.base || '—'}. Sesiunea programată vine mâine; restul săptămânii se decalează cu o zi.</p><button class="linkbtn mt8" data-a="rhrUndo">Anulează decalarea</button></div>`;
+  const hint = r.base ? `Media ta pe 7 zile: ${r.base} bpm${r.today ? ` · azi ${r.today}${r.today >= r.base + 5 ? ' (crescut)' : ''}` : ''}.` : `Încă ${r.need} ${r.need === 1 ? 'măsurătoare' : 'măsurători'} până la media ta pe 7 zile.`;
+  return `<div class="ready"><h3>Puls de dimineață</h3><p class="mut" style="font-size:13px">Măsurat la trezire, înainte să te ridici din pat. ${esc(hint)}</p>
+    <div class="row mt8">${field('data-rhr="1"', r.today ?? '', 'Puls', 'bpm', 'numeric')}<button class="btn pri sm" data-a="rhrSave">${r.today ? 'Actualizează' : 'Salvează'}</button></div></div>`;
 }
 
 // „Progresul tău”: cât din fiecare zi a săptămânii e bifat (0–100%)
@@ -671,7 +684,7 @@ function viewPlan() {
         <p class="tsub">${esc(D.focus)}</p>
         <div class="tmeta"><span>${I.clock}≈ ${est} min</span><span>${I.bars}${nEx} exerciții</span></div>
       </div>
-      <i class="tday">Ziua ${D.n}/7</i>
+      <i class="tday">${D.n ? `Ziua ${D.n}/7` : 'Regula pulsului'}</i>
       <button class="cta cta-sm" data-a="goAzi" data-v="${tk}">${I.play}<span>Începe</span></button>
     </section>
     <div class="gsec"><h2>Prezentarea antrenamentului</h2></div>
@@ -1396,6 +1409,7 @@ function settingsSheet() {
     <p class="mut mt8" style="font-size:13px">Acum: ${esc(cardioMode(st).label)}${(s.cardio || 'auto') === 'auto' && cardioMode(st).why.length ? ` (${esc(cardioMode(st).why.join(', '))})` : ''}.</p>
     <label class="lbl">Condiția de miercuri</label><div class="seg">${[['auto', 'Auto'], ['A1', 'Engine'], ['A2', '4×4'], ['B', 'Circuit']].map(([k, l]) => `<button data-a="condMode" data-v="${k}" aria-pressed="${s.condMode === k}">${l}</button>`).join('')}</div>
     <div class="grid2"><div><label class="lbl">Pauză exerciții principale (s)</label><input class="in" data-s="restMain" inputmode="numeric" value="${s.restMain}"></div><div><label class="lbl">Pauză accesorii (s)</label><input class="in" data-s="restAcc" inputmode="numeric" value="${s.restAcc}"></div></div>
+    ${PLAN.compressible ? sw('compressed', 'Varianta comprimată (5 zile)', '3 serii de Hack Squat și 3 de Hamstring Curl se mută luni, după blocul de viteză; vinerea devine zi liberă.') : ''}
     ${sw('sound', 'Sunete la cronometre')}${sw('vibrate', 'Vibrații')}${sw('motNotes', 'Mesaje motivaționale ca notificare')}
     <h3 class="sec">Săptămâna de test</h3>
     <p class="mut" style="font-size:13.5px">${PLAN.macro ? `Automat în săptămâna ${PLAN.macroDef.test} a macrociclului.` : 'Automat la fiecare 8 săptămâni.'} ${isTestWeek(st) ? 'Săptămâna asta e de test.' : `Următoarea: ${weeksToTest(st) === 1 ? 'săptămâna viitoare' : `peste ${weeksToTest(st)} săptămâni`}.`}</p>
@@ -1812,6 +1826,19 @@ const actions = {
     st.body = st.body.filter((b) => b.date !== today()); st.body.push({ date: today(), kg, waist: +numOr(readRow('#bwaist')) || undefined });
     persist(); closeSheet(); render(); toast('Greutate salvată.');
   },
+  rhrSave: () => {
+    const bpm = Math.round(+numOr(readRow('[data-rhr]')));
+    if (!(bpm >= 30 && bpm <= 120)) { toast('Scrie pulsul de dimineață în bpm (30–120).'); return; }
+    const d = today(); st.rhr = (st.rhr || []).filter((x) => x.date !== d); st.rhr.push({ date: d, bpm });
+    const r = rhrCheck(st, d); const planned = todayKey();
+    const busy = st.sessions.some((x) => x.date === d && x.done);
+    if (r.alert && !busy && planned !== 'z2' && !isRestDay(dayPlan(st, planned))) {
+      st.shifts = [...(st.shifts || []), d]; ui.day = null;
+      toast(`Puls ${bpm} bpm, a doua zi peste media ta (${r.base}). Azi 35 min Zona 2 ușoară; ${DAYS[planned].name.toLowerCase()} se mută pe mâine.`);
+    } else toast(r.alert ? `Puls ${bpm} bpm salvat, peste media ta (${r.base}).` : `Puls ${bpm} bpm salvat.`);
+    persist(); render();
+  },
+  rhrUndo: () => { st.shifts = (st.shifts || []).filter((x) => x !== today()); ui.day = null; persist(); render(); toast('Decalarea a fost anulată.'); },
   setTog: (el) => { const k = el.dataset.v; st.settings[k] = !st.settings[k]; sound.on = st.settings.sound; sound.vib = st.settings.vibrate; persist(); settingsSheet(); render(); },
   condMode: (el) => { st.settings.condMode = el.dataset.v; ui.condPick = null; persist(); settingsSheet(); render(); },
   export: () => {

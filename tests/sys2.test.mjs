@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { blank } from '../js/engine/store.js';
 import { DAYS, DAY_KEYS, PLAN, usePlan } from '../js/data/program.js';
-import { liftTarget, repTarget, runTarget, thresholdTarget, isTestWeekIdx, macroPhase, tmInfo, dayPlan, weekIndex, cardioMode } from '../js/engine/engine.js';
+import { liftTarget, repTarget, runTarget, thresholdTarget, isTestWeekIdx, macroPhase, tmInfo, dayPlan, weekIndex, cardioMode, rhrCheck, effectiveDay } from '../js/engine/engine.js';
 import { iso, addDays, mondayOf } from '../js/engine/util.js';
 
 const thisMon = () => mondayOf(new Date());
@@ -87,4 +87,31 @@ test('deload week: 60% of sets, same load; Zona 2 stops at 5% drift on the bike'
   assert.equal(r.mode, 'bike'); assert.equal(r.drift.pct, 5);
   assert.equal(thresholdTarget(mk(2)).reps, 5); assert.equal(thresholdTarget(mk(2)).min, 5);
   assert.equal(cardioMode(mk(2)).mode === 'bike' || cardioMode(mk(2)).mode === 'incline', true);
+});
+
+test('morning heart rate: 2 days ≥ +5 over the 7-day mean → Zona 2 today, the week moves by 24 h', () => {
+  usePlan('sys2', false, { block: 1 });
+  const s = mk(2); const d = (n) => iso(addDays(new Date(), -n));
+  for (const n of [8, 7, 6, 5, 4, 3, 2]) s.rhr.push({ date: d(n), bpm: 55 });
+  s.rhr.push({ date: d(1), bpm: 61 }, { date: d(0), bpm: 60 });
+  const r = rhrCheck(s, d(0)); assert.equal(r.base, 55); assert.ok(r.alert);
+  s.rhr = s.rhr.filter((x) => x.date !== d(1)); s.rhr.push({ date: d(1), bpm: 58 });
+  assert.ok(!rhrCheck(s, d(0)).alert);
+  // a Tuesday shift: Tuesday = Zona 2, Wednesday = Tuesday's plan, Sunday = Saturday's plan
+  const mon = thisMon(); const day = (i) => iso(addDays(mon, i));
+  s.shifts = [day(1)];
+  assert.equal(effectiveDay(s, day(0)), 'mon'); assert.equal(effectiveDay(s, day(1)), 'z2');
+  assert.equal(effectiveDay(s, day(2)), 'tue'); assert.equal(effectiveDay(s, day(6)), 'sat');
+  assert.equal(effectiveDay(s, iso(addDays(mon, 7))), 'mon');
+  assert.equal(DAYS.z2.run.min, 35); assert.ok(runTarget(s, 'z2').mode === 'bike');
+});
+
+test('compressed 5-day variant: Hack Squat and Hamstring Curl move to Monday, Friday is free', () => {
+  usePlan('sys2', false, { block: 1, compressed: true });
+  const ids = DAYS.mon.lifts.list.map((x) => x.id);
+  assert.ok(ids.includes('hackVol') && ids.includes('hamCurl'));
+  assert.equal(DAYS.mon.lifts.list.find((x) => x.id === 'hackVol').sets, 3);
+  assert.ok(DAYS.fri.recovery && !DAYS.fri.lifts && !DAYS.fri.run);
+  usePlan('sys2', false, { block: 1 });
+  assert.ok(DAYS.fri.lifts);
 });
