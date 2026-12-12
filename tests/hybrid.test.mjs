@@ -126,3 +126,37 @@ test('kickboxing: tall-fighter combinations rotate weekly and change theme per b
   const spar = blocksOf(buildWeek(ph(2)).thu).find((x) => x.type === 'fight');
   assert.equal(spar.restrict.length, 2);
 });
+
+import { readiness, loadBalance, progression } from '../js/engine/readiness.js';
+
+test('readiness: a heavy leg day leaves the quads low, and they recover over two to three days', () => {
+  const s = mk(); const d = day(2, 4);
+  s.sessions.push({ id: 'l', date: d, done: true, lifts: {
+    hackSquat: { plan: { type: 'me' }, sets: [1, 2, 3].map(() => ({ w: 140, r: 3, done: true })) },
+    legPress: { plan: { type: 'hyp' }, sets: [1, 2, 3].map(() => ({ w: 200, r: 10, done: true })) },
+    legExt: { plan: { type: 'hyp' }, sets: [1, 2, 3].map(() => ({ w: 60, r: 12, done: true })) },
+  } });
+  const t = parseIso(d).getTime() + 10 * 3600e3;
+  const r0 = readiness(s, t); const r2 = readiness(s, t + 48 * 3600e3); const r4 = readiness(s, t + 80 * 3600e3);
+  assert.ok(r0.groups.quads.r < 50, `quads right after: ${r0.groups.quads.r}`);
+  assert.ok(r2.groups.quads.r > r0.groups.quads.r && r4.groups.quads.r === 100);
+  assert.equal(r0.groups.chest.r, 100);
+  assert.ok(r0.groups.quads.hours > 24 && r0.cns < 100);
+});
+
+test('readiness: a morning heart rate above the 7-day mean lowers the nervous-system score', () => {
+  const s = mk(); const d = day(3, 2);
+  for (let n = 1; n <= 7; n++) s.rhr.push({ date: iso(addDays(parseIso(d), -n)), bpm: 55 });
+  s.rhr.push({ date: d, bpm: 60 });
+  assert.equal(readiness(s, parseIso(d).getTime() + 7 * 3600e3).cns, 80);
+});
+
+test('load balance and progression come from the log', () => {
+  const s = mk(); const d = day(2, 3);
+  assert.equal(loadBalance(s, d), null);
+  s.sessions.push({ id: 'a', date: d, lifts: { trapDl: { plan: { type: 'me' }, sets: [{ done: true }, { done: true }, { done: true }, { done: true }] } }, cardio: { z2: { done: true, min: 10 } } });
+  assert.deepEqual([loadBalance(s, d).str, loadBalance(s, d).end], [50, 50]);
+  s.tm.push({ date: day(1), ex: 'trapDl', value: 160 }); s.ftp.push({ date: day(1), machine: 'row', value: 200 });
+  const p = progression(s, day(3));
+  assert.ok(p.length >= 3 && p[0].s === 0 && p[0].e === 0);
+});
