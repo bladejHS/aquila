@@ -1,4 +1,4 @@
-// Cronometre: overlay pe faze (prag, 4×4, EMOM, încălzire), AMRAP cu numărător, Engine Builder cu split-uri, și pauza dintre serii.
+// Timers: a full-screen overlay that runs phases (intervals, rounds, guided moves) and the rest bar between sets.
 import { fmtTime, esc } from '../engine/util.js';
 
 let audio;
@@ -108,91 +108,6 @@ export function runPhases(title, phases, { onDone, onTick } = {}) {
     if (x === 'back') { if (i > 0) { i--; left = phases[i].sec; } else left = phases[0].sec; draw(); }
   });
   draw(); raf = setTimeout(tick, 250);
-}
-
-/* ───── AMRAP: cronometru descrescător + numărător de runde ───── */
-export function runAmrap(title, sec, stationsText, { onDone } = {}) {
-  unlockAudio();
-  let left = sec; let rounds = 0; let last = Date.now(); let paused = false; let raf;
-  lock();
-  const el = document.createElement('div'); el.className = 'timer'; host().appendChild(el);
-  const draw = () => {
-    el.innerHTML = `
-      <div class="tt"><h3>${esc(title)}</h3><button class="iconbtn" data-x="close" aria-label="Închide">${X}</button></div>
-      <div class="mid">
-        <div class="phase work">AMRAP</div>
-        <div class="clock">${fmtTime(left)}</div>
-        <div class="sub">${esc(stationsText)}</div>
-        <div class="counter">${rounds} ${rounds === 1 ? 'rundă' : 'runde'}</div>
-        <button class="big-tap" data-x="round">+ Rundă completă</button>
-      </div>
-      <div class="ctrls"><button class="btn" data-x="minus">− Rundă</button><button class="btn pri" data-x="pause">${paused ? 'Continuă' : 'Pauză'}</button><button class="btn" data-x="end">Termină</button></div>`;
-  };
-  const tick = () => {
-    const now = Date.now(); const dt = (now - last) / 1000; last = now;
-    if (!paused) {
-      const b = Math.ceil(left); left -= dt; const a = Math.ceil(left);
-      if (a !== b && (a === 60 || a === 30)) beep(660, 0.2);
-      if (a !== b && a <= 3 && a > 0) beep(740, 0.1);
-      if (left <= 0) { end(true); return; }
-      setClock(el, left);
-    }
-    raf = setTimeout(tick, 250);
-  };
-  const end = (complete) => { clearTimeout(raf); unlock(); el.remove(); if (complete) { beep(1318, 0.6); buzz([300, 100, 300]); } onDone?.(rounds, complete); };
-  el.addEventListener('click', (e) => {
-    const x = e.target.closest('[data-x]')?.dataset.x;
-    if (x === 'round') { rounds++; beep(990, 0.08); buzz(40); draw(); }
-    if (x === 'minus') { rounds = Math.max(0, rounds - 1); draw(); }
-    if (x === 'pause') { paused = !paused; draw(); }
-    if (x === 'end' || x === 'close') end(x === 'end');
-  });
-  draw(); raf = setTimeout(tick, 250);
-}
-
-/* ───── Engine Builder: lucru cronometrat (tap la 250 m) + pauză automată ───── */
-export function runEngine(title, rounds, rest, { onDone } = {}) {
-  unlockAudio();
-  let r = 0; let phase = 'work'; let t0 = Date.now(); let left = rest; let last = Date.now(); let raf;
-  const splits = [];
-  lock();
-  const el = document.createElement('div'); el.className = 'timer'; host().appendChild(el);
-  const draw = () => {
-    const work = phase === 'work';
-    const shown = work ? (Date.now() - t0) / 1000 : left;
-    el.innerHTML = `
-      <div class="tt"><h3>${esc(title)}</h3><button class="iconbtn" data-x="close" aria-label="Închide">${X}</button></div>
-      <div class="mid">
-        <div class="phase ${work ? 'work' : 'rest'}">${work ? `Runda ${r + 1}/${rounds} · 250 m` : 'Pauză'}</div>
-        <div class="clock">${fmtTime(shown)}</div>
-        <div class="sub">${splits.length ? `Split-uri: ${splits.map((s) => fmtTime(s)).join('  ')}` : 'Apasă când termini cei 250 m.'}</div>
-        ${work ? '<button class="big-tap" data-x="split">Gata 250 m</button>' : `<div class="next">Următoarea rundă pornește automat</div>`}
-      </div>
-      <div class="ctrls"><span></span><button class="btn" data-x="end">Termină</button><span></span></div>`;
-  };
-  const tick = () => {
-    const now = Date.now(); const dt = (now - last) / 1000; last = now;
-    let changed = false;
-    if (phase === 'rest') {
-      const b = Math.ceil(left); left -= dt; const a = Math.ceil(left);
-      if (a !== b && a <= 3 && a > 0) beep(740, 0.1);
-      if (left <= 0) { phase = 'work'; t0 = Date.now(); beep(1046, 0.35); buzz([200, 80, 200]); changed = true; }
-    }
-    if (changed) draw(); else setClock(el, phase === 'work' ? (Date.now() - t0) / 1000 : left);
-    raf = setTimeout(tick, 200);
-  };
-  const end = (complete) => { clearTimeout(raf); unlock(); el.remove(); onDone?.(splits, complete); };
-  el.addEventListener('click', (e) => {
-    const x = e.target.closest('[data-x]')?.dataset.x;
-    if (x === 'split') {
-      splits.push(Math.round((Date.now() - t0) / 1000)); r++; beep(990, 0.1); buzz(60);
-      if (r >= rounds) { beep(1318, 0.6); end(true); return; }
-      phase = 'rest'; left = rest; draw();
-    }
-    if (x === 'end') end(splits.length > 0);
-    if (x === 'close') end(false);
-  });
-  draw(); raf = setTimeout(tick, 200);
 }
 
 /* ───── pauza dintre serii ───── */

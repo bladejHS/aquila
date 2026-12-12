@@ -1,61 +1,50 @@
-import { iso, mondayOf } from './util.js';
-
-export const KEY = 'aquila:v1';
+// HYBRID storage. A new key: the rebuilt app starts from zero (the athlete's choice, 2026-12-12).
+export const KEY = 'hybrid:v2';
 
 export const blank = () => ({
-  v: 1,
-  profile: null, // { name, age, weight, height, hrMax, hrRest, start }
-  settings: { plan: 'sys2', uhaStart: null, sys2Start: null, compressed: false, sound: true, vibrate: true, motNotes: true, lowImpact: false, condMode: 'auto', restMain: 120, restAcc: 90, introOn: true, introStart: 0, introDur: 25 },
-  swaps: {},      // exId -> nume alternativ
-  sessions: [],   // vezi engine.js
-  tests: [],      // { date, ex, value }
-  body: [],       // { date, kg, waist? }
-  deload: [],     // indicii săptămânilor marcate ca descărcare
-  testWeeks: [],  // săptămâni de test adăugate manual
-  testSkip: [],   // săptămâni de test automate anulate
-  bench: [],      // rezultate din săptămâna de test: { date, key, value, w?, r? }
-  reds: [],       // screening energie: { date, score, level }
-  xp: 0,          // experiență totală
-  xpLog: [],      // { date, amt, why }
-  badges: {},     // realizări deblocate: id -> data
-  race: null,     // cursa în desfășurare
-  races: [],      // curse terminate: { date, ev, lvl, name, dur, splits }
-  chal: {},       // provocări de 30 de zile pornite: id -> data de start
-  chalManual: {}, // zile bifate manual: id -> { data: true }
+  v: 2,
+  profile: null, // { name, age, height, weight, hrMax, hrRest, start (Monday, iso), knee }
+  settings: { sound: true, vibrate: true },
+  sessions: [], // { id, date, day, lifts, bw, cardio, fight, drills, rec, done, missed, easy }
+  tests: [], // bodyweight maxes: { date, ex, value }
+  tm: [], // training max: { date, ex, value }
+  ftp: [], // machine threshold in watts: { date, machine, value }
+  vt1: [], // VT1 heart rate from the talk test: { date, bpm }
+  body: [], // { date, kg }
+  rhr: [], // morning heart rate: { date, bpm }
+  chal: {}, chalManual: {},
   disc: { nofap: { start: null, best: 0, resets: [] }, dopa: { started: null, days: {} } },
-  rhr: [],       // puls de dimineață: { date, bpm }
-  shifts: [],    // zile în care regula pulsului a decalat programul cu 24 h
-  seen: {},
+  race: null, races: [],
 });
+
+const arr = (v) => (Array.isArray(v) ? v : []);
+const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
+
+export function migrate(s) {
+  const b = blank();
+  const o = obj(s) || {};
+  const sessions = arr(o.sessions).filter((x) => obj(x) && typeof x.date === 'string' && typeof x.day === 'string');
+  const disc = obj(o.disc) || {};
+  return {
+    ...b,
+    profile: obj(o.profile),
+    settings: { ...b.settings, ...(obj(o.settings) || {}) },
+    sessions, tests: arr(o.tests), tm: arr(o.tm), ftp: arr(o.ftp), vt1: arr(o.vt1), body: arr(o.body), rhr: arr(o.rhr),
+    chal: obj(o.chal) || {}, chalManual: obj(o.chalManual) || {},
+    disc: { nofap: { ...b.disc.nofap, ...(obj(disc.nofap) || {}) }, dopa: { ...b.disc.dopa, ...(obj(disc.dopa) || {}) } },
+    race: obj(o.race), races: arr(o.races),
+  };
+}
 
 export function load(storage = globalThis.localStorage) {
   try {
     const raw = storage?.getItem(KEY);
-    if (!raw) return blank();
-    return migrate(JSON.parse(raw));
+    return raw ? migrate(JSON.parse(raw)) : blank();
   } catch {
-    try { storage?.setItem(KEY + ':corupt-' + Date.now(), storage.getItem(KEY)); } catch { /* */ }
     return blank();
   }
 }
 
-export function migrate(s) {
-  const b = blank();
-  const arr = (v) => (Array.isArray(v) ? v : []);
-  const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
-  const sessions = arr(s.sessions).filter((x) => obj(x) && typeof x.date === 'string' && typeof x.day === 'string')
-    .map((x) => ({ ...x, lifts: obj(x.lifts) || {}, core: obj(x.core) || {} }));
-  return {
-    ...b, ...s, profile: obj(s.profile), settings: { ...b.settings, ...(obj(s.settings) || {}) }, swaps: obj(s.swaps) || {},
-    sessions, tests: arr(s.tests), body: arr(s.body), deload: arr(s.deload), testWeeks: arr(s.testWeeks), testSkip: arr(s.testSkip), bench: arr(s.bench), reds: arr(s.reds), xp: +s.xp || 0, xpLog: arr(s.xpLog), badges: obj(s.badges) || {}, races: arr(s.races), race: obj(s.race), chal: obj(s.chal) || {}, chalManual: obj(s.chalManual) || {}, disc: { nofap: { start: null, best: 0, resets: [], ...(obj(s.disc)?.nofap || {}) }, dopa: { started: null, days: {}, ...(obj(s.disc)?.dopa || {}) } }, seen: obj(s.seen) || {}, rhr: arr(s.rhr), shifts: arr(s.shifts),
-  };
-}
-
 export function save(state, storage = globalThis.localStorage) {
   try { storage?.setItem(KEY, JSON.stringify(state)); return true; } catch { return false; }
-}
-
-export function startMonday(state) {
-  const s = state.profile?.start ? new Date(state.profile.start + 'T00:00') : new Date();
-  return iso(mondayOf(s));
 }

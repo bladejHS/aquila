@@ -26,11 +26,11 @@ export const raceTime = (sec) => {
 
 /* ───────── provocări de 30 de zile ───────── */
 export const CHALLENGE_DAYS = 30;
-// auto: se bifează singure din ce notezi în AQUILA; manual: bifezi tu ziua
+// auto: ticked from what is logged in HYBRID; manual: the athlete ticks the day
 export const CHALLENGES = [
-  { id: 'plan', name: '30 Days On Plan', sub: 'O sesiune AQUILA finalizată în fiecare zi (duminica de recuperare contează).', auto: (st, d) => st.sessions.some((s) => s.date === d && s.done) },
-  { id: 'core', name: '30 Days of Core', sub: 'Abdomen în fiecare zi: blocul din plan sau 3 serii de Plank / Sit-ups bifate de tine.', auto: (st, d) => st.sessions.some((s) => s.date === d && Object.values(s.core || {}).some((e) => e.sets.some((x) => x.done))) },
-  { id: 'mob', name: '30 Days of Mobility', sub: '10 minute de mobilitate pe zi. Recuperarea de duminică se bifează singură.', auto: (st, d) => st.sessions.some((s) => s.date === d && s.rec && Object.values(s.rec.items || {}).filter(Boolean).length >= 2) },
+  { id: 'plan', name: '30 Days On Plan', sub: 'O zi HYBRID bifată în fiecare zi (duminica de refacere contează).', auto: (st, d) => st.sessions.some((s) => s.date === d && s.done) },
+  { id: 'core', name: '30 Days of Core', sub: 'Greutatea corpului în fiecare zi: blocul din plan sau seriile scurte de peste zi, bifate de tine.', auto: (st, d) => st.sessions.some((s) => s.date === d && Object.values(s.bw || {}).some((e) => e.sets.some((x) => x.done))) },
+  { id: 'mob', name: '30 Days of Mobility', sub: '10 minute de mobilitate pe zi. Mobilitatea de miercuri și refacerea de duminică se bifează singure.', auto: (st, d) => st.sessions.some((s) => s.date === d && (s.mob?.done || (s.rec && Object.values(s.rec.items || {}).filter(Boolean).length >= 2))) },
   { id: 'steps', name: '30 Days 10k Steps', sub: '10.000 de pași pe zi. Bifezi seara.' },
   { id: 'cold', name: '30 Cold Showers', sub: 'Duș alternativ: 1 minut rece / 1 minut cald, zilnic.' },
   { id: 'breath', name: '30 Days of Breath', sub: '5 minute de respirație 4-7-8 sau box breathing pe zi.' },
