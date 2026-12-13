@@ -189,3 +189,21 @@ test('link code: typed loosely, read the same; anything else refused', () => {
   assert.equal(normalizeCode('GG8Y-NHCH-ZAJP'), null);
   assert.equal(normalizeCode('OO8Y-NHCH-ZAJP-QT5N'), null, 'O and 0 are not in the alphabet');
 });
+
+import { sessionTonnage, weeklyTonnage, exerciseHistory, partTiming, setIntervals, trackedExercises } from '../js/engine/track.js';
+
+test('tracking: tonnage, per-exercise history and real times come from the stored sets', () => {
+  const t0 = new Date(2027, 0, 4, 18, 0).getTime();
+  const s1 = { date: '2027-01-04', started: { am: t0 }, lifts: { dl: { sets: [{ w: 100, r: 5, done: true, at: t0 + 5 * 60000 }, { w: 100, r: 5, done: true, at: t0 + 8 * 60000 }, { w: 100, r: 5, done: false }] } }, bw: { pushup: { sets: [{ r: 20, done: true, at: t0 + 15 * 60000 }] } }, cardio: {}, fight: {}, drills: {} };
+  const s2 = { date: '2027-01-11', lifts: { dl: { sets: [{ w: 110, r: 3, done: true }, { w: 105, r: 5, done: true }] } } };
+  assert.deepEqual(sessionTonnage(s1), { kg: 1000, sets: 3, reps: 30 });
+  const W = weeklyTonnage([s1, s2], '2027-01-12', 2);
+  assert.deepEqual(W.map((w) => w.kg), [1000, 855]);
+  const H = exerciseHistory([s2, s1], 'dl');
+  assert.equal(H.length, 2); assert.equal(H[0].date, '2027-01-04'); assert.equal(H[1].topW, 110); assert.equal(H[1].topR, 3);
+  assert.deepEqual(setIntervals(s1), [180]);
+  const blocks = [{ key: 'a', type: 'lifts', list: [{ id: 'dl' }] }, { key: 'b', type: 'bw', ids: ['pushup'] }];
+  const T = partTiming(blocks, s1, 'am', () => 10);
+  assert.deepEqual(T.rows.map((r) => r.real), [8, 7]); assert.equal(T.plan, 20); assert.equal(T.real, 15);
+  assert.deepEqual(trackedExercises([s1, s2]), ['dl', 'pushup']);
+});
