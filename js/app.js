@@ -226,7 +226,7 @@ function countUp(root) {
 }
 function applySplash() {
   const t = document.querySelector('.sp-t'); if (!t) return;
-  t.innerHTML = skin?.title ? `${skinPic('emblem', 'sp-em')}${skinTitle()}` : 'HYBRID <span>//</span> OPERATOR';
+  t.innerHTML = skin?.title ? `${skinPic('emblem', 'sp-em')}${skinTitle()}` : 'HYBRID<span>ATHLETE</span>';
 }
 function nav() {
   const t = [['cmd', 'Acasă'], ['wk', 'Log'], ['an', 'Telemetrie'], ['chal', 'Provocări'], ['me', 'Operator']];
@@ -329,7 +329,7 @@ function cloudCard() {
 function ringSvg(cns, mus) {
   const arc = (r, v, cls) => { const len = 2 * Math.PI * r; return `<circle class="trk" cx="100" cy="100" r="${r}"/><circle class="arc ${cls}" cx="100" cy="100" r="${r}" stroke-dasharray="${len.toFixed(1)}" style="stroke-dashoffset:${len.toFixed(1)}" data-len="${len.toFixed(1)}" data-to="${(len * (1 - v / 100)).toFixed(1)}"/>`; };
   const ticks = [0, 90, 180, 270].map((a) => { const r1 = 94, r2 = 103; const c = Math.cos(a * Math.PI / 180), s = Math.sin(a * Math.PI / 180); return `<line class="tick" x1="${100 + c * r1}" y1="${100 + s * r1}" x2="${100 + c * r2}" y2="${100 + s * r2}"/>`; }).join('');
-  return `<svg class="rg" viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="rgA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE45C"/><stop offset="1" stop-color="#E0B400"/></linearGradient><linearGradient id="rgB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#9C9890"/></linearGradient></defs>
+  return `<svg class="rg" viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="rgA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF4D57"/><stop offset="1" stop-color="#A80D16"/></linearGradient><linearGradient id="rgB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#9C9890"/></linearGradient></defs>
     <circle class="hud" cx="100" cy="100" r="98" stroke-dasharray="54 24"/><circle class="hud2" cx="100" cy="100" r="58"/>${ticks}
     ${arc(88, cns, 'a1')}${arc(74, mus, 'a2')}</svg>`;
 }
@@ -358,7 +358,7 @@ function progressCard() {
   const any = pts.some((v) => v > 0);
   const vs = { '1w': 'față de săpt. trecută', '1m': 'față de luna trecută', '3m': 'față de cele 3 luni dinainte', '1y': 'față de anul trecut' }[ui.hp];
   return `<section class="card hp ${draw ? 'draw' : ''}"><div class="hc-h"><span class="hc-t"><i class="hc-ic">${I.an}</i>Progresul tău</span><button class="hc-l" data-a="tab" data-v="an">Vezi tot <b>→</b></button></div>
-    <div class="hp-b"><svg class="hp-g" viewBox="-6 -6 ${W + 12} ${H + 12}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="hpF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD000" stop-opacity=".28"/><stop offset="1" stop-color="#FFD000" stop-opacity="0"/></linearGradient></defs>
+    <div class="hp-b"><svg class="hp-g" viewBox="-6 -6 ${W + 12} ${H + 12}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="hpF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E51622" stop-opacity=".28"/><stop offset="1" stop-color="#E51622" stop-opacity="0"/></linearGradient></defs>
       ${any ? `<path class="hp-a" d="${line} L${W} ${H} L0 ${H} Z" fill="url(#hpF)"/><path class="hp-l" d="${line}" pathLength="1"/>${xy.map(([x, y], i) => `<circle class="hp-p" cx="${x}" cy="${y}" r="3.6" style="--i:${i}"/>`).join('')}` : `<path class="hp-0" d="M0 ${H - 6} L${W} ${H - 6}"/>`}</svg>
       <div class="hp-v">${delta == null ? `<b>${pts.reduce((a, b) => a + b, 0)}</b><small>minute de antrenament</small>` : `<b><span data-count="${delta}">${delta}</span>%</b><small>${vs}</small>`}</div></div>
     <nav class="hp-s">${Object.entries(HP).map(([k, [l]]) => `<button data-a="hp" data-v="${k}" aria-pressed="${ui.hp === k}">${l}</button>`).join('')}</nav></section>`;
@@ -372,23 +372,31 @@ function kcalCard() {
     <p class="kc-d">${ch == null ? (!t && y ? `ieri ${y} kcal` : 'azi, din antrenament') : `${ch >= 0 ? '↑' : '↓'} ${Math.abs(ch)}% <small>față de ieri</small>`}</p>
     <div class="kc-b" aria-hidden="true">${vals.map((v, i) => `<i style="--h:${Math.max(6, Math.round(v / max * 100))}%;--i:${i}" class="${v ? '' : 'z'}"></i>`).join('')}</div></section>`;
 }
+const WOLF = '<svg class="op-mk" viewBox="0 0 48 44" aria-hidden="true"><path d="M4 2l11 10h18L44 2l-3 19-6 9-11 12-11-12-6-9z" fill="#E51622"/><path d="M15 12l9 7 9-7-3 12-6 5-6-5z" fill="#0A0A0A" opacity=".55"/><path d="M13 21l5 3-5 1zM35 21l-5 3 5 1z" fill="#FFD7D9"/><path d="M21 33h6l-3 4z" fill="#0A0A0A"/></svg>';
 function readinessRow(R) {
-  const ex = weekExec();
+  const ex = weekExec(); const r = rhrCheck(st); const pulse = r.today || st.rhr.slice().sort((a, b) => (a.date < b.date ? -1 : 1)).at(-1)?.bpm || null;
   const len = (2 * Math.PI * 84).toFixed(1); const to = (len * (1 - R.overall / 100)).toFixed(1);
-  const row = (k, label, icon) => `<div class="xr"><i>${icon}</i><span>${label}</span><b>${ex[k] == null ? '—' : `<span data-count="${ex[k]}">${ex[k]}</span>%`}</b><u><s style="--v:${ex[k] ?? 0}%"></s></u></div>`;
-  return `<section class="ha-rd"><button class="rings ha-ring" data-a="cnsInfo" aria-label="Pregătire generală ${R.overall}%"><svg viewBox="0 0 200 200" aria-hidden="true"><circle class="trk" cx="100" cy="100" r="84"/><circle class="arc" cx="100" cy="100" r="84" stroke-dasharray="${len}" style="stroke-dashoffset:${len}" data-len="${len}" data-to="${to}"/></svg>
-      <span class="rin"><b><span data-roll="${R.overall}">${R.overall}</span><em>%</em></b><small>Pregătire<br>generală</small><i class="ha-up">${I.chev}</i></span></button>
-    <div class="ha-x" title="Execuția săptămânii: cât din planul de până azi ai făcut">${row('str', 'Forță', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 7v10M3.5 9.5v5M18 7v10M20.5 9.5v5M6 12h12"/></svg>')}${row('end', 'Anduranță', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="4" r="2"/><path d="M8 21l3-6 3 2 2 5M6 12l3-4 4 1 3 4 3 1"/></svg>')}${row('spd', 'Viteză', '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>')}${row('cond', 'Condiție', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.4 4.5 7 4.5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.6 0 5.6 3.5 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg>')}</div></section>`;
+  const side = (icon, k, v, u, sub, cls = '') => `<div class="op-s ${cls}"><i>${icon}</i><div><small>${k}</small><b>${v}<em>${u}</em></b>${sub ? `<span>${sub}</span>` : ''}</div></div>`;
+  const ic = {
+    cns: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4a3 3 0 00-3 3 3 3 0 00-2 5 3 3 0 002 5 3 3 0 006 1V5a2 2 0 00-3-1zM15 4a3 3 0 013 3 3 3 0 012 5 3 3 0 01-2 5 3 3 0 01-6 1"/></svg>',
+    mus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 7v10M3.5 9.5v5M18 7v10M20.5 9.5v5M6 12h12"/></svg>',
+    hr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.4 4.5 7 4.5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.6 0 5.6 3.5 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/><path d="M3 12h5l2-3 3 6 2-3h6"/></svg>',
+  };
+  const tile = (k, label, icon) => `<div class="op-t4"><i>${icon}</i><small>${label}</small><b>${ex[k] == null ? '—' : `<span data-count="${ex[k]}">${ex[k]}</span><em>%</em>`}</b><u><s style="--v:${ex[k] ?? 0}%"></s></u></div>`;
+  return `<section class="op-rd"><button class="rings op-ring" data-a="cnsInfo" aria-label="Pregătire ${R.overall}%"><svg viewBox="0 0 200 200" aria-hidden="true"><circle class="trk" cx="100" cy="100" r="84"/><circle class="arc" cx="100" cy="100" r="84" stroke-dasharray="${len}" style="stroke-dashoffset:${len}" data-len="${len}" data-to="${to}"/></svg>
+      <span class="rin"><b><span data-roll="${R.overall}">${R.overall}</span><em>%</em></b><small>Pregătire</small><i class="op-st">${esc(R.state)}</i></span></button>
+    <div class="op-side">${side(ic.cns, 'SNC', R.cns, '%', '')}${side(ic.mus, 'Muscular', R.musc, '%', '')}${side(ic.hr, 'Puls repaus', pulse ?? '—', pulse ? ' bpm' : '', r.base ? `media ${r.base}` : '', r.alert ? 'warn' : '')}</div></section>
+    <section class="op-4" title="Execuția săptămânii: cât din planul de până azi ai făcut">${tile('str', 'Forță', ic.mus)}${tile('end', 'Anduranță', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="4" r="2"/><path d="M8 21l3-6 3 2 2 5M6 12l3-4 4 1 3 4 3 1"/></svg>')}${tile('spd', 'Viteză', '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>')}${tile('cond', 'Condiție', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.4 4.5 7 4.5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.6 0 5.6 3.5 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg>')}</section>`;
 }
 function viewCommand() {
   const R = readiness(st); const bal = loadBalance(st); const D = dayFor(st, today()); const s = sessionOf(st, today());
   const r = rhrCheck(st);
   const part = D.rest ? null : ['am', 'pm'].find((k) => D[k].length && !partDone(D, s, k));
   const title = skin?.title ? `${skinPic('emblem', 'em')}${skinTitle()}` : '<span class="lg-a">HYBRID</span><span class="lg-b">ATHLETE</span>';
-  const mark = skin?.title ? '' : '<svg class="ha-mk" viewBox="0 0 64 44" aria-hidden="true"><path d="M2 42L22 2h9L11 42z" fill="#FFD000"/><path d="M13 26h22l-3 7H10z" fill="#FFD000"/><path d="M30 42L50 2h6l6 40h-8l-1.5-11H44l-5 11z M46 24h6l-1.6-12z" fill="#E9E6E1"/></svg>';
-  const hero = `<section class="ha-hero"><div class="cine-ph"><img src="assets/img/athlete.jpg" alt="" decoding="async" fetchpriority="high"></div>
-    <i class="beam b1" aria-hidden="true"></i><i class="beam b2" aria-hidden="true"></i><i class="cine-scan" aria-hidden="true"></i>
-    <header class="ha-lg">${mark}<h1 class="${skin?.title ? '' : 'lg'}">${title}</h1><p class="ha-tag">Train harder.<br>Go longer.</p></header></section>`;
+  const mark = skin?.title ? '' : WOLF;
+  const hero = `<section class="op-hd"><img class="op-ph" src="assets/img/operator.jpg" alt="" decoding="async" fetchpriority="high"><i class="op-glow" aria-hidden="true"></i>
+    <header class="op-lg">${mark}<h1 class="${skin?.title ? '' : 'lg'}">${title}</h1></header>
+    <div class="op-tx"><p class="op-w">Bine ai revenit,</p><p class="op-n">Operator</p><p class="op-t">Push harder. Go further.</p></div></section>`;
   const phases = part ? D[part].length : 0;
   const intens = (list) => (list.some((b) => b.type === 'fight' || b.type === 'drills') ? 'Intensitate mare' : list.some((b) => b.type === 'lifts') ? 'Forță' : list.some((b) => b.type === 'cardio') ? 'Anduranță' : 'Ușor');
   const clock = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg>';
@@ -658,7 +666,7 @@ function viewAnalytics() {
         <ul class="heat-l">${low.map(([g, x]) => `<li><button data-a="muscleRow" data-v="${g}"><span>${GROUPS[g]}:</span><b>${x.r}% pregătit</b></button></li>`).join('')}<li><button data-a="cnsInfo"><span>SNC:</span><b>${R.cns}% pregătit</b></button></li></ul></div>
         <p class="hint">Atinge o grupă musculară pentru detalii. Estimare din seriile și sesiunile notate.</p></section>`
     + `<section class="card"><h3 class="ct">Date operator</h3>${cur.length ? `<div class="carousel">${cur.map(([t, v, u, sub]) => `<div class="cr"><div class="cr-in"><small>${esc(t)}</small><b>${v}<em> ${u}</em></b><span>${esc(sub)}</span></div></div>`).join('')}</div>` : '<p class="empty">Apar după primele calibrări: TM, praguri și niveluri.</p>'}</section>`
-    + `<section class="card"><div class="ch"><h3 class="ct">Greutatea</h3><small>${latestKg(st) ? `${latestKg(st)} kg` : ''}</small></div>${lineChart(kg, { color: '#FFD000', unit: ' kg' })}
+    + `<section class="card"><div class="ch"><h3 class="ct">Greutatea</h3><small>${latestKg(st) ? `${latestKg(st)} kg` : ''}</small></div>${lineChart(kg, { color: '#E51622', unit: ' kg' })}
       <div class="row mt8"><label class="in grow"><input id="kgIn" inputmode="decimal" placeholder="Greutatea de azi"><em>kg</em></label><button class="btn gold" data-a="saveKg">Salvează</button></div>
       ${latestKg(st) >= RUN_MAX_KG ? `<p class="hint">Mai ai ~${Math.ceil(latestKg(st) - RUN_MAX_KG + 0.01)} kg până la ${RUN_MAX_KG - 0.1} kg: atunci sprinturile trec la deal și efortul lung devine alergare.</p>` : ''}</section>`
     + `<section class="card"><div class="ch"><h3 class="ct">Greutatea corpului</h3><select class="sel" data-a="progSel">${BW_IDS.map((id) => `<option value="${id}" ${id === ui.prog ? 'selected' : ''}>${EX[id].name}</option>`).join('')}</select></div>
@@ -1022,7 +1030,7 @@ window.addEventListener('scroll', () => {
   if (cineFrame || calm()) return;
   cineFrame = requestAnimationFrame(() => {
     cineFrame = 0;
-    const ph = document.querySelector('.cine-ph'); if (!(ph instanceof HTMLElement)) return;
+    const ph = document.querySelector('.cine-ph, .op-ph'); if (!(ph instanceof HTMLElement)) return;
     const y = Math.min(window.scrollY, 600);
     ph.style.transform = `translate3d(0, ${(y * 0.4).toFixed(1)}px, 0) scale(${(1 + y / 2400).toFixed(3)})`;
     ph.style.opacity = String(Math.max(0.15, 1 - y / 520).toFixed(2));

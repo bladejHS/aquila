@@ -38,7 +38,7 @@ export function hybridChart(pts) {
   return `<div class="hc" data-n="${pts.length}">
     <div class="hc-k s"><b>FORȚĂ</b><span>(TM <em data-hc="s" data-v="${ls ?? 0}">${ls == null ? '—' : sign(ls)}</em>)</span></div>
     <svg class="hc-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Progresia forței și a anduranței">
-      <defs><linearGradient id="hcS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD000" stop-opacity=".34"/><stop offset="1" stop-color="#FFD000" stop-opacity="0"/></linearGradient>
+      <defs><linearGradient id="hcS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E51622" stop-opacity=".34"/><stop offset="1" stop-color="#E51622" stop-opacity="0"/></linearGradient>
       <linearGradient id="hcE" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9E6E1" stop-opacity=".22"/><stop offset="1" stop-color="#E9E6E1" stop-opacity="0"/></linearGradient></defs>
       ${areaE ? `<path d="${areaE}" fill="url(#hcE)"/>` : ''}${area ? `<path d="${area}" fill="url(#hcS)"/>` : ''}
       ${ed ? `<path class="hc-e ln" pathLength="1" d="${ed}"/>` : ''}${sd ? `<path class="hc-s ln" pathLength="1" d="${sd}"/>` : ''}
