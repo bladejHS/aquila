@@ -72,7 +72,7 @@ const curDate = () => ui.date || today();
 const logDate = () => ui.session?.date || curDate();
 const numOr = (v) => (v === '' || v == null ? '' : Number(String(v).replace(',', '.')));
 const pagePos = { cmd: 0, wk: 1, an: 2, chal: 3, me: 4 };
-const BG = '#0A0D10';
+const BG = '#050505';
 const mmss = (sec) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 
 /* ───────── icons ───────── */
@@ -156,6 +156,9 @@ function head(title, sub, chip = '') {
 }
 const skinTitle = () => esc(skin.title).replace(/\s*\/\/\s*/, ' <span>//</span> ');
 const skinPic = (k, cls) => (skin?.[k] ? `<img class="${cls}" src="${skin[k]}" alt="">` : '');
+const PHOTO = { strength: 'assets/img/strength.jpg', endurance: 'assets/img/endurance.jpg', fight: 'assets/img/fight.jpg', hero: 'assets/img/hero.jpg' };
+const photoOf = (k, cls) => (k ? skinPic(k, cls) || `<img class="${cls}" src="${PHOTO[k]}" alt="" loading="lazy" decoding="async">` : '');
+const BLOCK_PHOTO = { lifts: 'strength', bw: 'strength', cardio: 'endurance', fight: 'fight', drills: 'fight' };
 function applySplash() {
   const t = document.querySelector('.sp-t'); if (!t) return;
   t.innerHTML = skin?.title ? `${skinPic('emblem', 'sp-em')}${skinTitle()}` : 'HYBRID <span>//</span> OPERATOR';
@@ -259,7 +262,7 @@ function cloudCard() {
 function ringSvg(cns, mus) {
   const arc = (r, v, cls) => { const len = 2 * Math.PI * r; return `<circle class="trk" cx="100" cy="100" r="${r}"/><circle class="arc ${cls}" cx="100" cy="100" r="${r}" stroke-dasharray="${len.toFixed(1)}" style="stroke-dashoffset:${len.toFixed(1)}" data-len="${len.toFixed(1)}" data-to="${(len * (1 - v / 100)).toFixed(1)}"/>`; };
   const ticks = [0, 90, 180, 270].map((a) => { const r1 = 94, r2 = 103; const c = Math.cos(a * Math.PI / 180), s = Math.sin(a * Math.PI / 180); return `<line class="tick" x1="${100 + c * r1}" y1="${100 + s * r1}" x2="${100 + c * r2}" y2="${100 + s * r2}"/>`; }).join('');
-  return `<svg class="rg" viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="rgA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFC650"/><stop offset="1" stop-color="#E08A0C"/></linearGradient><linearGradient id="rgB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6BEA9C"/><stop offset="1" stop-color="#22A85A"/></linearGradient></defs>
+  return `<svg class="rg" viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="rgA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFC650"/><stop offset="1" stop-color="#E08A0C"/></linearGradient><linearGradient id="rgB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#9C9890"/></linearGradient></defs>
     <circle class="hud" cx="100" cy="100" r="98" stroke-dasharray="54 24"/><circle class="hud2" cx="100" cy="100" r="58"/>${ticks}
     ${arc(88, cns, 'a1')}${arc(74, mus, 'a2')}</svg>`;
 }
@@ -280,7 +283,9 @@ function viewCommand() {
     <div class="bal"><div class="bal-tr"></div><i class="knob" data-to="${p}" style="left:${ui.played ? p : 50}%"></i></div>
     <div class="bal-v"><b>${bal ? `${bal.str}%` : '—'}</b><b class="ice">${bal ? `${bal.end}%` : '—'}</b></div>
     <p class="hint center">${bal ? `Ultimele 7 zile: ${bal.text} (${bal.strMin} min forță, ${bal.endMin} min anduranță).` : 'Se calculează din ce notezi în ultimele 7 zile.'}</p></section>`;
-  return (skin?.title ? head(`${skinPic('emblem', 'em')}${skinTitle()}`, chip, flag) : head('HYBRID <span>//</span> OPERATOR', chip, flag)) + ready + rhr + balance + sessionCard(D, s);
+  const title = skin?.title ? `${skinPic('emblem', 'em')}${skinTitle()}` : 'HYBRID <span>//</span> OPERATOR';
+  const cine = `<section class="cine"><div class="cine-ph"><img src="${PHOTO.hero}" alt="" decoding="async" fetchpriority="high"></div><div class="cine-tx"><p class="cine-k">${esc(DAY_NAMES[D.key] || '')} · ${D.rest ? 'odihnă' : esc(D.title)}</p><h1>${title}</h1><div class="cine-c">${chip}${flag}</div></div><i class="cine-scan" aria-hidden="true"></i></section>`;
+  return cine + ready + rhr + balance + sessionCard(D, s);
 }
 function sessionCard(D, s) {
   if (D.rest) return `<section class="card sess"><h3 class="ct">Azi // Odihnă</h3><p class="mut">${esc(D.focus)}</p><button class="btn wide mt12" data-a="goWorkout">Refacerea ghidată</button></section>`;
@@ -306,7 +311,7 @@ function renderSession() {
   const blocks = list.map((b, i) => {
     const L = 'ABCDEF'[i]; const [title] = blockTitle(b, D);
     const lbl = `<h3 class="ct">Faza ${L} // ${KIND[b.type]}</h3>`;
-    const pic = skinPic({ lifts: 'strength', bw: 'strength', cardio: 'endurance' }[b.type], 'sb-ph');
+    const pic = photoOf(BLOCK_PHOTO[b.type], 'sb-ph');
     if (i === cur) return `<section class="sblk cur ${ui.leaving ? 'entering' : ''}" data-k="${b.key}">${lbl}${pic}<p class="sb-t">${esc(title)}</p>${bodyOf(b, D, s)}</section>`;
     if (i < cur || cur < 0) {
       const leave = ui.leaving === b.key ? `<section class="sblk cur leaving" data-k="${b.key}">${lbl}${bodyOf(b, D, s)}</section>` : '';
@@ -528,7 +533,7 @@ function viewAnalytics() {
       <div class="row mt8"><label class="in grow"><input id="kgIn" inputmode="decimal" placeholder="Greutatea de azi"><em>kg</em></label><button class="btn gold" data-a="saveKg">Salvează</button></div>
       ${latestKg(st) >= RUN_MAX_KG ? `<p class="hint">Mai ai ~${Math.ceil(latestKg(st) - RUN_MAX_KG + 0.01)} kg până la ${RUN_MAX_KG - 0.1} kg: atunci sprinturile trec la deal și efortul lung devine alergare.</p>` : ''}</section>`
     + `<section class="card"><div class="ch"><h3 class="ct">Greutatea corpului</h3><select class="sel" data-a="progSel">${BW_IDS.map((id) => `<option value="${id}" ${id === ui.prog ? 'selected' : ''}>${EX[id].name}</option>`).join('')}</select></div>
-      ${lineChart(pts, { color: '#3FD47A', unit: ' rep', step: true })}
+      ${lineChart(pts, { color: '#E9E6E1', unit: ' rep', step: true })}
       <p class="hint">${L.level ? `Nivelul săptămânii: ${L.level}, săptămâna viitoare ${L.next}. Ritmul tău: ${Math.round(L.rate * 1000) / 10}% pe săptămână, ajustat la fiecare verificare.` : 'Fă testul de maxim ca să apară nivelurile.'}</p></section>`
     + `<section class="card"><div class="ch"><h3 class="ct">Săptămâna asta</h3><small>față de săptămâna trecută</small></div>
       <ul class="levels"><li><span>Zile bifate</span><b>${wk.days}</b><small>${prev.days}</small></li><li class="${jump(wk.easy, prev.easy)}"><span>Cardio ușor</span><b>${wk.easy} min</b><small>${prev.easy} min</small></li><li class="${jump(wk.hard, prev.hard)}"><span>Cardio intens</span><b>${wk.hard} min</b><small>${prev.hard} min</small></li><li class="${jump(wk.sets, prev.sets)}"><span>Serii de forță</span><b>${wk.sets}</b><small>${prev.sets}</small></li><li><span>Kickboxing</span><b>${wk.fight} min</b><small>${prev.fight} min</small></li></ul>
@@ -816,6 +821,23 @@ document.addEventListener('change', (e) => {
   persist();
 });
 
+document.addEventListener('pointermove', (e) => {
+  const c = e.target instanceof Element ? e.target.closest('.card') : null;
+  if (!(c instanceof HTMLElement)) return;
+  const r = c.getBoundingClientRect();
+  c.style.setProperty('--mx', `${e.clientX - r.left}px`); c.style.setProperty('--my', `${e.clientY - r.top}px`);
+}, { passive: true });
+let cineFrame = 0;
+window.addEventListener('scroll', () => {
+  if (cineFrame || calm()) return;
+  cineFrame = requestAnimationFrame(() => {
+    cineFrame = 0;
+    const ph = document.querySelector('.cine-ph'); if (!(ph instanceof HTMLElement)) return;
+    const y = Math.min(window.scrollY, 600);
+    ph.style.transform = `translate3d(0, ${(y * 0.4).toFixed(1)}px, 0) scale(${(1 + y / 2400).toFixed(3)})`;
+    ph.style.opacity = String(Math.max(0.15, 1 - y / 520).toFixed(2));
+  });
+}, { passive: true });
 applySplash();
 render();
 syncNow();
