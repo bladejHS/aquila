@@ -17,12 +17,51 @@ import { figureFor } from './ui/figures.js';
 import { haptic, setHaptics, fillRings, pendulum, expandFrom, ripple, parallax, calm, collapseUp } from './ui/fx.js';
 import { bodyFront, bodyBack } from './ui/anatomy.js';
 import { hybridChart, bindHybridChart } from './ui/hybrid-chart.js';
+import { syncInfo, setSyncInfo, linkCode, ensureCode, setLinkCode, normalizeCode, pull, push } from './engine/cloud.js';
+import { buildFeed } from './engine/feed.js';
 
 let st = load();
 const ui = { tab: 'cmd', date: null, open: new Set(), prog: 'pushup', chSeg: 'races', raceOpen: null, wkSeg: 'day', session: null, rest: null, flash: null, leaving: null, lastCur: null, played: false };
 const main = document.getElementById('main');
 const sessEl = document.getElementById('session');
-const persist = () => { if (!save(st)) toast('Nu pot salva datele. Exportă un backup din Profil.'); };
+const persist = () => { if (!save(st)) toast('Nu pot salva datele. Exportă un backup din Profil.'); setSyncInfo({ modified: Date.now() }); schedulePush(); };
+
+/* ───────── cloud: the whole state as a backup, plus the feed NUTRIX reads ───────── */
+let pushTimer = 0;
+function schedulePush(delay = 3000) {
+  if (!st.profile) return;
+  clearTimeout(pushTimer); pushTimer = setTimeout(() => { pushNow().catch(() => {}); }, delay);
+}
+async function pushNow() {
+  if (!st.profile) return;
+  ensureCode();
+  const savedAt = syncInfo().modified || Date.now();
+  if (!syncInfo().modified) setSyncInfo({ modified: savedAt });
+  ui.cloudBusy = true;
+  try {
+    await push('hybrid', { v: 1, savedAt, state: st, feed: buildFeed(st) });
+    setSyncInfo({ pushed: savedAt, feedDay: today(), at: Date.now() }); ui.cloudErr = null;
+  } catch (e) { ui.cloudErr = cloudError(e); throw e; } finally { ui.cloudBusy = false; if (ui.tab === 'me') render(); }
+}
+function adopt(remote) {
+  st = migrate(remote.data.state); save(st); setSyncInfo({ modified: remote.data.savedAt, pushed: remote.data.savedAt, at: Date.now() });
+  applySettings(); ui.session = null; ui.played = false; render();
+}
+/** On start, on return to the app and when the network comes back. The newer copy wins; a copy saved elsewhere since the last sync is taken over. */
+async function syncNow() {
+  if (!st.profile || !linkCode()) { if (st.profile) await pushNow().catch((e) => { ui.cloudErr = cloudError(e); }); return; }
+  try {
+    const remote = await pull('hybrid'); const info = syncInfo(); const at = +remote?.data?.savedAt || 0;
+    if (remote?.data?.state && at > info.pushed && at > info.modified) { adopt(remote); toast('Am adus datele noi din cloud.'); return; }
+    if (!remote || info.modified > info.pushed || info.feedDay !== today()) await pushNow();
+    else { setSyncInfo({ at: Date.now() }); ui.cloudErr = null; }
+  } catch (e) { ui.cloudErr = cloudError(e); }
+  if (ui.tab === 'me' || !st.profile) render();
+}
+function cloudError(e) {
+  if (!navigator.onLine) return 'Fără internet: salvez pe telefon și trimit când revine conexiunea.';
+  return `Sincronizarea nu a mers (${e?.message || 'eroare'}). Reîncerc automat.`;
+}
 const applySettings = () => { sound.on = st.settings.sound; sound.vib = st.settings.vibrate; setHaptics(st.settings.vibrate); };
 applySettings();
 
@@ -186,7 +225,26 @@ function applyForm(first) {
 }
 function onboarding() {
   return `<section class="welcome"><h1>HYBRID <span>//</span> ONE</h1><p>Un singur program, construit din „The Ultimate Hybrid Athlete” de Alex Viada: forță, viteză, putere, rezistență, luptă, hipertrofie și agilitate. Completezi o dată, apoi totul se calculează singur.</p></section>
-  <section class="card">${dataForm(true)}</section>`;
+  <section class="card">${dataForm(true)}</section>
+  <section class="card"><h3 class="ct">Ai mai folosit HYBRID?</h3><p class="mut">Scrie codul de legătură din vechiul HYBRID (Profil) și îți aduc datele: programul, seriile, TM-urile.</p>${codeForm()}</section>`;
+}
+
+function codeForm() {
+  return `<div class="row mt8"><div class="in"><input id="linkIn" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX"></div><button class="btn gold" data-a="codeUse" ${ui.cloudBusy ? 'disabled' : ''}>Adu datele</button></div>${ui.cloudErr ? `<p class="note warn">${esc(ui.cloudErr)}</p>` : ''}`;
+}
+function cloudCard() {
+  const code = linkCode(); const info = syncInfo();
+  const when = info.at ? new Date(info.at).toLocaleString('ro-RO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'încă nu';
+  const waiting = info.modified > info.pushed;
+  return `<section class="card"><h3 class="ct">Legătura cu NUTRIX</h3>
+    <p class="mut">Datele se salvează singure în cloud. Codul de mai jos îl lipești <b>o singură dată</b> în NUTRIX (Mai mult → Plan), iar de atunci NUTRIX vede ce antrenamente ai și ce ai făcut.</p>
+    <p class="big center mt12" style="font-size:22px;letter-spacing:.08em;font-variant-numeric:tabular-nums">${code ? esc(code) : '…'}</p>
+    <button class="btn gold wide" data-a="codeCopy" ${code ? '' : 'disabled'}>Copiază codul</button>
+    <p class="hint">Păstrează-l și în Notițe: cu el îți recuperezi datele dacă reinstalezi HYBRID.</p>
+    <ul class="levels mt8"><li><span>Ultima salvare în cloud</span><b>${ui.cloudBusy ? 'acum…' : when}</b><small>${waiting ? 'Sunt modificări care așteaptă internetul.' : 'Totul e salvat.'}</small></li></ul>
+    ${ui.cloudErr ? `<p class="note warn">${esc(ui.cloudErr)}</p>` : ''}
+    <div class="row mt8"><button class="btn grow" data-a="cloudSync" ${ui.cloudBusy ? 'disabled' : ''}>Salvează acum</button><button class="btn ghost" data-a="codeOther">Am alt cod</button></div>
+    ${ui.codeOther ? codeForm() : ''}</section>`;
 }
 
 /* ───────── COMMAND ───────── */
@@ -525,6 +583,7 @@ function viewProfile() {
   return head('Profil', 'Date și setări')
     + `<section class="card prof"><h2>${esc(p.name || 'Sportiv')}</h2><ul class="levels"><li><span>Vârsta</span><b>${p.age} ani</b></li><li><span>Înălțimea</span><b>${p.height ? `${p.height} cm` : '—'}</b></li><li><span>Greutatea</span><b>${latestKg(st)} kg</b></li><li><span>Programul</span><b>ciclul ${ph.cycle}, săpt. ${ph.week}</b><small>început pe ${fmtDate(p.start)}</small></li></ul>
       <button class="btn gold wide mt12" data-a="myData">Datele mele: maxime, 5RM, praguri</button></section>`
+    + cloudCard()
     + `<section class="card"><h3 class="ct">Sunet și vibrații</h3>${tog('sound', 'Sunete la cronometre')}${tog('vibrate', 'Vibrații (pe iPhone, doar iOS 18 sau mai nou)')}</section>`
     + `<section class="card"><h3 class="ct">Ciclul</h3><button class="btn wide" data-a="restartCycle">Repornește ciclul de 16 săptămâni de luni</button></section>`
     + `<section class="card"><h3 class="ct">Backup</h3><div class="row"><button class="btn grow" data-a="export">Exportă</button><label class="btn grow">Importă<input type="file" accept="application/json" id="impFile" hidden></label></div>
@@ -543,6 +602,11 @@ const closeSheet = () => {
 function confirmSheet(title, body, ok, fn) {
   ui.confirmFn = fn;
   sheet(`<h2>${esc(title)}</h2><p class="mut mt8">${esc(body)}</p><div class="row mt16"><button class="btn" data-a="closeSheet">Renunță</button><button class="btn gold grow" data-a="confirmOk">${esc(ok)}</button></div>`);
+}
+function pickSheet(remote) {
+  const n = remote.data.state?.sessions?.length || 0; const when = new Date(+remote.data.savedAt || Date.parse(remote.updated_at)).toLocaleString('ro-RO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  sheet(`<h2>Ce date păstrezi?</h2><p class="mut mt8">Codul are deja date HYBRID (${n} zile notate, salvate pe ${esc(when)}). Pe telefon sunt ${st.sessions.length} zile notate.</p>
+    <div class="mt16" style="display:grid;gap:8px"><button class="btn gold wide" data-a="cloudKeepRemote">Folosesc datele din cod</button><button class="btn wide" data-a="cloudKeepLocal">Păstrez ce e pe telefon</button></div>`);
 }
 function myDataSheet() { sheet(`<h2>Datele mele</h2><p class="hint">Completezi doar ce s-a schimbat: fiecare valoare nouă devine punctul de plecare de azi.</p>${dataForm(false)}`); }
 function toast(msg) {
@@ -672,6 +736,24 @@ const A = {
   dpStart: () => { st.disc.dopa.started = today(); persist(); render(); },
   dpTick: (el) => { const d = st.disc.dopa; const t = today(); const k = d.days[t] || []; d.days[t] = k.includes(el.dataset.v) ? k.filter((x) => x !== el.dataset.v) : [...k, el.dataset.v]; persist(); render(); },
   dpStop: () => confirmSheet('Oprești provocarea?', 'Zilele bifate rămân salvate.', 'Oprește', () => { st.disc.dopa.started = null; persist(); render(); }),
+  codeCopy: () => { const c = linkCode(); if (!c) return; navigator.clipboard?.writeText(c).then(() => toast('Codul e copiat. Lipește-l în NUTRIX → Plan.'), () => toast(`Codul: ${c}`)); },
+  codeOther: () => { ui.codeOther = !ui.codeOther; ui.cloudErr = null; render(); document.getElementById('linkIn')?.focus(); },
+  codeUse: async () => {
+    const code = normalizeCode(document.getElementById('linkIn')?.value);
+    if (!code) { toast('Codul are 16 caractere, de forma XXXX-XXXX-XXXX-XXXX.'); return; }
+    ui.cloudBusy = true; ui.cloudErr = null; render();
+    try {
+      const remote = await pull('hybrid', code); ui.cloudBusy = false;
+      if (!remote?.data?.state) { ui.cloudErr = 'Codul nu are date HYBRID. Verifică-l în vechiul HYBRID (Profil).'; render(); return; }
+      ui.codeOther = false;
+      if (!st.profile) { setLinkCode(code); adopt(remote); toast('Datele tale au revenit.'); return; }
+      ui.remote = remote; ui.remoteCode = code; pickSheet(remote); return;
+    } catch (e) { ui.cloudErr = cloudError(e); }
+    ui.cloudBusy = false; render();
+  },
+  cloudKeepRemote: () => { const r = ui.remote; ui.remote = null; closeSheet(); if (r) { setLinkCode(ui.remoteCode); adopt(r); toast('Am adus datele.'); } },
+  cloudKeepLocal: () => { ui.remote = null; closeSheet(); setLinkCode(ui.remoteCode); setSyncInfo({ modified: Date.now() }); pushNow().then(() => toast('Datele de pe telefon sunt salvate sub cod.')).catch(() => {}); },
+  cloudSync: () => { syncNow(); render(); },
   setTog: (el) => { const k = el.dataset.v; st.settings[k] = !st.settings[k]; applySettings(); persist(); },
   restartCycle: () => confirmSheet('Repornești ciclul?', 'Săptămâna 1 începe luni. TM-urile, pragurile și nivelurile rămân.', 'Repornește', () => { st.profile.start = iso(addDays(mondayOf(new Date()), 7)); persist(); render(); }),
   export: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(st, null, 1)], { type: 'application/json' })); a.download = `hybrid-backup-${today()}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); },
@@ -709,4 +791,7 @@ document.addEventListener('change', (e) => {
 });
 
 render();
+syncNow();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncNow(); else if (syncInfo().modified > syncInfo().pushed) pushNow().catch(() => {}); });
+window.addEventListener('online', () => syncNow());
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

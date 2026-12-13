@@ -1,0 +1,93 @@
+// What NUTRIX reads from HYBRID through the cloud: the planned days around today, what was actually done, readiness and weight.
+// NUTRIX rates days with its own effort weights, so blocks carry NUTRIX's kinds: workout, run, rounds (with focus), routine.
+import { dayFor, sessionOf, cardioTarget, bwTarget, latestKg, phase } from './engine.js';
+import { readiness } from './readiness.js';
+import { iso, addDays, parseIso, mondayOf } from './util.js';
+
+const HARD_CARDIO = new Set(['sprint', 'ana', 'mlss', 'nt']);
+
+function minutes(st, b, date) {
+  if (b.type === 'lifts') return Math.round(b.list.reduce((a, x) => a + x.sets * ((x.type === 'hyp' ? 75 : b.rest) + 35), 0) / 60);
+  if (b.type === 'bw') return Math.round(b.ids.reduce((a, id) => a + bwTarget(st, id, date).sets * 1.6, 0));
+  if (b.type === 'cardio') return cardioTarget(st, b, date).min;
+  if (b.type === 'recovery') return 30;
+  return b.min || 10;
+}
+
+/** One HYBRID block in NUTRIX's terms. Ids start with the weekday (NUTRIX's questionnaire keys its answers by id, the same
+ *  every week); lower-body lifting gets `lower-`, as NUTRIX treats a long leg session as a high day. */
+export function toSession(st, b, D, part) {
+  const min = minutes(st, b, D.date);
+  const base = { part, min };
+  const id = (rest) => `${D.key}-${part}-${rest}`;
+  if (b.type === 'lifts') return { ...base, id: id(`${/jos/i.test(b.label) ? 'lower' : 'upper'}-lifts`), name: b.label, kind: 'workout' };
+  if (b.type === 'bw') return { ...base, id: id('bw'), name: 'Greutatea corpului', kind: 'workout' };
+  if (b.type === 'cardio') {
+    const t = cardioTarget(st, b, D.date);
+    const suffix = HARD_CARDIO.has(b.kind) || t.test ? '-thr' : b.kind === 'lsd' ? '-long' : '';
+    return { ...base, id: id(`c-${b.kind}${suffix}`), name: t.test ? `Test de prag · ${t.machineName}` : `${t.name} · ${t.machineName}`, kind: 'run' };
+  }
+  if (b.type === 'fight') return { ...base, id: id(`f-${b.kind}`), name: b.label, kind: 'rounds', focus: b.kind === 'spar' ? 'power' : 'combo' };
+  if (b.type === 'drills') return { ...base, id: id(`d-${b.kind}`), name: b.kind === 'speed' ? 'Viteză și pliometrie' : 'Agilitate și pliometrie', kind: 'rounds', focus: 'legs' };
+  if (b.type === 'mobility') return { ...base, id: id('mob'), name: 'Mobilitate', kind: 'routine' };
+  return { ...base, id: id('rec'), name: 'Refacere ușoară', kind: 'routine' };
+}
+
+/** The share of a block that was done, 0–1. Partly done lifting still costs fuel, so it counts in proportion. */
+export function doneShare(b, s) {
+  if (!s) return 0;
+  const share = (rows) => (rows.length ? rows.filter((y) => y.done).length / rows.length : 0);
+  if (b.type === 'lifts') { const rows = b.list.flatMap((x) => s.lifts?.[x.id]?.sets || []); return share(rows); }
+  if (b.type === 'bw') { const rows = b.ids.flatMap((id) => s.bw?.[id]?.sets || []); return share(rows); }
+  if (b.type === 'cardio') return s.cardio?.[b.kind]?.done ? 1 : 0;
+  if (b.type === 'fight') return s.fight?.[b.kind]?.done ? 1 : 0;
+  if (b.type === 'drills') return s.drills?.[b.kind]?.done ? 1 : 0;
+  if (b.type === 'mobility') return s.mob?.done ? 1 : 0;
+  return Object.values(s.rec?.items || {}).filter(Boolean).length >= 3 ? 1 : 0;
+}
+
+function rpeOf(b, s) {
+  if (b.type === 'lifts') { const r = b.list.flatMap((x) => s.lifts?.[x.id]?.sets || []).filter((y) => y.done && +y.rpe).map((y) => +y.rpe); return r.length ? Math.round(r.reduce((a, c) => a + c, 0) / r.length) : undefined; }
+  if (b.type === 'cardio') return +s.cardio?.[b.kind]?.rpe || undefined;
+  return undefined;
+}
+
+function loggedMin(b, s, planned, share) {
+  if (b.type === 'cardio' && +s.cardio?.[b.kind]?.min) return +s.cardio[b.kind].min;
+  if (b.type === 'fight' && +s.fight?.[b.kind]?.min) return +s.fight[b.kind].min;
+  return Math.round(planned * share);
+}
+
+/** Last Monday's week and the next two: NUTRIX plans the coming days and rates the past ones on what was done. */
+export function buildFeed(st, now = Date.now()) {
+  const today = iso(new Date(now));
+  const from = addDays(mondayOf(parseIso(today)), -7);
+  const days = {}; const log = {};
+  for (let i = 0; i < 28; i++) {
+    const date = iso(addDays(from, i));
+    const D = dayFor(st, date);
+    const sessions = [...D.am.map((b) => toSession(st, b, D, 'am')), ...D.pm.map((b) => toSession(st, b, D, 'pm'))];
+    days[date] = { title: D.title, rest: !!D.rest, keystone: !!D.keystone, easy: !!D.easy, sessions };
+    const s = sessionOf(st, date);
+    if (!s || date > today) continue;
+    const done = [];
+    for (const [part, list] of [['am', D.am], ['pm', D.pm]]) {
+      for (const b of list) {
+        const share = doneShare(b, s); if (share <= 0) continue;
+        const plan = toSession(st, b, D, part);
+        const rpe = rpeOf(b, s);
+        done.push({ block: plan.id, name: plan.name, kind: plan.kind, min: loggedMin(b, s, plan.min, share), ...(rpe ? { rpe } : {}) });
+      }
+    }
+    if (done.length) log[date] = done;
+  }
+  const r = readiness(st, now);
+  const ph = phase(st, today);
+  return {
+    v: 1, today, start: st.profile?.start || null,
+    phase: { week: ph.week, cycle: ph.cycle, block: ph.block, deload: ph.deload },
+    days, log,
+    readiness: { date: today, cns: r.cns, musc: r.musc, overall: r.overall, state: r.state, logged: r.logged },
+    weight: { kg: latestKg(st) || null, body: [...st.body].sort((a, b) => (a.date < b.date ? -1 : 1)).slice(-60) },
+  };
+}

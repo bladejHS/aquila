@@ -160,3 +160,32 @@ test('load balance and progression come from the log', () => {
   const p = progression(s, day(3));
   assert.ok(p.length >= 3 && p[0].s === 0 && p[0].e === 0);
 });
+
+import { buildFeed } from '../js/engine/feed.js';
+
+test('feed for NUTRIX: planned days in its kinds, partly done lifting counts in proportion', () => {
+  const s = mk(); const mon = day(3); const now = parseIso(day(3, 1)).getTime() + 20 * 3600e3;
+  s.sessions.push({ id: 'm', day: 'mon', date: mon, lifts: { trapDl: { sets: [{ done: true, rpe: 8 }, { done: true, rpe: 9 }, { done: false }] } }, cardio: { ana: { done: true, min: 30 } }, bw: {}, fight: {}, drills: {} });
+  const f = buildFeed(s, now);
+  assert.equal(Object.keys(f.days).length, 28);
+  const monPlan = f.days[mon].sessions;
+  assert.ok(monPlan.some((x) => x.id === 'mon-am-lower-lifts' && x.kind === 'workout' && x.min > 30));
+  assert.ok(monPlan.some((x) => x.id === 'mon-pm-c-ana-thr' && x.kind === 'run'));
+  assert.ok(f.days[day(3, 3)].sessions.some((x) => x.kind === 'rounds' && x.focus === 'power'), 'Thursday sparring is a hard fight day');
+  assert.ok(f.days[day(3, 6)].rest);
+  const lifts = f.log[mon].find((x) => x.block === 'mon-am-lower-lifts');
+  const full = monPlan.find((x) => x.id === 'mon-am-lower-lifts').min;
+  assert.ok(lifts.min > 0 && lifts.min < full, 'two of many sets is a fraction of the session');
+  assert.equal(lifts.rpe, 9);
+  assert.equal(f.log[mon].find((x) => x.block === 'mon-pm-c-ana-thr').min, 30);
+  assert.equal(f.readiness.date, day(3, 1));
+});
+
+import { normalizeCode } from '../js/engine/cloud.js';
+
+test('link code: typed loosely, read the same; anything else refused', () => {
+  assert.equal(normalizeCode('gg8y nhch-zajp qt5n'), 'GG8Y-NHCH-ZAJP-QT5N');
+  assert.equal(normalizeCode('GG8YNHCHZAJPQT5N'), 'GG8Y-NHCH-ZAJP-QT5N');
+  assert.equal(normalizeCode('GG8Y-NHCH-ZAJP'), null);
+  assert.equal(normalizeCode('OO8Y-NHCH-ZAJP-QT5N'), null, 'O and 0 are not in the alphabet');
+});
