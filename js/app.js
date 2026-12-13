@@ -349,7 +349,7 @@ function cloudCard() {
 function ringSvg(cns, mus) {
   const arc = (r, v, cls) => { const len = 2 * Math.PI * r; return `<circle class="trk" cx="100" cy="100" r="${r}"/><circle class="arc ${cls}" cx="100" cy="100" r="${r}" stroke-dasharray="${len.toFixed(1)}" style="stroke-dashoffset:${len.toFixed(1)}" data-len="${len.toFixed(1)}" data-to="${(len * (1 - v / 100)).toFixed(1)}"/>`; };
   const ticks = [0, 90, 180, 270].map((a) => { const r1 = 94, r2 = 103; const c = Math.cos(a * Math.PI / 180), s = Math.sin(a * Math.PI / 180); return `<line class="tick" x1="${100 + c * r1}" y1="${100 + s * r1}" x2="${100 + c * r2}" y2="${100 + s * r2}"/>`; }).join('');
-  return `<svg class="rg" viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="rgA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF4D57"/><stop offset="1" stop-color="#A80D16"/></linearGradient><linearGradient id="rgB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#9C9890"/></linearGradient></defs>
+  return `<svg class="rg" viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="rgA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF4D57"/><stop offset="1" stop-color="#A80D16"/></linearGradient><linearGradient id="rgB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#D8C3A0"/><stop offset="1" stop-color="#9C9890"/></linearGradient></defs>
     <circle class="hud" cx="100" cy="100" r="98" stroke-dasharray="54 24"/><circle class="hud2" cx="100" cy="100" r="58"/>${ticks}
     ${arc(88, cns, 'a1')}${arc(74, mus, 'a2')}</svg>`;
 }
@@ -377,8 +377,8 @@ function progressCard() {
   const line = xy.map(([x, y], i) => `${i ? 'L' : 'M'}${x} ${y}`).join(' ');
   const any = pts.some((v) => v > 0);
   const vs = { '1w': 'față de săpt. trecută', '1m': 'față de luna trecută', '3m': 'față de cele 3 luni dinainte', '1y': 'față de anul trecut' }[ui.hp];
-  return `<section class="card hp ${draw ? 'draw' : ''}"><div class="hc-h"><span class="hc-t"><i class="hc-ic">${I.an}</i>Progresul tău</span><button class="hc-l" data-a="tab" data-v="an">Vezi tot <b>→</b></button></div>
-    <div class="hp-b"><svg class="hp-g" viewBox="-6 -6 ${W + 12} ${H + 12}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="hpF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".16"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient></defs>
+  return `<section class="card hp ${draw ? 'draw' : ''}"><div class="hc-h"><span class="hc-t"><i class="hc-ic">${I.an}</i>Progresul tău</span><button class="hc-l" data-a="tab" data-v="an">Vezi tot</button></div>
+    <div class="hp-b"><svg class="hp-g" viewBox="-6 -6 ${W + 12} ${H + 12}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="hpF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D8C3A0" stop-opacity=".16"/><stop offset="1" stop-color="#D8C3A0" stop-opacity="0"/></linearGradient></defs>
       ${any ? `<path class="hp-a" d="${line} L${W} ${H} L0 ${H} Z" fill="url(#hpF)"/><path class="hp-l" d="${line}" pathLength="1"/>${xy.map(([x, y], i) => `<circle class="hp-p" cx="${x}" cy="${y}" r="3.6" style="--i:${i}"/>`).join('')}` : `<path class="hp-0" d="M0 ${H - 6} L${W} ${H - 6}"/>`}</svg>
       <div class="hp-v">${delta == null ? `<b>${pts.reduce((a, b) => a + b, 0)}</b><small>minute de antrenament</small>` : `<b><span data-count="${delta}">${delta}</span>%</b><small>${vs}</small>`}</div></div>
     <nav class="hp-s">${Object.entries(HP).map(([k, [l]]) => `<button data-a="hp" data-v="${k}" aria-pressed="${ui.hp === k}">${l}</button>`).join('')}</nav></section>`;
@@ -392,14 +392,26 @@ function kcalCard() {
     <p class="kc-d">${ch == null ? (!t && y ? `ieri ${y} kcal` : 'azi, din antrenament') : `${ch >= 0 ? '↑' : '↓'} ${Math.abs(ch)}% <small>față de ieri</small>`}</p>
     <div class="kc-b" aria-hidden="true">${vals.map((v, i) => `<i style="--h:${Math.max(6, Math.round(v / max * 100))}%;--i:${i}" class="${v ? '' : 'z'}"></i>`).join('')}</div></section>`;
 }
+const BEZEL = (() => {
+  const out = [];
+  for (let k = 0; k < 100; k++) {
+    const a = (k * 3.6 - 90) * Math.PI / 180; const major = k % 10 === 0; const r1 = 112; const r2 = major ? 102 : 107;
+    out.push(`<line class="${major ? 'mj' : ''}" x1="${(120 + r1 * Math.cos(a)).toFixed(1)}" y1="${(120 + r1 * Math.sin(a)).toFixed(1)}" x2="${(120 + r2 * Math.cos(a)).toFixed(1)}" y2="${(120 + r2 * Math.sin(a)).toFixed(1)}"/>`);
+    if (major) out.push(`<text x="${(120 + 94 * Math.cos(a)).toFixed(1)}" y="${(120 + 94 * Math.sin(a) + 3).toFixed(1)}">${k}</text>`);
+  }
+  return out.join('');
+})();
 function readinessRow(R) {
   const r = rhrCheck(st); const pulse = r.today || st.rhr.slice().sort((a, b) => (a.date < b.date ? -1 : 1)).at(-1)?.bpm || null;
-  const len = (Math.PI * 88).toFixed(1); const to = (len * (1 - R.overall / 100)).toFixed(1);
-  const stat = (k, v, u, pct, sub, cls = '') => `<div class="rd-s ${cls}"><small>${k}</small><b>${v}<em>${u}</em></b><u><s style="--v:${pct}%"></s></u>${sub ? `<span>${sub}</span>` : ''}</div>`;
-  return `<section class="rd"><button class="rings rd-g" data-a="cnsInfo" aria-label="Pregătire ${R.overall}%">
-      <svg viewBox="0 0 200 108" aria-hidden="true"><path class="trk" d="M12 100 A88 88 0 0 1 188 100"/><path class="arc" d="M12 100 A88 88 0 0 1 188 100" stroke-dasharray="${len}" style="stroke-dashoffset:${len}" data-len="${len}" data-to="${to}"/></svg>
-      <span class="rin"><small>Pregătire</small><b><span data-roll="${R.overall}">${R.overall}%</span></b><i class="rd-st">${esc(R.state)}</i></span></button>
-    <div class="rd-3">${stat('SNC', R.cns, '%', R.cns, '')}${stat('Muscular', R.musc, '%', R.musc, '')}${stat('Puls repaus', pulse ?? '—', pulse ? ' bpm' : '', pulse ? Math.max(0, Math.min(100, 140 - pulse)) : 0, r.base ? `media ${r.base}` : '', r.alert ? 'warn' : '')}</div></section>`;
+  const ring = (rad, pct, cls) => { const len = (2 * Math.PI * rad).toFixed(1); const to = (len * (1 - Math.max(0, Math.min(100, pct)) / 100)).toFixed(1);
+    return `<circle class="trk ${cls}" r="${rad}" cx="120" cy="120"/><circle class="arc ${cls}" r="${rad}" cx="120" cy="120" stroke-dasharray="${len}" style="stroke-dashoffset:${len}" data-len="${len}" data-to="${to}"/>`; };
+  const read = (cls, k, v, u, sub) => `<div class="rd-s ${cls}"><small><i></i>${k}</small><b>${v}<em>${u}</em></b>${sub ? `<span>${sub}</span>` : ''}</div>`;
+  return `<section class="rd"><button class="rings rd-g" data-a="cnsInfo" aria-label="Pregătire ${R.overall}%" style="--deg:${(R.overall * 3.6).toFixed(1)}deg">
+      <svg viewBox="0 0 240 240" aria-hidden="true"><defs><linearGradient id="cmpA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F1E4C8"/><stop offset="1" stop-color="#9C7F58"/></linearGradient></defs>
+        <g class="bz">${BEZEL}</g><g transform="rotate(-90 120 120)">${ring(82, R.overall, 'o')}${ring(70, R.cns, 'c')}${ring(62, R.musc, 'm')}</g>
+        <g class="ndl"><path d="M120 4 L125.5 14 L114.5 14 Z"/></g></svg>
+      <span class="rin"><b><span data-roll="${R.overall}">${R.overall}%</span></b><small>pregătire</small><i class="rd-st">${esc(R.state)}</i></span></button>
+    <div class="rd-3">${read('c', 'SNC', R.cns, '%', '')}${read('m', 'Muscular', R.musc, '%', '')}${read(`p ${r.alert ? 'warn' : ''}`, 'Puls repaus', pulse ?? '—', pulse ? ' bpm' : '', r.base ? `media ${r.base}` : '')}</div></section>`;
 }
 function execCard() {
   const ex = weekExec();
@@ -417,12 +429,13 @@ function viewCommand() {
   const phases = part ? D[part].length : 0;
   const intens = (list) => (list.some((b) => b.type === 'fight' || b.type === 'drills') ? 'intensitate mare' : list.some((b) => b.type === 'lifts') ? 'forță' : list.some((b) => b.type === 'cardio') ? 'anduranță' : 'ușor');
   const todayCard = D.rest
-    ? `<p class="td-k">Azi · odihnă</p><h2>Odihnă activă</h2><p class="td-m">${esc(D.focus)}</p><button class="btn inv" data-a="goWorkout">Refacerea ghidată <b>→</b></button>`
+    ? `<p class="td-k">Azi, zi de odihnă</p><h2>Odihnă activă</h2><p class="td-m">${esc(D.focus)}</p><button class="btn inv" data-a="goWorkout">Refacerea ghidată</button>`
     : part
-      ? `<p class="td-k">Azi${D.am.length && D.pm.length ? ` · ${PART[part]}` : ''}</p><h2>${esc(D.title)}</h2>
+      ? `<p class="td-k">${D.am.length && D.pm.length ? `Azi, ${PART[part].toLowerCase()}` : 'Azi'}</p><h2>${esc(D.title)}</h2>
         <p class="td-m"><span><b data-count="${partMin(D, part)}">${partMin(D, part)}</b> min</span><span>${intens(D[part])}</span><span>${phases} ${phases === 1 ? 'fază' : 'faze'}</span></p>
-        <button class="btn inv" data-a="startSess" data-v="${part}">${s?.started?.[part] ? 'Continuă antrenamentul' : 'Începe antrenamentul'} <b>→</b></button>`
-      : `<p class="td-k">Azi</p><h2>Gata pe azi</h2><p class="td-m">${esc(D.title)}: ziua e completă. Mănâncă, dormi, refă-te.</p><button class="btn inv" data-a="goWorkout">Vezi ziua <b>→</b></button>`;
+        <ol class="route">${D[part].map((b, i) => `<li class="${blockDone(b, s) ? 'ok' : ''}" style="--i:${i}"><i></i><span>${KIND[b.type]}</span></li>`).join('')}</ol>
+        <button class="btn inv" data-a="startSess" data-v="${part}">${s?.started?.[part] ? 'Continuă antrenamentul' : 'Începe antrenamentul'}</button>`
+      : `<p class="td-k">Azi</p><h2>Gata pe azi</h2><p class="td-m">${esc(D.title)}: ziua e completă. Mănâncă, dormi, refă-te.</p><button class="btn inv" data-a="goWorkout">Vezi ziua</button>`;
   const tw = `<section class="today">${todayCard}</section>`;
   const mon = mondayOf(now);
   const week = `<section class="card wk7"><div class="ch"><h3 class="ct">Săptămâna</h3><small>${esc(phase(st).info.name)}</small></div><div class="w7">${DAY_KEYS.map((k, i) => {
@@ -689,11 +702,11 @@ function viewAnalytics() {
         <ul class="heat-l">${low.map(([g, x]) => `<li><button data-a="muscleRow" data-v="${g}"><span>${GROUPS[g]}:</span><b>${x.r}% pregătit</b></button></li>`).join('')}<li><button data-a="cnsInfo"><span>SNC:</span><b>${R.cns}% pregătit</b></button></li></ul></div>
         <p class="hint">Atinge o grupă musculară pentru detalii. Estimare din seriile și sesiunile notate.</p></section>`
     + `<section class="card"><h3 class="ct">Date operator</h3>${cur.length ? `<div class="carousel">${cur.map(([t, v, u, sub]) => `<div class="cr"><div class="cr-in"><small>${esc(t)}</small><b>${v}<em> ${u}</em></b><span>${esc(sub)}</span></div></div>`).join('')}</div>` : '<p class="empty">Apar după primele calibrări: TM, praguri și niveluri.</p>'}</section>`
-    + `<section class="card"><div class="ch"><h3 class="ct">Greutatea</h3><small>${latestKg(st) ? `${latestKg(st)} kg` : ''}</small></div>${lineChart(kg, { color: '#FFFFFF', unit: ' kg' })}
+    + `<section class="card"><div class="ch"><h3 class="ct">Greutatea</h3><small>${latestKg(st) ? `${latestKg(st)} kg` : ''}</small></div>${lineChart(kg, { color: '#D8C3A0', unit: ' kg' })}
       <div class="row mt8"><label class="in grow"><input id="kgIn" inputmode="decimal" placeholder="Greutatea de azi"><em>kg</em></label><button class="btn gold" data-a="saveKg">Salvează</button></div>
       ${latestKg(st) >= RUN_MAX_KG ? `<p class="hint">Mai ai ~${Math.ceil(latestKg(st) - RUN_MAX_KG + 0.01)} kg până la ${RUN_MAX_KG - 0.1} kg: atunci sprinturile trec la deal și efortul lung devine alergare.</p>` : ''}</section>`
     + `<section class="card"><div class="ch"><h3 class="ct">Greutatea corpului</h3><select class="sel" data-a="progSel">${BW_IDS.map((id) => `<option value="${id}" ${id === ui.prog ? 'selected' : ''}>${EX[id].name}</option>`).join('')}</select></div>
-      ${lineChart(pts, { color: '#9A9A9A', unit: ' rep', step: true })}
+      ${lineChart(pts, { color: '#8F8676', unit: ' rep', step: true })}
       <p class="hint">${L.level ? `Nivelul săptămânii: ${L.level}, săptămâna viitoare ${L.next}. Ritmul tău: ${Math.round(L.rate * 1000) / 10}% pe săptămână, ajustat la fiecare verificare.` : 'Fă testul de maxim ca să apară nivelurile.'}</p></section>`
     + `<section class="card"><div class="ch"><h3 class="ct">Săptămâna asta</h3><small>față de săptămâna trecută</small></div>
       <ul class="levels"><li><span>Zile bifate</span><b>${wk.days}</b><small>${prev.days}</small></li><li class="${jump(wk.easy, prev.easy)}"><span>Cardio ușor</span><b>${wk.easy} min</b><small>${prev.easy} min</small></li><li class="${jump(wk.hard, prev.hard)}"><span>Cardio intens</span><b>${wk.hard} min</b><small>${prev.hard} min</small></li><li class="${jump(wk.sets, prev.sets)}"><span>Serii de forță</span><b>${wk.sets}</b><small>${prev.sets}</small></li><li><span>Kickboxing</span><b>${wk.fight} min</b><small>${prev.fight} min</small></li></ul>
