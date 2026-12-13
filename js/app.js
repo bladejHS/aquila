@@ -205,9 +205,11 @@ function doneScreen(x) {
   haptic(30);
   el.querySelector('[data-fin]')?.addEventListener('click', () => { el.classList.add('off'); setTimeout(() => el.remove(), 420); });
 }
-function cineTab(_kind, eyebrow, title, stats, extra = '') {
+const OPS = { strength: 'ops-cqb', endurance: 'ops-water', fight: 'ops-air', hero: 'ops-door', home: 'ops-helmet', session: 'ops-watch' };
+const opsPic = (k) => `<div class="ph-ph" aria-hidden="true"><img src="assets/img/${OPS[k]}.jpg" alt="" decoding="async"></div>`;
+function cineTab(kind, eyebrow, title, stats, extra = '') {
   const nums = stats.map(([label, v, unit, dec = 0]) => `<div><b data-count="${v}" data-dec="${dec}">${Number(v).toFixed(dec)}</b><em>${unit}</em><small>${label}</small></div>`).join('');
-  return `<header class="ph"><p class="ph-k">${eyebrow}</p><h1>${title}</h1></header>${stats.length ? `<section class="km">${nums}</section>` : ''}${extra}`;
+  return `${opsPic(kind)}<header class="ph"><p class="ph-k">${eyebrow}</p><h1>${title}</h1></header>${stats.length ? `<section class="km">${nums}</section>` : ''}${extra}`;
 }
 function countUp(root) {
   root.querySelectorAll('[data-count]').forEach((el, i) => {
@@ -424,7 +426,7 @@ function viewCommand() {
   const part = D.rest ? null : ['am', 'pm'].find((k) => D[k].length && !partDone(D, s, k));
   const wordmark = skin?.title ? `${skinPic('emblem', 'em')}${skinTitle()}` : 'HYBRID';
   const now = parseIso(today()); const dname = DAY_NAMES[DAY_KEYS[(now.getDay() + 6) % 7]];
-  const top = `<header class="h-top"><span class="wm">${wordmark}</span><button class="h-me" data-a="tab" data-v="me" aria-label="Operator">${esc((p.name || 'O').trim().charAt(0).toUpperCase())}</button></header>
+  const top = `${opsPic('home')}<header class="h-top"><span class="wm">${wordmark}</span><button class="h-me" data-a="tab" data-v="me" aria-label="Operator">${esc((p.name || 'O').trim().charAt(0).toUpperCase())}</button></header>
     <section class="h-hi"><p>${dname}, ${fmtDate(today())}</p><h1>${p.name ? `Salut, ${esc(p.name.split(' ')[0])}.` : 'Salut.'}</h1></section>`;
   const phases = part ? D[part].length : 0;
   const intens = (list) => (list.some((b) => b.type === 'fight' || b.type === 'drills') ? 'intensitate mare' : list.some((b) => b.type === 'lifts') ? 'forță' : list.some((b) => b.type === 'cardio') ? 'anduranță' : 'ușor');
@@ -481,7 +483,7 @@ function renderSession() {
       : `<div class="sblk later"><span>Faza ${L} · ${esc(title)}</span></div>`;
   }).join('');
   sessEl.hidden = false; document.body.classList.add('in-session');
-  sessEl.innerHTML = `<div class="s-wrap"><header class="top s-top"><div><h1>Antrenament <span>·</span> ${String(n).padStart(2, '0')}</h1><p>${esc(D.title)} · durată <span id="elapsed">${mmss((Date.now() - started) / 1000)}</span></p></div><button class="iconbtn" data-a="closeSess" aria-label="Închide">${I.x}</button></header>
+  sessEl.innerHTML = `${opsPic('session')}<div class="s-wrap"><header class="top s-top"><div><h1>Antrenament <span>·</span> ${String(n).padStart(2, '0')}</h1><p>${esc(D.title)} · durată <span id="elapsed">${mmss((Date.now() - started) / 1000)}</span></p></div><button class="iconbtn" data-a="closeSess" aria-label="Închide">${I.x}</button></header>
     ${blocks}
     ${cur < 0 ? `<button class="btn gold wide mt16" data-a="finishPart">Termină sesiunea</button>` : `<button class="linkbtn center-b mt16" data-a="finishPart">Termină mai devreme</button>`}</div>`;
   const lv = sessEl.querySelector('.sblk.leaving');
