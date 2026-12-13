@@ -554,15 +554,23 @@ details[open] > summary .chev { transform: rotate(180deg); }
 .hd li em { font-style: normal; color: var(--mut); }
 .hd li.ok b::before { content: '✓ '; }
 
-/* ───── operator gallery: a two-column wall of the user's photos, tap to open one full screen ───── */
-.gal-g { columns: 2; column-gap: 8px; }
-.gal-g button { display: block; width: 100%; margin-bottom: 8px; border-radius: 16px; overflow: hidden; break-inside: avoid; border: 1px solid var(--line); background: var(--sf2); transition: transform .2s var(--ease); }
-.gal-g button:active { transform: scale(.97); }
-.gal-g img { display: block; width: 100%; height: auto; }
-#overlay .scrim.pv { flex-direction: column; justify-content: center; align-items: center; gap: 14px; padding: calc(var(--safe-t) + 16px) 14px calc(20px + var(--safe-b)); background: rgba(0, 0, 0, .94); }
-.pv img { max-width: 100%; max-height: 78vh; border-radius: 18px; object-fit: contain; animation: pop .35s var(--ease) both; }
-.pv-bar { display: flex; align-items: center; gap: 22px; color: var(--mut); font-size: 13px; font-variant-numeric: tabular-nums; }
-.pv-bar .iconbtn { font-size: 24px; line-height: 1; color: var(--tan); }
+/* ───── operator: the user's photos built into the page ─────
+   The header cross-fades through four of them; settings cards are "plates" with a photo bleeding in from the
+   right; one wide band of the team carries the day count. */
+.op-stack img { position: absolute; inset: 0; opacity: 0; animation: op-cycle 24s linear infinite; animation-delay: calc(var(--i) * 6s - .5s); }
+@keyframes op-cycle { 0% { opacity: 0; transform: scale(1.08); } 4% { opacity: 1; } 25% { opacity: 1; } 29% { opacity: 0; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
+.plate { overflow: hidden; }
+.plate-ph { position: absolute; top: 0; right: 0; width: 62%; height: 100%; object-fit: cover; opacity: .38; -webkit-mask-image: linear-gradient(90deg, transparent, #000 70%); mask-image: linear-gradient(90deg, transparent, #000 70%); pointer-events: none; }
+.plate > :not(.plate-ph) { position: relative; }
+.plate .levels li { border-bottom-color: rgba(216, 195, 160, .12); }
+.plate .levels b { text-shadow: 0 1px 8px rgba(0, 0, 0, .9); }
+.band { position: relative; height: 190px; margin: 0 -18px 14px; overflow: hidden; }
+.band img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%; opacity: .75; }
+.band::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, #000 0%, transparent 30%, transparent 55%, #000 100%); }
+.band div { position: absolute; left: 18px; bottom: 16px; z-index: 1; display: flex; align-items: baseline; gap: 8px; }
+.band small { font-size: 13px; color: var(--tx2); }
+.band b { font: 300 46px/1 var(--font); font-stretch: 118%; letter-spacing: -.03em; color: var(--tan); }
+.band span { font-size: 14px; color: var(--tx2); }
 
 /* ───── challenges ───── */
 .dots30 { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin-top: 12px; }
@@ -656,5 +664,6 @@ details[open] > summary .chev { transform: rotate(180deg); }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .splash { display: none; }
   .rv { opacity: 1; transform: none; }
+  .op-stack img:first-child { opacity: 1; }
   .fn-ring .arc { stroke-dashoffset: var(--to); }
 }

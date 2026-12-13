@@ -1,5 +1,5 @@
 // HYBRID service worker: the app shell works offline; fonts are cached on first use.
-const V = 'hybrid-v76';
+const V = 'hybrid-v77';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/data/program.js', 'js/data/races.js', 'js/data/sunday.js', 'js/data/poses.js',
   'js/engine/util.js', 'js/engine/store.js', 'js/engine/engine.js', 'js/engine/challenges.js', 'js/engine/readiness.js', 'js/engine/feed.js', 'js/engine/cloud.js', 'js/ui/fx.js', 'js/ui/anatomy.js', 'js/ui/hybrid-chart.js', 'js/ui/skin.js', 'js/ui/timer.js', 'js/ui/charts.js', 'js/ui/race.js', 'js/ui/figures.js',
   'assets/icon.svg', 'assets/mark.svg', 'assets/topo.svg', 'assets/img/ops-night.jpg', 'assets/img/ops-helmet.jpg', 'assets/img/ops-cqb.jpg', 'assets/img/ops-water.jpg', 'assets/img/ops-air.jpg', 'assets/img/ops-door.jpg', 'assets/img/ops-watch.jpg', 'assets/img/op-g1.jpg', 'assets/img/op-g2.jpg', 'assets/img/op-g3.jpg', 'assets/img/op-g4.jpg', 'assets/img/op-g5.jpg', 'assets/img/op-g6.jpg', 'assets/img/op-g7.jpg', 'assets/img/op-g8.jpg', 'assets/img/op-g9.jpg', 'assets/icons/icon-192.png', 'assets/icons/icon-512.png', 'assets/icons/apple-touch-icon.png', 'manifest.webmanifest'];
