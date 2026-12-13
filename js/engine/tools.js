@@ -39,3 +39,19 @@ export function intervalPhases(work, rest, rounds, prep = 10) {
   }
   return out;
 }
+
+/**
+ * Viada's training-max protocol: A = a weight near 75% you could do ~6 times with 2 in reserve, B = 10% of A,
+ * C = half of B, D = A + B for 5 reps, E = D + C for as many reps as possible (F). The true max G is the mean
+ * of Epley and Brzycki on E × F; the training max is 96% of it.
+ */
+export function viadaMax(A, F, step = 2.5) {
+  if (!(A > 0)) return null;
+  const r = (x) => Math.round(x / step) * step;
+  const B = A * 0.1; const C = B / 2; const D = r(A + B); const E = r(A + B + C);
+  const out = { A, B: Math.round(B * 10) / 10, C: Math.round(C * 10) / 10, D, E, F: null, G: null, tm: null };
+  if (!(F >= 1 && F <= 15)) return out;
+  const epley = E * (1 + 0.0333 * F); const brz = E * (36 / (37 - F));
+  const G = (epley + brz) / 2;
+  return { ...out, F, epley: Math.round(epley * 10) / 10, brz: Math.round(brz * 10) / 10, G: Math.round(G * 10) / 10, tm: r(G * 0.96) };
+}

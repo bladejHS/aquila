@@ -312,3 +312,37 @@ test('coach: dropping reps on heavy sets is a quality warning; strength before s
   assert.ok(c.points.some((p) => /calitatea seriei/.test(p.t)), 'quality');
   assert.ok(c.points.some((p) => /potențare/.test(p.t)) || c.points.length === 4, 'pap');
 });
+
+import { paceChart, heatInfo, sweat, benchPlan, benchVerdict } from '../js/engine/engine.js';
+import { viadaMax } from '../js/engine/tools.js';
+
+test('pace chart: 75–125% of the threshold speed, converted back to min/km', () => {
+  const s = mk(); s.runTests.push({ date: day(1), km: 2 });
+  const P = paceChart(s, day(2)); assert.equal(P.length, 11);
+  assert.equal(P.find((x) => x.pct === 100).pace, '6:49'); assert.equal(P[0].kmh, 6.6);
+  assert.equal(paceChart(mk(), day(2)), null);
+});
+
+test('Viada training max: the book example (165 lb × 6 at E) gives ~224 true max, 96% training max', () => {
+  const R = viadaMax(165, 6, 1);
+  assert.equal(R.D, 182); assert.equal(R.E, 190); assert.ok(Math.abs(R.G - 224.3) < 0.6); assert.equal(R.tm, 215);
+  assert.equal(viadaMax(100, null).G, null);
+});
+
+test('heat: 14 days of shorter cardio, heart rate as the target, tests untouched; sweat → litres to drink', () => {
+  const s = mk(); s.heat = { start: day(2) }; for (const m of ['row', 'air', 'bike']) s.ftp.push({ date: day(1), machine: m, value: 200 });
+  const nt = blocksOf(buildWeek(ph(2)).wed).find((b) => b.kind === 'nt');
+  const c = mk(); c.ftp = s.ftp; const cool = cardioTarget(c, nt, day(2, 2)); const hot = cardioTarget(s, nt, day(2, 2));
+  assert.ok(hot.heat && hot.min < cool.min && hot.phases.length < cool.phases.length);
+  assert.ok(heatInfo(s, day(5)).done);
+  assert.deepEqual(sweat(134, 132.5, 0.5), { loss: 2, drink: [2.4, 3] });
+});
+
+test('benchmark: same watts, 5 bpm lower and no harder raises the threshold 3%; missed intervals cut it', () => {
+  const s = mk(); s.ftp.push({ date: day(1), machine: 'row', value: 200 });
+  assert.equal(benchPlan(s, 'row', day(2)).watts, 190);
+  const prev = { watts: 190, hr: 160, rpe: 7 };
+  assert.equal(benchVerdict(prev, { watts: 190, hr: 154, rpe: 7, all: true }).f, 1.03);
+  assert.equal(benchVerdict(prev, { watts: 190, hr: 160, rpe: 7, all: false }).f, 0.97);
+  assert.equal(benchVerdict(prev, { watts: 190, hr: 167, rpe: 8, all: true }).k, 'tired');
+});

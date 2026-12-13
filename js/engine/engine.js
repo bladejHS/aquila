@@ -245,6 +245,9 @@ const W = (f, k) => Math.round(f * k);
 
 /** Today's cardio target for a block of the day. */
 export function cardioTarget(st, block, date = iso()) {
+  return inHeat(st, cardioPlan(st, block, date), date);
+}
+function cardioPlan(st, block, date) {
   const C = CARDIO[block.kind]; const machine = machineFor(st, block); const M = MACHINES[machine];
   let level = block.level; let note = '';
   const last = doneBefore(st, date).reverse().find((s) => s.cardio?.[block.kind]?.done && !s.cardio[block.kind].test)?.cardio[block.kind];
@@ -297,7 +300,7 @@ export function cardioTarget(st, block, date = iso()) {
         note: `${note}Treapta ${R.step + 1} din ${RUN_STEPS.length}: ${n} × ${m(R.cur.run)} alergare ușoară și ${m(R.cur.walk)} mers, cu 5 min de mers la început și la final. Alergi la pas de conversație, puls ${hrz[0]}–${hrz[1]} bpm.${R.pain ? ' Ai notat dureri în ultimele 2 săptămâni: o treaptă mai jos.' : R.left ? ` Încă ${R.left} ${R.left === 1 ? 'săptămână' : 'săptămâni'} fără dureri și urci o treaptă.` : ''}` };
     }
     return { ...base, min: full, structure: `${full} min`, hr: hrz, runStep: R.step, phases: [{ label: C.name, sec: full * 60, cls: 'easy', sub: `Puls ${hrz[0]}–${hrz[1]} bpm` }],
-      note: `${note}${full} min de alergare continuă, la pas de conversație, puls ${hrz[0]}–${hrz[1]} bpm.${pace ? ` Pragul tău e ${pace.thrPace} min/km: azi mult mai încet de atât.` : ''} Te oprești dacă pulsul urcă cu 10% la același ritm.` };
+      note: `${note}${full} min de alergare continuă, la pas de conversație, puls ${hrz[0]}–${hrz[1]} bpm.${pace ? ` Ritm ușor: ${paceChart(st, date)[1].pace}–${paceChart(st, date)[0].pace} min/km (75–80% din pragul de ${pace.thrPace}); pulsul are ultimul cuvânt.` : ''} Te oprești dacă pulsul urcă cu 10% la același ritm.` };
   }
   if (block.kind === 'sprint') {
     const phases = [{ label: 'Încălzire', sec: 480, cls: 'easy', sub: 'Progresiv, 2 accelerări scurte' }];
@@ -427,4 +430,60 @@ export function deloadSuggest(st, date = iso()) {
   }
   if (rpe.length >= 6 && rpe.reduce((a, b) => a + b, 0) / rpe.length >= 1) why.push('seriile de forță au fost în medie cu peste un punct de RPE peste țintă');
   return why.length >= 2 ? { why, mon: monIso(date) } : null;
+}
+
+/* ───────── the pace chart (Viada: build your own chart from 75 to 125% and convert back to pace) ───────── */
+const paceOf = (kmh) => { const sec = Math.round(3600 / kmh); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; };
+export const PACE_PCTS = [75, 80, 85, 90, 95, 100, 105, 110, 115, 120, 125];
+export const PACE_USE = { 75: 'alergare ușoară, Zona 2', 80: 'ușor-moderat, alergare lungă', 85: 'tempo ușor', 90: 'sub prag', 95: 'aproape de prag', 100: 'prag', 105: 'MLSS, peste prag', 110: 'intervale de 3–5 min', 115: 'intervale de 2–3 min', 120: 'intervale scurte, VO2', 125: 'intervale de 30–60 s' };
+export function paceChart(st, date = iso()) {
+  const R = runInfo(st, date); if (!R) return null;
+  return PACE_PCTS.map((pct) => { const kmh = R.thr * pct / 100; return { pct, kmh: Math.round(kmh * 10) / 10, pace: paceOf(kmh), use: PACE_USE[pct] }; });
+}
+
+/* ───────── heat: 10–14 days to acclimatize, shorter and easier sessions first, heart rate is the target ───────── */
+export function heatInfo(st, date = iso()) {
+  const h = st.heat; if (!h?.start || date < h.start) return null;
+  const day = daysBetween(h.start, date) + 1;
+  if (day > 14) return { day, done: true, f: 1 };
+  return { day, done: false, f: day <= 4 ? 0.6 : day <= 9 ? 0.75 : 0.9 };
+}
+function inHeat(st, t, date) {
+  const H = heatInfo(st, date);
+  if (!H || H.done || t.test) return t;
+  const total = t.phases.reduce((a, p) => a + p.sec, 0); const cap = total * H.f;
+  const keep = []; let acc = 0;
+  for (const p of t.phases) { if (acc + p.sec > cap && keep.length) break; keep.push(p); acc += p.sec; }
+  const last = t.phases.at(-1);
+  if (last && last.cls === 'easy' && keep.at(-1) !== last) keep.push(last);
+  return { ...t, phases: keep, min: Math.max(10, Math.round(t.min * H.f)), heat: H,
+    note: `Căldură, ziua ${H.day} din 14 de aclimatizare: ~${Math.round(H.f * 100)}% din volum, ținta e pulsul, nu ritmul sau wații. Bea înainte și după. ${t.note}` };
+}
+/** Sweat loss from the weight before and after, plus what was drunk: drink 1.2–1.5 L for every kg lost. */
+export function sweat(before, after, drankL = 0) {
+  const loss = Math.round((before - after + drankL) * 100) / 100;
+  if (!(loss > 0)) return null;
+  return { loss, drink: [Math.round(loss * 1.2 * 10) / 10, Math.round(loss * 1.5 * 10) / 10] };
+}
+
+/* ───────── benchmark session: 3 × 10 min at 95% of the threshold, compared with the last one ───────── */
+export const BENCH = { n: 3, work: 600, rest: 180, pct: 0.95 };
+export function benchPlan(st, machine, date = iso()) {
+  const F = ftpInfo(st, machine, date); if (!F) return null;
+  const watts = Math.round(F.ftp * BENCH.pct);
+  const phases = [{ label: 'Încălzire', sec: 600, cls: 'easy' }];
+  for (let i = 1; i <= BENCH.n; i++) { phases.push({ label: `Interval ${i}/${BENCH.n}`, sec: BENCH.work, cls: 'work', sub: `${watts} W constant` }); if (i < BENCH.n) phases.push({ label: 'Pauză ușoară', sec: BENCH.rest, cls: 'rest' }); }
+  phases.push({ label: 'Revenire', sec: 300, cls: 'easy' });
+  const prev = (st.bench || []).filter((b) => b.machine === machine && b.date < date).sort(byDate).at(-1) || null;
+  return { machine, watts, ftp: F.ftp, phases, prev };
+}
+/** The verdict of a benchmark against the previous one at about the same watts. */
+export function benchVerdict(prev, cur) {
+  if (!cur.all || +cur.rpe >= 9.5) return { k: 'down', f: 0.97, t: 'Nu ai ținut wații toate cele 3 intervale: pragul e prea sus, coboară cu 3%.' };
+  if (prev && Math.abs(prev.watts - cur.watts) <= prev.watts * 0.03 && prev.hr && cur.hr) {
+    if (cur.hr <= prev.hr - 5 && +cur.rpe <= +prev.rpe) return { k: 'up', f: 1.03, t: `Același efort, puls cu ${prev.hr - cur.hr} bpm mai mic: forma a crescut, pragul urcă cu 3% fără test.` };
+    if (cur.hr >= prev.hr + 5) return { k: 'tired', f: 1, t: `Puls cu ${cur.hr - prev.hr} bpm mai mare decât data trecută: oboseală, căldură sau somn puțin. Pragul rămâne.` };
+  }
+  if (+cur.rpe <= 6) return { k: 'up', f: 1.02, t: 'Toate intervalele la RPE 6 sau mai puțin: pragul urcă cu 2%.' };
+  return { k: 'same', f: 1, t: prev ? 'Ca data trecută: pragul e corect.' : 'Prima sesiune de referință: data viitoare HYBRID o compară cu asta.' };
 }

@@ -17,6 +17,8 @@ export const blank = () => ({
   swaps: {}, // movement key: { programmed lift id: chosen alternative id }
   deloads: [], // Mondays of the light weeks the athlete accepted early
   event: null, // a test or selection: { date, name }; the week before it is a taper
+  heat: null, // heat acclimatization: { start }; 14 days of shorter sessions
+  bench: [], // benchmark sessions: { date, machine, watts, hr, rpe, all, verdict }
   chal: {}, chalManual: {},
   disc: { nofap: { start: null, best: 0, resets: [] }, dopa: { started: null, days: {} } },
   race: null, races: [],
@@ -37,6 +39,7 @@ export function migrate(s) {
     sessions, tests: arr(o.tests), tm: arr(o.tm), ftp: arr(o.ftp), vt1: arr(o.vt1), body: arr(o.body), rhr: arr(o.rhr),
     hrv: arr(o.hrv), runTests: arr(o.runTests), swaps: obj(o.swaps) || {}, deloads: arr(o.deloads).filter((x) => typeof x === 'string'),
     event: obj(o.event) && typeof o.event.date === 'string' ? o.event : null,
+    heat: obj(o.heat) && typeof o.heat.start === 'string' ? o.heat : null, bench: arr(o.bench),
     chal: obj(o.chal) || {}, chalManual: obj(o.chalManual) || {},
     disc: { nofap: { ...b.disc.nofap, ...(obj(disc.nofap) || {}) }, dopa: { ...b.disc.dopa, ...(obj(disc.dopa) || {}) } },
     race: obj(o.race), races: arr(o.races),
