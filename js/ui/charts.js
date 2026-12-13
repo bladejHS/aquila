@@ -26,7 +26,7 @@ export function lineChart(pts, { color = '#64D2FF', unit = '', step = false } = 
     <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".28"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>
     ${grid.map((g) => `<line x1="${P.l}" x2="${W - P.r}" y1="${y(g)}" y2="${y(g)}" stroke="#222224" stroke-dasharray="2 4"/><text x="${P.l - 6}" y="${y(g) + 4}" text-anchor="end">${fmt(g)}</text>`).join('')}
     <path d="${area}" fill="url(#${id})"/>
-    <path d="${d}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path class="ln" pathLength="1" d="${d}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
     ${pts.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.y)}" r="${i === pts.length - 1 ? 4 : 2.2}" fill="${i === pts.length - 1 ? color : '#050505'}" stroke="${color}" stroke-width="1.5"/>`).join('')}
     <text class="lbl-last" x="${x(pts.length - 1) + 6}" y="${y(last.y) + 5}" fill="${color}" style="fill:${color}">${fmt(last.y)}</text>
     <text x="${P.l}" y="${H - 6}">${pts[0].x}</text><text x="${W - P.r}" y="${H - 6}" text-anchor="end">${last.x}</text>

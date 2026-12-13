@@ -41,7 +41,7 @@ export function hybridChart(pts) {
       <defs><linearGradient id="hcS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F2A51A" stop-opacity=".34"/><stop offset="1" stop-color="#F2A51A" stop-opacity="0"/></linearGradient>
       <linearGradient id="hcE" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9E6E1" stop-opacity=".22"/><stop offset="1" stop-color="#E9E6E1" stop-opacity="0"/></linearGradient></defs>
       ${areaE ? `<path d="${areaE}" fill="url(#hcE)"/>` : ''}${area ? `<path d="${area}" fill="url(#hcS)"/>` : ''}
-      ${ed ? `<path class="hc-e" d="${ed}"/>` : ''}${sd ? `<path class="hc-s" d="${sd}"/>` : ''}
+      ${ed ? `<path class="hc-e ln" pathLength="1" d="${ed}"/>` : ''}${sd ? `<path class="hc-s ln" pathLength="1" d="${sd}"/>` : ''}
       <line class="hc-cur" x1="${g.x(last)}" x2="${g.x(last)}" y1="${PAD.t - 6}" y2="${H - PAD.b}"/>
       ${ls != null ? `<circle class="hc-ds" r="4" cx="${g.x(last)}" cy="${g.y(pts[last].s ?? ls)}"/>` : ''}${le != null ? `<circle class="hc-de" r="4" cx="${g.x(last)}" cy="${g.y(pts[last].e ?? le)}"/>` : ''}
       <rect class="hc-hit" x="0" y="0" width="${W}" height="${H}" fill="transparent"/>
