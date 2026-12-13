@@ -207,3 +207,42 @@ test('tracking: tonnage, per-exercise history and real times come from the store
   assert.deepEqual(T.rows.map((r) => r.real), [8, 7]); assert.equal(T.plan, 20); assert.equal(T.real, 15);
   assert.deepEqual(trackedExercises([s1, s2]), ['dl', 'pushup']);
 });
+
+test('coach: RPE 10 brakes, easy main lifts are flagged for promotion, the next step looks at tomorrow', async () => {
+  const { coachReview } = await import('../js/engine/coach.js');
+  const st = mk(); const date = day(2, 0); const D = dayFor(st, date);
+  const lifts = {};
+  for (const b of D.am.filter((q) => q.type === 'lifts')) for (const x of b.list) lifts[x.id] = { sets: Array.from({ length: x.sets }, (_, i) => ({ w: 100, r: 5, rpe: x.id === 'hamCurl' ? 10 : 7, done: true, at: 1e12 + i * 200000 })) };
+  st.sessions.push({ id: 'a', date, lifts, bw: {}, cardio: {}, fight: {}, drills: {}, started: { am: 1e12 } });
+  const r = coachReview(st, date, 'am', { names: { hamCurl: 'Hamstring Curl' } });
+  assert.equal(r.verdict, 'Frânează');
+  assert.ok(r.points.some((p) => p.k === 'warn' && p.t.startsWith('Hamstring Curl')));
+  assert.ok(r.points.length <= 4 && r.next.length > 10);
+  lifts.hamCurl.sets.forEach((x) => { x.rpe = 7; });
+  const ok = coachReview(st, date, 'am');
+  assert.notEqual(ok.verdict, 'Frânează');
+  assert.equal(coachReview(st, day(2, 6), 'am'), null);
+});
+
+test('tools: Brzycki 1RM, plates per side, interval phases, timers on timestamps', async () => {
+  const T = await import('../js/engine/tools.js');
+  assert.equal(T.oneRm(100, 5).rm, 112.5);
+  assert.equal(T.oneRm(100, 5).tm, 101.5);
+  assert.equal(T.oneRm(100, 15), null);
+  assert.deepEqual(T.platesFor(100).side, [25, 15]);
+  assert.deepEqual(T.platesFor(62.5).side, [20, 1.25]);
+  assert.equal(T.platesFor(101).rest, 1);
+  assert.equal(T.intervalPhases(20, 10, 8).length, 1 + 8 + 7);
+  const sw = T.swToggle(T.swFresh(), 1000);
+  assert.equal(T.swElapsed(sw, 61000), 60000);
+  assert.equal(T.swElapsed(T.swToggle(sw, 31000), 99999), 30000);
+  const cd = T.cdStart(T.cdFresh(60), 0);
+  assert.equal(T.cdLeft(cd, 45000), 15);
+  assert.equal(T.cdLeft(T.cdPause(cd, 45000), 999999), 15);
+});
+
+test('home lines: one a day, the same all day', async () => {
+  const { quoteFor, QUOTES } = await import('../js/data/quotes.js');
+  assert.equal(quoteFor('2026-12-14'), quoteFor('2026-12-14'));
+  assert.ok(QUOTES.every((q) => q.length <= 70));
+});
