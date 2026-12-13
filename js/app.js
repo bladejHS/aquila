@@ -226,13 +226,16 @@ function countUp(root) {
 }
 function applySplash() {
   const t = document.querySelector('.sp-t'); if (!t) return;
-  t.innerHTML = skin?.title ? `${skinPic('emblem', 'sp-em')}${skinTitle()}` : 'HYBRID<span>ATHLETE</span>';
+  const letters = (w, from) => [...w].map((c, i) => `<i style="--l:${from + i}">${c}</i>`).join('');
+  t.innerHTML = skin?.title ? `${skinPic('emblem', 'sp-em')}${skinTitle()}` : `<span class="sp-a">${letters('HYBRID', 0)}</span><span>${letters('ATHLETE', 6)}</span>`;
 }
 function nav() {
   const t = [['cmd', 'Acasă'], ['wk', 'Log'], ['an', 'Telemetrie'], ['chal', 'Provocări'], ['me', 'Operator']];
   const n = document.getElementById('nav');
   n.hidden = !st.profile;
-  n.innerHTML = `<div class="in">${t.map(([k, l]) => `<button data-a="tab" data-v="${k}" ${ui.tab === k ? 'aria-current="page"' : ''}>${I[k]}<span>${l}</span></button>`).join('')}</div>`;
+  if (!n.querySelector('.tab-ind')) n.innerHTML = `<div class="in"><i class="tab-ind" aria-hidden="true"></i>${t.map(([k, l]) => `<button data-a="tab" data-v="${k}">${I[k]}<span>${l}</span></button>`).join('')}</div>`;
+  n.querySelectorAll('button[data-v]').forEach((b) => { if (b.getAttribute('data-v') === ui.tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  const ind = n.querySelector('.tab-ind'); if (ind instanceof HTMLElement) ind.style.setProperty('--k', String(pagePos[ui.tab] ?? 0));
 }
 let lastTab = null;
 function render() {
@@ -244,10 +247,31 @@ function render() {
     main.style.setProperty('--dx', `${lastTab && pagePos[ui.tab] < pagePos[lastTab] ? -14 : 14}px`);
     lastTab = ui.tab; main.classList.remove('enter'); void main.offsetWidth; main.classList.add('enter');
     countUp(main);
+    reveal(main);
   }
   afterRender(main);
   renderSession();
   ui.flash = null;
+}
+let revealer = null;
+function reveal(root) {
+  revealer?.disconnect(); revealer = null;
+  if (calm() || !('IntersectionObserver' in window)) return;
+  const items = [...root.querySelectorAll(':scope > .card, :scope > .ha-duo, :scope > .blk, :scope > .dslide > .card, :scope > .dslide > .blk, :scope > .dslide > .hero')];
+  const fold = window.innerHeight;
+  revealer = new IntersectionObserver((list) => list.forEach((en) => {
+    if (!en.isIntersecting || !(en.target instanceof HTMLElement)) return;
+    const el = en.target; el.classList.add('on'); revealer?.unobserve(el);
+    const done = (e) => { if (e.target !== el) return; el.classList.remove('rv', 'on'); el.removeEventListener('animationend', done); };
+    el.addEventListener('animationend', done);
+  }), { rootMargin: '0px 0px -8% 0px' });
+  let lead = 0;
+  items.forEach((el) => {
+    if (!(el instanceof HTMLElement)) return;
+    const top = el.getBoundingClientRect().top;
+    el.style.setProperty('--rd', `${top < fold ? 120 + lead++ * 90 : 0}ms`);
+    el.classList.add('rv'); revealer?.observe(el);
+  });
 }
 function afterRender(root) {
   const rings = root.querySelector('.rings');
@@ -383,7 +407,7 @@ function readinessRow(R) {
     hr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.4 4.5 7 4.5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.6 0 5.6 3.5 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/><path d="M3 12h5l2-3 3 6 2-3h6"/></svg>',
   };
   const tile = (k, label, icon) => `<div class="op-t4"><i>${icon}</i><small>${label}</small><b>${ex[k] == null ? '—' : `<span data-count="${ex[k]}">${ex[k]}</span><em>%</em>`}</b><u><s style="--v:${ex[k] ?? 0}%"></s></u></div>`;
-  return `<section class="op-rd"><button class="rings op-ring" data-a="cnsInfo" aria-label="Pregătire ${R.overall}%"><svg viewBox="0 0 200 200" aria-hidden="true"><circle class="trk" cx="100" cy="100" r="84"/><circle class="arc" cx="100" cy="100" r="84" stroke-dasharray="${len}" style="stroke-dashoffset:${len}" data-len="${len}" data-to="${to}"/></svg>
+  return `<section class="op-rd"><button class="rings op-ring" data-a="cnsInfo" aria-label="Pregătire ${R.overall}%"><svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="opG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF6A72"/><stop offset=".55" stop-color="#E51622"/><stop offset="1" stop-color="#7E0A10"/></linearGradient></defs><circle class="trk" cx="100" cy="100" r="84"/><circle class="tk" cx="100" cy="100" r="98"/><circle class="arc" cx="100" cy="100" r="84" stroke-dasharray="${len}" style="stroke-dashoffset:${len}" data-len="${len}" data-to="${to}"/></svg>
       <span class="rin"><b><span data-roll="${R.overall}">${R.overall}</span><em>%</em></b><small>Pregătire</small><i class="op-st">${esc(R.state)}</i></span></button>
     <div class="op-side">${side(ic.cns, 'SNC', R.cns, '%', '')}${side(ic.mus, 'Muscular', R.musc, '%', '')}${side(ic.hr, 'Puls repaus', pulse ?? '—', pulse ? ' bpm' : '', r.base ? `media ${r.base}` : '', r.alert ? 'warn' : '')}</div></section>
     <section class="op-4" title="Execuția săptămânii: cât din planul de până azi ai făcut">${tile('str', 'Forță', ic.mus)}${tile('end', 'Anduranță', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="4" r="2"/><path d="M8 21l3-6 3 2 2 5M6 12l3-4 4 1 3 4 3 1"/></svg>')}${tile('spd', 'Viteză', '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>')}${tile('cond', 'Condiție', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.4 4.5 7 4.5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.6 0 5.6 3.5 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg>')}</section>`;
@@ -829,7 +853,12 @@ const notFuture = () => { if (logDate() > today()) { toast('Notezi în ziua resp
 
 /* ───────── actions ───────── */
 const A = {
-  tab: (el) => { ui.tab = el.dataset.v; render(); scrollTo(0, 0); },
+  tab: (el) => {
+    const to = el.dataset.v; if (to === ui.tab) { scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); return; }
+    document.documentElement.dataset.dir = pagePos[to] < pagePos[ui.tab] ? 'l' : 'r';
+    const go = () => { ui.tab = to; render(); scrollTo(0, 0); };
+    if (document.startViewTransition && !calm()) document.startViewTransition(go); else go();
+  },
   openDay: (el) => { ui.tab = 'wk'; ui.wkSeg = 'day'; ui.date = el.dataset.v === today() ? null : el.dataset.v; render(); scrollTo(0, 0); },
   goWorkout: () => { ui.tab = 'wk'; ui.wkSeg = 'day'; ui.date = null; render(); scrollTo(0, 0); },
   wkSeg: (el) => { ui.wkSeg = el.dataset.v; render(); },
