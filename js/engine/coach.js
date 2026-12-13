@@ -10,12 +10,22 @@ const doneSets = (e) => (e?.sets || []).filter((x) => x.done);
 const rpeOf = (x) => (Number.isFinite(+x.rpe) && +x.rpe > 0 ? +x.rpe : null);
 
 function liftFindings(blocks, s) {
-  const out = { over: [], easy: [], fail: [], strengthGaps: [], hypGaps: [] };
+  const out = { over: [], easy: [], fail: [], fade: [], strengthGaps: [], hypGaps: [], firstAt: null };
   for (const b of blocks.filter((q) => q.type === 'lifts')) {
     for (const slot of b.list) {
       const sets = doneSets(s.lifts?.[slot.id]); if (!sets.length) continue;
       const rpes = sets.map(rpeOf).filter((v) => v != null);
       const target = +slot.rpe || 8;
+      // quality over volume (Viada, ch. 4): on heavy and speed work the set ends when speed or form drops
+      if (['me', 'de', 'skill'].includes(slot.type) && sets.length >= 3) {
+        const reps = sets.map((x) => +x.r || 0); const ws = sets.map((x) => +x.w || 0);
+        const sameW = ws.every((w) => w === ws[0]);
+        const repDrop = sameW && reps[0] - reps.at(-1) >= 2;
+        const rpeClimb = rpes.length >= 3 && rpes.at(-1) - rpes[0] >= 2;
+        if (repDrop || rpeClimb) out.fade.push(slot.id);
+      }
+      const t0 = sets.map((x) => x.at).filter(Boolean).sort((a, c) => a - c)[0];
+      if (t0 && (out.firstAt == null || t0 < out.firstAt)) out.firstAt = t0;
       if (rpes.length) {
         const top = Math.max(...rpes);
         if (top >= 10) out.fail.push(slot.id);
@@ -88,6 +98,13 @@ export function coachReview(st, date, part, { names = {}, minOf = () => 0 } = {}
   if (C.some((x) => x.k === 'fight')) {
     const x = C.find((q) => q.k === 'fight');
     points.push({ k: 'warn', t: `Kickboxing la RPE ${x.rpe}, peste ${x.cap}. Fără circuite de epuizare la final: ele sabotează forța de mâine.` });
+  }
+  if (L.fade.length) {
+    points.push({ k: 'tip', t: `${L.fade.map(name).join(', ')}: ultimele serii au fost mai slabe decât prima. La forță și viteză calitatea seriei e stimulul: când viteza sau repetările cad, te oprești, chiar dacă mai erau serii.` });
+  }
+  const explosive = ['sprint'].map((k) => s.cardio?.[k]).concat(Object.values(s.drills || {})).filter((e) => e?.done && e.at);
+  if (L.firstAt && explosive.some((e) => e.at > L.firstAt)) {
+    points.push({ k: 'tip', t: 'Ai făcut forța înaintea exploziei. Ce e exploziv merge primul, proaspăt; dacă vrei potențare: 2–3 serii de 5–6 la ~80%, apoi 6–8 minute pauză înainte de sprinturi sau sărituri.' });
   }
   if (L.easy.length && !brake) {
     points.push({ k: 'good', t: `${L.easy.map(name).join(', ')}: un punct de RPE sub țintă. Dacă se repetă 3–4 săptămâni la aceeași greutate, regula de promovare urcă TM-ul cu 2,5–5 kg.` });

@@ -1,5 +1,5 @@
 // HYBRID engine: turns the program and the athlete's log into today's targets.
-import { EX, BW, BW_WAVE, CARDIO, MACHINES, MACRO, BLOCKS, TM_STEP, RUN_MAX_KG, DB_MAX_KG, DAY_KEYS, DAY_NAMES, EASY_DAY, buildWeek, dayKeyOf } from '../data/program.js';
+import { EX, BW, BW_WAVE, CARDIO, MACHINES, MACRO, BLOCKS, TM_STEP, LAND_MAX_KG, DB_MAX_KG, DAY_KEYS, DAY_NAMES, EASY_DAY, buildWeek, dayKeyOf } from '../data/program.js';
 import { iso, parseIso, addDays, mondayOf, daysBetween, roundTo, clamp, brzycki, e1rm, zones, hrMaxFromAge } from './util.js';
 
 const byDate = (a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
@@ -7,7 +7,8 @@ const monIso = (date) => iso(mondayOf(parseIso(date)));
 const weeksBetween = (a, b) => Math.floor(daysBetween(monIso(a), monIso(b)) / 7);
 
 export const latestKg = (st) => [...st.body].sort(byDate).at(-1)?.kg ?? st.profile?.weight ?? 0;
-export const heavy = (st) => latestKg(st) >= RUN_MAX_KG;
+/** At 120 kg and above: no landings (plyometrics, bouncing in the fight). Running is allowed at any weight. */
+export const heavy = (st) => latestKg(st) >= LAND_MAX_KG;
 export const sessionOf = (st, date) => st.sessions.find((s) => s.date === date) || null;
 const doneBefore = (st, date) => st.sessions.filter((s) => s.done && s.date < date).sort(byDate);
 
@@ -18,9 +19,19 @@ export function phase(st, date = iso()) {
   const week = (idx % MACRO.weeks) + 1;
   const block = Math.ceil(week / MACRO.blockLen);
   const wib = ((week - 1) % MACRO.blockLen) + 1;
-  return { idx, week, cycle: Math.floor(idx / MACRO.weeks) + 1, block, wib, deload: wib === MACRO.blockLen, info: BLOCKS[block - 1] };
+  // the book's taper/deload column: the week before a test or selection, or a light week the athlete accepted early
+  const ev = st.event?.date;
+  const taper = !!ev && date < ev && daysBetween(date, ev) <= 7;
+  const early = (st.deloads || []).includes(monIso(date));
+  return { idx, week, cycle: Math.floor(idx / MACRO.weeks) + 1, block, wib, deload: wib === MACRO.blockLen || taper || early, taper, early, info: BLOCKS[block - 1] };
 }
-export const weekPlan = (st, date = iso()) => buildWeek(phase(st, date));
+/** The lifts the athlete swapped through the movement key, applied to a built week. */
+function withSwaps(W, swaps) {
+  if (!swaps || !Object.keys(swaps).length) return W;
+  const sw = (b) => (b.type === 'lifts' ? { ...b, list: b.list.map((x) => (swaps[x.id] && EX[swaps[x.id]] ? { ...x, id: swaps[x.id], orig: x.id } : x)) } : b);
+  return Object.fromEntries(Object.entries(W).map(([k, D]) => [k, { ...D, am: D.am.map(sw), pm: D.pm.map(sw) }]));
+}
+export const weekPlan = (st, date = iso()) => withSwaps(buildWeek(phase(st, date)), st.swaps);
 export const dateOfDay = (date, key) => iso(addDays(mondayOf(parseIso(date)), DAY_KEYS.indexOf(key)));
 
 /* ───────── morning heart rate: ≥ +5 bpm over the 7-day mean on two mornings running ───────── */
@@ -190,10 +201,46 @@ export function hrInfo(st) {
   return { hrMax, vt1, z2: vt1 ? [vt1 - 12, vt1] : z.z2, thr: z.thr };
 }
 const machineFor = (st, block) => {
-  if (block.machine === 'auto') return heavy(st) ? 'walk' : 'run';
-  if (block.kind === 'sprint' && !heavy(st)) return 'run';
+  if (block.machine === 'auto') return 'run';
+  if (block.kind === 'sprint') return 'run';
   return block.machine;
 };
+
+/* ───────── running: run/walk steps for a big athlete new to running, then the 12-minute test ───────── */
+// Viada: start small in a new sport and grow the minutes by at most 10% a week. A step up every 2 weeks without pain.
+export const RUN_STEPS = [
+  { run: 60, walk: 120, cap: 30 }, { run: 120, walk: 120, cap: 35 }, { run: 180, walk: 90, cap: 40 },
+  { run: 300, walk: 60, cap: 45 }, { run: 480, walk: 60, cap: 55 }, null,
+];
+const isRun = (e) => e?.done && e.machine === 'run' && !e.test;
+export function runStage(st, date = iso()) {
+  const from = iso(addDays(parseIso(date), -70));
+  const weeks = new Set(); let pain = false;
+  for (const s of st.sessions) {
+    if (s.date >= date || s.date < from) continue;
+    for (const [k, e] of Object.entries(s.cardio || {})) {
+      if (!isRun(e) || !['z2', 'lsd'].includes(k)) continue;
+      if (e.pain) { if (daysBetween(s.date, date) <= 14) pain = true; } else weeks.add(monIso(s.date));
+    }
+  }
+  let step = Math.min(RUN_STEPS.length - 1, Math.floor(weeks.size / 2));
+  if (pain) step = Math.max(0, step - 1);
+  const left = step < RUN_STEPS.length - 1 ? Math.max(0, (step + 1) * 2 - weeks.size) : 0;
+  return { step, weeks: weeks.size, pain, left, cur: RUN_STEPS[step] };
+}
+/** The last 12-minute run test (Viada's vVO2 protocol, beginner): speed = km × 5, threshold = 88% of it. */
+export function runInfo(st, date = iso()) {
+  const t = (st.runTests || []).filter((x) => x.date <= date && +x.km > 0).sort(byDate).at(-1);
+  if (!t) return null;
+  const v = +t.km * 5; const thr = v * 0.88;
+  const pace = (kmh) => { const sec = Math.round(3600 / kmh); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; };
+  return { date: t.date, km: +t.km, vvo2: Math.round(v * 10) / 10, thr: Math.round(thr * 10) / 10, vvo2Pace: pace(v), thrPace: pace(thr) };
+}
+function runTestDue(st, date) {
+  if (runStage(st, date).step < 3) return false;
+  const last = runInfo(st, date);
+  return !last || (phase(st, date).deload && daysBetween(last.date, date) >= 56);
+}
 const W = (f, k) => Math.round(f * k);
 
 /** Today's cardio target for a block of the day. */
@@ -231,18 +278,39 @@ export function cardioTarget(st, block, date = iso()) {
     phases.push({ label: 'Revenire', sec: 240, cls: 'easy' });
     return { ...base, watts: [lo, mid, hi], ftp: f, structure: `${L.n} runde × 2 min`, min: 12 + L.n * 2, phases, note: `${note}${L.n} runde: 15 s la ${hi} W, 45 s la ${mid} W, 60 s la ${lo} W.` };
   }
+  if (machine === 'run' && block.kind === 'lsd' && runTestDue(st, date)) {
+    return { ...base, test: 'run', min: 35, structure: '12 min', note: 'Testul de 12 minute (Viada, capitolul pretestelor): cea mai mare distanță pe care o parcurgi în 12 minute, la 9,5 din 10 la început și 10 din 10 la final. Notează distanța în km: din ea ies ritmul de prag și ritmul VO2 max.',
+      phases: [{ label: 'Încălzire: alergare ușoară', sec: 420, cls: 'easy' }, { label: 'Accelerare 1/2', sec: 25, cls: 'work', sub: 'începi încet, termini aproape de maxim' }, { label: 'Mers', sec: 60, cls: 'rest' }, { label: 'Accelerare 2/2', sec: 25, cls: 'work' }, { label: 'Mers', sec: 60, cls: 'rest' },
+        ...[1, 2, 3].flatMap((i) => [{ label: `Rapid ${i}/3`, sec: 30, cls: 'work', sub: 'ritmul tău cel mai bun pe 1,6 km' }, { label: 'Mers ușor', sec: 60, cls: 'rest' }]), { label: 'Pauză', sec: 60, cls: 'rest' },
+        { label: 'Test 12 minute', sec: 720, cls: 'work', sub: 'Notează distanța.' }, { label: 'Revenire la pas', sec: 300, cls: 'easy' }] };
+  }
+  if (machine === 'run' && ['z2', 'lsd'].includes(block.kind)) {
+    const R = runStage(st, date); const full = C.levels[Math.min(level, C.levels.length - 1)].min; const hrz = hr.z2;
+    const pace = runInfo(st, date);
+    if (R.cur) {
+      const min = Math.min(full, R.cur.cap); const cycle = R.cur.run + R.cur.walk; const n = Math.max(1, Math.floor((min * 60 - 600) / cycle));
+      const phases = [{ label: 'Încălzire: mers vioi', sec: 300, cls: 'easy' }];
+      for (let i = 1; i <= n; i++) { phases.push({ label: `Alergare ${i}/${n}`, sec: R.cur.run, cls: 'work', sub: `Ușor, poți vorbi · puls ${hrz[0]}–${hrz[1]}` }); phases.push({ label: 'Mers', sec: R.cur.walk, cls: 'rest' }); }
+      phases.push({ label: 'Revenire: mers', sec: 300, cls: 'easy' });
+      const m = (x) => (x % 60 ? `${Math.floor(x / 60) ? `${Math.floor(x / 60)} min ` : ''}${x % 60} s` : `${x / 60} min`);
+      return { ...base, min, structure: `${n} × (${m(R.cur.run)} / ${m(R.cur.walk)})`, hr: hrz, runStep: R.step, phases,
+        note: `${note}Treapta ${R.step + 1} din ${RUN_STEPS.length}: ${n} × ${m(R.cur.run)} alergare ușoară și ${m(R.cur.walk)} mers, cu 5 min de mers la început și la final. Alergi la pas de conversație, puls ${hrz[0]}–${hrz[1]} bpm.${R.pain ? ' Ai notat dureri în ultimele 2 săptămâni: o treaptă mai jos.' : R.left ? ` Încă ${R.left} ${R.left === 1 ? 'săptămână' : 'săptămâni'} fără dureri și urci o treaptă.` : ''}` };
+    }
+    return { ...base, min: full, structure: `${full} min`, hr: hrz, runStep: R.step, phases: [{ label: C.name, sec: full * 60, cls: 'easy', sub: `Puls ${hrz[0]}–${hrz[1]} bpm` }],
+      note: `${note}${full} min de alergare continuă, la pas de conversație, puls ${hrz[0]}–${hrz[1]} bpm.${pace ? ` Pragul tău e ${pace.thrPace} min/km: azi mult mai încet de atât.` : ''} Te oprești dacă pulsul urcă cu 10% la același ritm.` };
+  }
   if (block.kind === 'sprint') {
     const phases = [{ label: 'Încălzire', sec: 480, cls: 'easy', sub: 'Progresiv, 2 accelerări scurte' }];
     for (let i = 1; i <= L.n; i++) { phases.push({ label: `Sprint ${i}/${L.n}`, sec: L.work, cls: 'work', sub: '100% din prima secundă' }); if (i < L.n) phases.push({ label: 'Pauză completă', sec: L.rest, cls: 'rest' }); }
-    const where = machine === 'run' ? 'la deal, din ghemuit sau din poziția de flotare (p354, 429)' : `pe ${M.name}, pornire din oprire, rezistență mare`;
-    return { ...base, structure: `${L.n} × ${L.work} s`, min: Math.round(8 + (L.n * L.work + (L.n - 1) * L.rest) / 60), phases, note: `${note}${L.n} sprinturi de ${L.work} s ${where}, ${L.rest} s pauză completă.${machine !== 'run' ? ` Sub ${RUN_MAX_KG} kg trec singure la deal.` : ''}` };
+    const where = machine === 'run' ? 'la deal (panta încetinește impactul), din ghemuit sau din poziția de flotare (p354, 429)' : `pe ${M.name}, pornire din oprire, rezistență mare`;
+    return { ...base, structure: `${L.n} × ${L.work} s`, min: Math.round(8 + (L.n * L.work + (L.n - 1) * L.rest) / 60), phases, note: `${note}${L.n} sprinturi de ${L.work} s ${where}, ${L.rest} s pauză completă, coborârea la pas.` };
   }
   const min = L.min;
   const drift = block.kind === 'z2' && tomorrowKeystone(st, date) ? 5 : 10;
   const hrz = machine === 'bike' || machine === 'air' ? [hr.z2[0] - 7, hr.z2[1] - 7] : hr.z2;
   return { ...base, min, structure: `${min} min`, hr: hrz, drift, vt1: hr.vt1,
     phases: [{ label: C.name, sec: min * 60, cls: 'easy', sub: `Puls ${hrz[0]}–${hrz[1]} bpm` }],
-    note: `${note}${min} min pe ${M.name.toLowerCase()}, puls ${hrz[0]}–${hrz[1]} bpm${machine === 'bike' ? ' (pe bicicletă pulsul e cu ~7 bpm mai mic la același efort)' : ''}. Te oprești dacă pulsul urcă cu ${drift}% la același efort${drift === 5 ? ': mâine e sesiune-cheie' : ''}.${!hr.vt1 ? ' Fă testul vorbirii ca zona să fie a ta: notează pulsul la care încă poți spune o frază lungă.' : ''}${machine === 'walk' ? ` Sub ${RUN_MAX_KG} kg devine alergare ușoară.` : ''}` };
+    note: `${note}${min} min pe ${M.name.toLowerCase()}, puls ${hrz[0]}–${hrz[1]} bpm${machine === 'bike' ? ' (pe bicicletă pulsul e cu ~7 bpm mai mic la același efort)' : ''}. Te oprești dacă pulsul urcă cu ${drift}% la același efort${drift === 5 ? ': mâine e sesiune-cheie' : ''}.${!hr.vt1 ? ' Fă testul vorbirii ca zona să fie a ta: notează pulsul la care încă poți spune o frază lungă.' : ''}` };
 }
 
 /* ───────── plyometrics: foot speed → small hops → dynamic jumps (p133–134) ───────── */
@@ -255,7 +323,7 @@ export function plyoLevel(st, date = iso()) {
   if (weeks[0].size >= 4) level = 1;
   if (level === 1 && weeks[1].size >= 4) level = 2;
   const why = [];
-  if (heavy(st) && level > 0) { level = 0; why.push(`peste ${RUN_MAX_KG} kg, fără aterizări`); }
+  if (heavy(st) && level > 0) { level = 0; why.push(`peste ${LAND_MAX_KG} kg, fără aterizări`); }
   if (st.profile?.knee && level > 1) { level = 1; why.push('genunchii sensibili'); }
   if (painRecent) { level = 0; why.push('dureri notate în ultimele 2 săptămâni'); }
   const left = level < 2 ? Math.max(0, 4 - weeks[level].size) : 0;
@@ -293,3 +361,70 @@ export function weekSummary(st, date = iso()) {
 }
 
 export const dayDone = (s) => !!s?.done;
+
+/* ───────── the week's budget: Viada's five buckets, none rising more than 10% a week ───────── */
+const HI = new Set(['me', 'de', 'skill']);
+export function buckets(st, from, to) {
+  const b = { sub: 0, near: 0, over: 0, sets: 0, hypUp: 0, hypLo: 0 };
+  for (const s of st.sessions) {
+    if (s.date < from || s.date > to) continue;
+    for (const [k, e] of Object.entries(s.cardio || {})) {
+      if (!e.done) continue;
+      const min = +e.min || 0; const L = CARDIO[k]?.levels?.[e.level ?? 0];
+      if (e.test) b.near += 20;
+      else if (k === 'z2' || k === 'lsd') b.sub += min;
+      else if (k === 'nt' || k === 'mlss') b.near += min;
+      else if (k === 'ana') { b.over += Math.round(((L?.n || 5) * 45) / 60); b.sets += L?.n || 5; }
+      else if (k === 'sprint') b.sets += L?.n || 6;
+    }
+    for (const [k, e] of Object.entries(s.fight || {})) { if (!e.done) continue; const min = +e.min || 0; if (k === 'spar') b.over += Math.round(min * 0.6); else b.near += Math.round(min * 0.6); }
+    for (const [id, e] of Object.entries(s.lifts || {})) {
+      const n = (e.sets || []).filter((x) => x.done && !x.skip).length; if (!n) continue;
+      if (HI.has(e.plan?.type)) b.sets += n;
+      else if (EX[id]?.reg === 'lo') b.hypLo += n * 5; else b.hypUp += n * 5;
+    }
+  }
+  return b;
+}
+export const BUCKET_NAMES = { sub: 'Minute sub VT1', near: 'Minute aproape de prag', over: 'Minute peste prag', sets: 'Serii de intensitate mare', hypUp: 'Repetări eficiente, sus', hypLo: 'Repetări eficiente, jos' };
+export function budget(st, date = iso()) {
+  const mon = monIso(date); const prevMon = iso(addDays(parseIso(mon), -7));
+  const cur = buckets(st, mon, date); const prev = buckets(st, prevMon, iso(addDays(parseIso(mon), -1)));
+  const over = Object.keys(cur).filter((k) => prev[k] > 0 && cur[k] > prev[k] * 1.1);
+  return { cur, prev, over };
+}
+
+/* ───────── heart rate variability: a soft signal, read as a trend (Viada: wearables are one input, not the judge) ───────── */
+export function hrvCheck(st, date = iso()) {
+  const all = st.hrv || [];
+  const v = (d) => all.find((x) => x.date === d)?.ms || null;
+  const base = all.filter((x) => x.date < date && daysBetween(x.date, date) <= 7).map((x) => +x.ms).filter(Boolean);
+  if (base.length < 4) return { base: null, today: v(date), need: 4 - base.length, low: false };
+  const mean = Math.round(base.reduce((a, b) => a + b, 0) / base.length);
+  const t = v(date);
+  return { base: mean, today: t, low: !!(t && t < mean * 0.9) };
+}
+
+/* ───────── an early light week: two signals of accumulated fatigue in the first half of a block ───────── */
+export function deloadSuggest(st, date = iso()) {
+  const ph = phase(st, date);
+  if (ph.deload || ph.wib > 2) return null;
+  const why = [];
+  const from10 = iso(addDays(parseIso(date), -10)); const from7 = iso(addDays(parseIso(date), -6));
+  const brakes = st.sessions.filter((s) => s.date >= from10 && s.date <= date).flatMap((s) => Object.values(s.coach || {})).filter((c) => c?.verdict === 'Frânează').length;
+  if (brakes >= 2) why.push(`antrenorul a spus „Frânează” de ${brakes} ori în 10 zile`);
+  const days = Array.from({ length: 7 }, (_, i) => iso(addDays(parseIso(date), -i)));
+  const hot = days.filter((d) => { const r = rhrCheck(st, d); return r.base && r.today && r.today >= r.base + 5; }).length;
+  if (hot >= 3) why.push(`pulsul de dimineață a fost crescut ${hot} dimineți din 7`);
+  const lowHrv = days.filter((d) => hrvCheck(st, d).low).length;
+  if (lowHrv >= 3) why.push(`HRV sub media ta ${lowHrv} dimineți din 7`);
+  const B = budget(st, date);
+  if (B.over.length >= 2) why.push(`${B.over.length} găleți de volum au crescut cu peste 10%`);
+  const rpe = [];
+  for (const s of st.sessions) {
+    if (s.date < from7 || s.date > date) continue;
+    for (const e of Object.values(s.lifts || {})) for (const x of e.sets || []) if (x.done && +x.rpe > 0 && e.plan?.rpe) rpe.push(+x.rpe - e.plan.rpe);
+  }
+  if (rpe.length >= 6 && rpe.reduce((a, b) => a + b, 0) / rpe.length >= 1) why.push('seriile de forță au fost în medie cu peste un punct de RPE peste țintă');
+  return why.length >= 2 ? { why, mon: monIso(date) } : null;
+}

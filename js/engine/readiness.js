@@ -1,7 +1,7 @@
 // Readiness is an estimate built from the logged work and the morning heart rate, not a measurement:
 // every logged set or session adds fatigue to the muscles it used, and that fatigue fades over its recovery time.
 import { iso, parseIso, addDays, mondayOf, clamp, fmtDate } from './util.js';
-import { rhrCheck, tmInfo, ftpInfo } from './engine.js';
+import { rhrCheck, hrvCheck, tmInfo, ftpInfo } from './engine.js';
 import { EX, TM_LIFTS } from '../data/program.js';
 
 export const GROUPS = { quads: 'Cvadricepși', hams: 'Femurali', glutes: 'Fesieri', calves: 'Gambe', back: 'Spate', chest: 'Piept', shoulders: 'Umeri', arms: 'Brațe', core: 'Abdomen' };
@@ -14,6 +14,9 @@ const LIFT_MUSCLES = {
   biCurl: { arms: 1 }, triPush: { arms: 1 }, nLatPull: { back: 1, arms: 0.5 }, inclineCurl: { arms: 1 }, triRope: { arms: 1 }, rearDelt: { shoulders: 1, back: 0.3 },
   pushup: { chest: 1, arms: 0.6, shoulders: 0.4 }, situp: { core: 1 }, pullup: { back: 1, arms: 0.6 }, squatBw: { quads: 1, glutes: 0.5 },
 };
+// the movement key's alternatives load the muscles of their pattern
+const GRP_MUSCLES = { hinge: { hams: 1, glutes: 1, back: 0.6 }, knee: { quads: 1, glutes: 0.6 }, pushU: { chest: 0.7, shoulders: 0.8, arms: 0.5 }, pullU: { back: 1, arms: 0.5 }, tri: { arms: 1 }, bi: { arms: 1 }, delt: { shoulders: 1 }, quad: { quads: 1 }, ham: { hams: 0.7, glutes: 0.8 } };
+const musclesOf = (id) => LIFT_MUSCLES[id] || GRP_MUSCLES[EX[id]?.grp] || {};
 // points per set and recovery hours by strength type
 const LIFT_LOAD = { me: [9, 72], skill: [6, 48], de: [6, 48], hyp: [7, 48] };
 const BW_LOAD = [3, 24];
@@ -39,10 +42,10 @@ export function contributions(st, now = Date.now()) {
     const day = fmtDate(s.date);
     let liftSets = 0;
     for (const [id, e] of Object.entries(s.lifts || {})) {
-      const n = (e.sets || []).filter((x) => x.done).length; if (!n) continue;
+      const n = (e.sets || []).filter((x) => x.done && !x.skip).length; if (!n) continue;
       liftSets += n;
       const [pts, h] = LIFT_LOAD[e.plan?.type] || LIFT_LOAD.hyp;
-      for (const [g, w] of Object.entries(LIFT_MUSCLES[id] || {})) add(g, n * pts * w, h, at(s.date, AM), `${EX[id]?.name || id} · ${n} ${n === 1 ? 'serie' : 'serii'} · ${day}`);
+      for (const [g, w] of Object.entries(musclesOf(id))) add(g, n * pts * w, h, at(s.date, AM), `${EX[id]?.name || id} · ${n} ${n === 1 ? 'serie' : 'serii'} · ${day}`);
       if (e.plan?.type === 'me') add('cns', CNS_LOAD.me[0], CNS_LOAD.me[1], at(s.date, AM), `${EX[id]?.name || id}, efort maxim · ${day}`);
     }
     if (liftSets) add('cns', liftSets * 0.6, 36, at(s.date, AM), `${liftSets} serii de forță · ${day}`);
@@ -86,11 +89,13 @@ export function readiness(st, now = Date.now()) {
   const musc = Math.round(0.5 * Math.min(...rs) + 0.5 * (rs.reduce((a, b) => a + b, 0) / rs.length));
   const rhr = rhrCheck(st, iso(new Date(now)));
   const rhrPenalty = rhr.base && rhr.today ? Math.max(0, rhr.today - rhr.base) * 4 : 0;
+  // HRV is a soft signal: a low morning takes a little, never the whole day (Viada on wearables)
+  const hrvPenalty = hrvCheck(st, iso(new Date(now))).low ? 6 : 0;
   const cnsC = cs.filter((c) => c.g === 'cns');
-  const cns = clamp(scoreAt(cnsC, now) - rhrPenalty, 0, 100);
+  const cns = clamp(scoreAt(cnsC, now) - rhrPenalty - hrvPenalty, 0, 100);
   const overall = Math.round((cns + musc) / 2);
   const [, state, text] = STATES.find(([min]) => overall >= min);
-  return { cns, musc, overall, state, text, groups, rhrPenalty, rhrUsed: !!(rhr.base && rhr.today), logged: cs.length > 0, cnsSrc: cnsC.filter((c) => left(c, now) >= 1).map((c) => ({ src: c.src, left: Math.round(left(c, now)) })) };
+  return { cns, musc, overall, state, text, groups, rhrPenalty, hrvPenalty, rhrUsed: !!(rhr.base && rhr.today), logged: cs.length > 0, cnsSrc: cnsC.filter((c) => left(c, now) >= 1).map((c) => ({ src: c.src, left: Math.round(left(c, now)) })) };
 }
 
 /** Strength against endurance over the last 7 days, in minutes. */

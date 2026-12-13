@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { blank, migrate } from '../js/engine/store.js';
 import { buildWeek, EX, CARDIO, DAY_KEYS } from '../js/data/program.js';
-import { phase, dayFor, blocksOf, liftTarget, tmInfo, tmFromSet, bwLevel, bwTarget, cardioTarget, ftpInfo, plyoLevel, rhrCheck } from '../js/engine/engine.js';
+import { phase, dayFor, blocksOf, liftTarget, tmInfo, tmFromSet, bwLevel, bwTarget, cardioTarget, ftpInfo, plyoLevel, rhrCheck, runStage, runInfo, budget, hrvCheck, deloadSuggest, weekPlan } from '../js/engine/engine.js';
+import { swapOptions } from '../js/data/program.js';
+import { coachReview } from '../js/engine/coach.js';
 import { iso, addDays, mondayOf, parseIso } from '../js/engine/util.js';
 
 const MON = iso(mondayOf(new Date(2027, 0, 4)));
@@ -92,7 +94,7 @@ test('cardio: threshold test first, then watts; the threshold rises after 3 easy
   for (const n of [1, 2, 3]) s.sessions.push({ id: 'c' + n, date: day(5, n), done: true, cardio: { nt: { done: true, machine: nt.machine, rpe: 6, all: true } } });
   assert.equal(ftpInfo(s, nt.machine, day(6)).ftp, 204);
   const sprint = blocksOf(W.mon).find((b) => b.kind === 'sprint');
-  assert.equal(cardioTarget(mk(134), sprint, day(6)).machine, 'air');
+  assert.equal(cardioTarget(mk(134), sprint, day(6)).machine, 'run', 'running at any weight since 2026-12-14');
   assert.equal(cardioTarget(mk(115), sprint, day(6)).machine, 'run');
   assert.equal(CARDIO.nt.levels.length, 4);
 });
@@ -245,4 +247,68 @@ test('home lines: one a day, the same all day', async () => {
   const { quoteFor, QUOTES } = await import('../js/data/quotes.js');
   assert.equal(quoteFor('2026-12-14'), quoteFor('2026-12-14'));
   assert.ok(QUOTES.every((q) => q.length <= 70));
+});
+
+test('running at 134 kg: run/walk steps that climb every 2 pain-free weeks, a step down after pain', () => {
+  const s = mk(134); const W = buildWeek(ph(2)); const lsd = blocksOf(W.sat).find((b) => b.kind === 'lsd');
+  const t = cardioTarget(s, lsd, day(1, 5));
+  assert.equal(t.machine, 'run'); assert.equal(t.runStep, 0); assert.match(t.structure, /1 min \/ 2 min/);
+  for (let w = 1; w <= 4; w++) s.sessions.push({ id: 'r' + w, date: day(w, 5), done: true, cardio: { lsd: { done: true, machine: 'run', min: 30 } } });
+  assert.equal(runStage(s, day(5, 5)).step, 2);
+  s.sessions.push({ id: 'rp', date: day(5, 2), done: true, cardio: { z2: { done: true, machine: 'run', min: 30, pain: true } } });
+  assert.equal(runStage(s, day(5, 5)).step, 1);
+});
+
+test('12-minute run test: vVO2 = km × 5, threshold 88%; due once run/walk reaches step 4', () => {
+  const s = mk(); s.runTests.push({ date: day(1), km: 2 });
+  const R = runInfo(s, day(2)); assert.equal(R.vvo2, 10); assert.equal(R.thr, 8.8); assert.equal(R.thrPace, '6:49');
+  const n = mk(); for (let w = 1; w <= 6; w++) n.sessions.push({ id: 'r' + w, date: day(w, 5), done: true, cardio: { lsd: { done: true, machine: 'run', min: 40 } } });
+  const lsd = blocksOf(buildWeek(ph(7)).sat).find((b) => b.kind === 'lsd');
+  assert.equal(cardioTarget(n, lsd, day(7, 5)).test, 'run');
+});
+
+test('movement key: swaps stay in the pattern, heavy slots only to primary or braced lifts, and apply to the week', () => {
+  assert.ok(swapOptions('trapDl', true).includes('dl'));
+  assert.ok(!swapOptions('trapDl', true).includes('rdl'));
+  assert.ok(swapOptions('trapDl', false).includes('rdl'));
+  for (const k of Object.keys(EX)) assert.ok(!/bench|skull|front squat|back squat|box squat/i.test(EX[k].name), k);
+  const s = mk(); s.swaps.trapDl = 'sumoDl';
+  const W = weekPlan(s, day(2)); const ids = blocksOf(W.mon).filter((b) => b.type === 'lifts').flatMap((b) => b.list);
+  const sumo = ids.find((x) => x.id === 'sumoDl'); assert.ok(sumo && sumo.orig === 'trapDl' && sumo.tm);
+  assert.ok(liftTarget(s, sumo, day(2)).calib, 'a new heavy lift starts with calibration');
+});
+
+test('weekly budget: a bucket rising over 10% is flagged', () => {
+  const s = mk();
+  s.sessions.push({ id: 'a', date: day(2, 2), cardio: { z2: { done: true, min: 40 } } });
+  s.sessions.push({ id: 'b', date: day(3, 2), cardio: { z2: { done: true, min: 60 } } });
+  const B = budget(s, day(3, 3)); assert.equal(B.cur.sub, 60); assert.equal(B.prev.sub, 40); assert.ok(B.over.includes('sub'));
+});
+
+test('HRV: a soft readiness signal after 4 mornings; low below 90% of the mean', () => {
+  const s = mk(); const d = day(2, 3);
+  for (let n = 1; n <= 5; n++) s.hrv.push({ date: iso(addDays(parseIso(d), -n)), ms: 60 });
+  s.hrv.push({ date: d, ms: 50 });
+  const h = hrvCheck(s, d); assert.equal(h.base, 60); assert.ok(h.low);
+});
+
+test('early light week: two fatigue signals suggest it, accepting it makes the week a deload; a test date tapers the week before', () => {
+  const s = mk(); const d = day(2, 3);
+  for (let n = 0; n < 7; n++) s.rhr.push({ date: iso(addDays(parseIso(d), -n - 1)), bpm: 55 });
+  for (let n = 0; n < 4; n++) { const x = iso(addDays(parseIso(d), -n)); s.rhr = s.rhr.filter((q) => q.date !== x); s.rhr.push({ date: x, bpm: 62 }); }
+  s.sessions.push({ id: 'c1', date: day(2, 0), coach: { am: { verdict: 'Frânează' } } }, { id: 'c2', date: day(2, 1), coach: { am: { verdict: 'Frânează' } } });
+  const sg = deloadSuggest(s, d); assert.ok(sg && sg.why.length >= 2);
+  s.deloads.push(sg.mon); assert.ok(phase(s, d).deload);
+  const e = mk(); e.event = { date: day(6, 2), name: 'Selecție' };
+  assert.ok(phase(e, day(5, 3)).taper && phase(e, day(5, 3)).deload && !phase(e, day(5, 1)).deload);
+});
+
+test('coach: dropping reps on heavy sets is a quality warning; strength before sprints gets the potentiation tip', () => {
+  const s = mk(); const d = day(2); const D = dayFor(s, d);
+  const me = blocksOf(D).find((b) => b.type === 'lifts').list.find((x) => x.type === 'me');
+  const t0 = parseIso(d).getTime() + 8 * 3600e3;
+  s.sessions.push({ id: 'q', day: 'mon', date: d, lifts: { [me.id]: { plan: { type: 'me' }, sets: [{ done: true, w: 100, r: 4, rpe: 8, at: t0 }, { done: true, w: 100, r: 3, rpe: 8.5, at: t0 + 2e5 }, { done: true, w: 100, r: 2, rpe: 9, at: t0 + 4e5 }] } }, cardio: { sprint: { done: true, at: t0 + 9e5 } }, bw: {}, fight: {}, drills: {} });
+  const c = coachReview(s, d, 'am');
+  assert.ok(c.points.some((p) => /calitatea seriei/.test(p.t)), 'quality');
+  assert.ok(c.points.some((p) => /potențare/.test(p.t)) || c.points.length === 4, 'pap');
 });

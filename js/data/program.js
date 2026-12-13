@@ -1,39 +1,86 @@
 // HYBRID: one program only, built from Alex Viada, "The Ultimate Hybrid Athlete" (2025).
 // Base: "The All Rounder" (p443–446); speed pivot from "The Speed Solution" (p447–450); rules from ch. 4–5.
 // Athlete restrictions: no barbell squats, no bench press, no skull crushers, no landings while knees hurt
-// or at 120 kg and above, no running at 120 kg and above, dumbbells up to 30 kg, no sled.
+// or at 120 kg and above, dumbbells up to 30 kg, no sled. Running at any weight since 2026-12-14 (the athlete's
+// choice), entered as run/walk the way Viada asks a big athlete to start a new sport: small, then 10% a week.
 // Strength and plyometrics in the morning, fighting and cardio in the evening (the athlete's choice).
 
-export const RUN_MAX_KG = 120;
+export const LAND_MAX_KG = 120;
 export const DB_MAX_KG = 30;
 
 // kind: bb barbell, db dumbbells (kg per hand), mc machine, cb cable, bw bodyweight reps
 export const EX = {
-  trapDl: { name: 'Trap Bar Deadlift', kind: 'bb', inc: 5, muscle: 'lanț posterior', cue: 'Mânerele înalte, stai în centrul barei. Spatele neutru, împingi podeaua cu picioarele, termini cu fesierii strânși. Fără grind.' },
-  hackSquat: { name: 'Hack Squat', kind: 'mc', inc: 5, muscle: 'cvadricepși', cue: 'Picioarele la lățimea umerilor, genunchii pe direcția vârfurilor. Coboară adânc și controlat, spatele lipit de spătar.' },
-  pushPress: { name: 'Push Press', kind: 'bb', inc: 2.5, muscle: 'umeri, putere', cue: 'Mic dip din genunchi, extensie explozivă, bara urcă deasupra mijlocului tălpii. Coborâre controlată pe clavicule.' },
-  machRow: { name: 'Ramat la aparat cu pieptul sprijinit', kind: 'mc', inc: 5, muscle: 'spate', cue: 'Pieptul lipit de suport. Trage cu coatele spre șolduri, pauză 1 s sus, coborâre controlată. Fără smucituri.' },
-  chestPress: { name: 'Machine Chest Press', kind: 'mc', inc: 5, muscle: 'piept', cue: 'În locul împinsului la piept. Coborâre controlată, împins cât mai rapid; când viteza scade vizibil, oprești seria.' },
-  slLegPress: { name: 'Leg Press pe un picior', kind: 'mc', inc: 5, muscle: 'picioare, unilateral', cue: 'Un picior pe mijlocul platformei. Coborâre controlată, împins exploziv, fără să blochezi genunchiul.' },
-  backExt: { name: 'Extensii lombare la 45°', kind: 'db', inc: 2, muscle: 'femurali, fesieri, lombari', cue: 'Șoldurile pe pernă, cobori din șold cu spatele neutru, urci strângând fesierii. Greutatea: o gantera la piept.' },
-  legPress: { name: 'Leg Press', kind: 'mc', inc: 10, muscle: 'picioare', cue: 'Bazinul rămâne lipit de spătar jos. Nu bloca genunchii sus.' },
-  hamCurl: { name: 'Hamstring Curl', kind: 'mc', inc: 2.5, muscle: 'femurali', cue: 'Fără să ridici șoldurile, coborâre în 2–3 s.' },
-  hipThrust: { name: 'Hip Thrust', kind: 'bb', inc: 5, muscle: 'fesieri', cue: 'Bărbia în piept, bazinul retrovertit sus, pauză 1 s.' },
-  legExt: { name: 'Leg Extension', kind: 'mc', inc: 5, muscle: 'cvadricepși', cue: 'Extensie completă, pauză 1 s sus, coborâre în 2–3 s.' },
-  bulgSplit: { name: 'Fandare bulgară cu gantere', kind: 'db', inc: 2, muscle: 'picioare, echilibru', cue: 'Piciorul din spate pe bancă. Coborâre controlată în 3 s, trunchiul ușor înclinat, urcare din călcâiul din față.' },
-  inclineHammer: { name: 'Incline Chest Press (aparat)', kind: 'mc', inc: 5, muscle: 'piept sus', cue: 'Spatele lipit de spătar, omoplații strânși. Coboară până simți întinderea, împinge fără să blochezi coatele.' },
-  cableLat: { name: 'Ridicări laterale la cablu', kind: 'cb', inc: 2.5, muscle: 'umeri', cue: 'Cablul din partea opusă. Ridică în lateral până la nivelul umărului, coborâre în 2 s.' },
-  biCurl: { name: 'Bicep Curl cu gantere', kind: 'db', inc: 1, muscle: 'biceps', cue: 'Coatele fixe, supinație sus, coborâre în 2–3 s.' },
-  triPush: { name: 'Tricep Pushdown', kind: 'cb', inc: 2.5, muscle: 'triceps', cue: 'Coatele lipite de corp, extensie completă, revenire lentă.' },
-  nLatPull: { name: 'Lat Pulldown priză neutră', kind: 'cb', inc: 2.5, muscle: 'spate', cue: 'Pieptul sus, coatele spre buzunare, urcare controlată până la întinderea completă.' },
-  inclineCurl: { name: 'Incline Dumbbell Curl', kind: 'db', inc: 1, muscle: 'biceps', cue: 'Banca la 45–60°, brațele atârnă în spatele corpului. Coborâre în 3 s.' },
-  triRope: { name: 'Tricep Rope Pushdown', kind: 'cb', inc: 2.5, muscle: 'triceps', cue: 'Desfaci frânghia jos și ții 1 s.' },
-  rearDelt: { name: 'Rear Delt Fly la cablu', kind: 'cb', inc: 2.5, muscle: 'umeri spate', cue: 'Brațele aproape întinse, deschizi în lateral la nivelul umerilor, fără să ridici umerii spre urechi.' },
-  pushup: { name: 'Flotări', kind: 'bw', muscle: 'piept, triceps', cue: 'Corp rigid, pieptul atinge solul, coatele la ~45°. O repetare urâtă nu se numără.' },
-  situp: { name: 'Abdomene (sit-ups)', kind: 'bw', muscle: 'abdomen', cue: 'Tălpile pe sol, urci vertebră cu vertebră, fără să tragi de gât.' },
-  pullup: { name: 'Tracțiuni', kind: 'bw', muscle: 'spate, biceps', cue: 'Din atârnare completă, bărbia peste bară, fără balans.' },
-  squatBw: { name: 'Genuflexiuni (greutatea corpului)', kind: 'bw', muscle: 'picioare', cue: 'Călcâiele pe sol, genunchii pe direcția vârfurilor, coborâre până unde genunchii nu dor.' },
+  trapDl: { grp: 'hinge', tier: 'p', reg: 'lo', name: 'Trap Bar Deadlift', kind: 'bb', inc: 5, muscle: 'lanț posterior', cue: 'Mânerele înalte, stai în centrul barei. Spatele neutru, împingi podeaua cu picioarele, termini cu fesierii strânși. Fără grind.' },
+  hackSquat: { grp: 'knee', tier: 'b', reg: 'lo', name: 'Hack Squat', kind: 'mc', inc: 5, muscle: 'cvadricepși', cue: 'Picioarele la lățimea umerilor, genunchii pe direcția vârfurilor. Coboară adânc și controlat, spatele lipit de spătar.' },
+  pushPress: { grp: 'pushU', tier: 'p', reg: 'up', name: 'Push Press', kind: 'bb', inc: 2.5, muscle: 'umeri, putere', cue: 'Mic dip din genunchi, extensie explozivă, bara urcă deasupra mijlocului tălpii. Coborâre controlată pe clavicule.' },
+  machRow: { grp: 'pullU', tier: 'b', reg: 'up', name: 'Ramat la aparat cu pieptul sprijinit', kind: 'mc', inc: 5, muscle: 'spate', cue: 'Pieptul lipit de suport. Trage cu coatele spre șolduri, pauză 1 s sus, coborâre controlată. Fără smucituri.' },
+  chestPress: { grp: 'pushU', tier: 'b', reg: 'up', name: 'Machine Chest Press', kind: 'mc', inc: 5, muscle: 'piept', cue: 'În locul împinsului la piept. Coborâre controlată, împins cât mai rapid; când viteza scade vizibil, oprești seria.' },
+  slLegPress: { grp: 'knee', tier: 'b', reg: 'lo', name: 'Leg Press pe un picior', kind: 'mc', inc: 5, muscle: 'picioare, unilateral', cue: 'Un picior pe mijlocul platformei. Coborâre controlată, împins exploziv, fără să blochezi genunchiul.' },
+  backExt: { grp: 'hinge', tier: 'b', reg: 'lo', name: 'Extensii lombare la 45°', kind: 'db', inc: 2, muscle: 'femurali, fesieri, lombari', cue: 'Șoldurile pe pernă, cobori din șold cu spatele neutru, urci strângând fesierii. Greutatea: o gantera la piept.' },
+  legPress: { grp: 'knee', tier: 'b', reg: 'lo', name: 'Leg Press', kind: 'mc', inc: 10, muscle: 'picioare', cue: 'Bazinul rămâne lipit de spătar jos. Nu bloca genunchii sus.' },
+  hamCurl: { grp: 'ham', tier: 'f', reg: 'lo', name: 'Hamstring Curl', kind: 'mc', inc: 2.5, muscle: 'femurali', cue: 'Fără să ridici șoldurile, coborâre în 2–3 s.' },
+  hipThrust: { grp: 'ham', tier: 'f', reg: 'lo', name: 'Hip Thrust', kind: 'bb', inc: 5, muscle: 'fesieri', cue: 'Bărbia în piept, bazinul retrovertit sus, pauză 1 s.' },
+  legExt: { grp: 'quad', tier: 'f', reg: 'lo', name: 'Leg Extension', kind: 'mc', inc: 5, muscle: 'cvadricepși', cue: 'Extensie completă, pauză 1 s sus, coborâre în 2–3 s.' },
+  bulgSplit: { grp: 'knee', tier: 's', reg: 'lo', name: 'Fandare bulgară cu gantere', kind: 'db', inc: 2, muscle: 'picioare, echilibru', cue: 'Piciorul din spate pe bancă. Coborâre controlată în 3 s, trunchiul ușor înclinat, urcare din călcâiul din față.' },
+  inclineHammer: { grp: 'pushU', tier: 'b', reg: 'up', name: 'Incline Chest Press (aparat)', kind: 'mc', inc: 5, muscle: 'piept sus', cue: 'Spatele lipit de spătar, omoplații strânși. Coboară până simți întinderea, împinge fără să blochezi coatele.' },
+  cableLat: { grp: 'delt', tier: 'f', reg: 'up', name: 'Ridicări laterale la cablu', kind: 'cb', inc: 2.5, muscle: 'umeri', cue: 'Cablul din partea opusă. Ridică în lateral până la nivelul umărului, coborâre în 2 s.' },
+  biCurl: { grp: 'bi', tier: 'f', reg: 'up', name: 'Bicep Curl cu gantere', kind: 'db', inc: 1, muscle: 'biceps', cue: 'Coatele fixe, supinație sus, coborâre în 2–3 s.' },
+  triPush: { grp: 'tri', tier: 'f', reg: 'up', name: 'Tricep Pushdown', kind: 'cb', inc: 2.5, muscle: 'triceps', cue: 'Coatele lipite de corp, extensie completă, revenire lentă.' },
+  nLatPull: { grp: 'pullU', tier: 'b', reg: 'up', name: 'Lat Pulldown priză neutră', kind: 'cb', inc: 2.5, muscle: 'spate', cue: 'Pieptul sus, coatele spre buzunare, urcare controlată până la întinderea completă.' },
+  inclineCurl: { grp: 'bi', tier: 'f', reg: 'up', name: 'Incline Dumbbell Curl', kind: 'db', inc: 1, muscle: 'biceps', cue: 'Banca la 45–60°, brațele atârnă în spatele corpului. Coborâre în 3 s.' },
+  triRope: { grp: 'tri', tier: 'f', reg: 'up', name: 'Tricep Rope Pushdown', kind: 'cb', inc: 2.5, muscle: 'triceps', cue: 'Desfaci frânghia jos și ții 1 s.' },
+  rearDelt: { grp: 'delt', tier: 'f', reg: 'up', name: 'Rear Delt Fly la cablu', kind: 'cb', inc: 2.5, muscle: 'umeri spate', cue: 'Brațele aproape întinse, deschizi în lateral la nivelul umerilor, fără să ridici umerii spre urechi.' },
+  pushup: { reg: 'up', name: 'Flotări', kind: 'bw', muscle: 'piept, triceps', cue: 'Corp rigid, pieptul atinge solul, coatele la ~45°. O repetare urâtă nu se numără.' },
+  situp: { reg: 'up', name: 'Abdomene (sit-ups)', kind: 'bw', muscle: 'abdomen', cue: 'Tălpile pe sol, urci vertebră cu vertebră, fără să tragi de gât.' },
+  pullup: { reg: 'up', name: 'Tracțiuni', kind: 'bw', muscle: 'spate, biceps', cue: 'Din atârnare completă, bărbia peste bară, fără balans.' },
+  squatBw: { reg: 'lo', name: 'Genuflexiuni (greutatea corpului)', kind: 'bw', muscle: 'picioare', cue: 'Călcâiele pe sol, genunchii pe direcția vârfurilor, coborâre până unde genunchii nu dor.' },
+  // Movement key (Viada, ch. 9): the alternatives in each pattern, without the athlete's banned lifts
+  // (back/front/box squat, bench press, skull crushers, sled).
+  dl: { grp: 'hinge', tier: 'p', reg: 'lo', name: 'Deadlift (îndreptări)', kind: 'bb', inc: 5, muscle: 'lanț posterior', cue: 'Bara deasupra mijlocului tălpii, umerii puțin în fața barei. Împingi podeaua, bara rămâne lipită de picioare.' },
+  sumoDl: { grp: 'hinge', tier: 'p', reg: 'lo', name: 'Deadlift sumo', kind: 'bb', inc: 5, muscle: 'fesieri, adductori, spate', cue: 'Picioarele larg, vârfurile în afară, genunchii împinși peste vârfuri. Trunchiul mai drept decât la deadlift clasic.' },
+  pauseDl: { grp: 'hinge', tier: 'p', reg: 'lo', name: 'Deadlift cu pauză sub genunchi', kind: 'bb', inc: 5, muscle: 'lanț posterior, poziție', cue: 'Pauză de 2 s cu bara chiar sub genunchi, spatele neutru, apoi termini ridicarea.' },
+  rdl: { grp: 'hinge', tier: 's', reg: 'lo', name: 'Romanian Deadlift', kind: 'bb', inc: 5, muscle: 'femurali, fesieri', cue: 'Genunchii ușor îndoiți și ficși, împingi șoldurile înapoi până simți întinderea în femurali, bara aproape de picioare.' },
+  goodMorning: { grp: 'hinge', tier: 's', reg: 'lo', name: 'Good morning', kind: 'bb', inc: 2.5, muscle: 'femurali, lombari', cue: 'Bara pe spate, genunchii moi, apleci trunchiul din șold cu spatele neutru. Greutate mică, control total.' },
+  kbSwing: { grp: 'hinge', tier: 's', reg: 'lo', name: 'Kettlebell swing', kind: 'db', inc: 2, muscle: 'fesieri, putere', cue: 'Mișcare din șold, nu din genunchi. Brațele sunt doar frânghii, fesierii trimit greutatea până la piept.' },
+  revHyper: { grp: 'hinge', tier: 'b', reg: 'lo', name: 'Reverse hyper la aparat', kind: 'mc', inc: 5, muscle: 'fesieri, lombari', cue: 'Trunchiul fix pe pernă, ridici picioarele din fesieri până la orizontală, cobori controlat.' },
+  machBackExt: { grp: 'hinge', tier: 'b', reg: 'lo', name: 'Extensii lombare la aparat', kind: 'mc', inc: 5, muscle: 'lombari, fesieri', cue: 'Mișcare lentă, fără să arcuiești peste linia corpului sus.' },
+  leverSquat: { grp: 'knee', tier: 'b', reg: 'lo', name: 'Lever / pendulum squat', kind: 'mc', inc: 5, muscle: 'cvadricepși, fesieri', cue: 'Spatele lipit de pernă, coborâre adâncă și controlată, genunchii pe direcția vârfurilor.' },
+  splitSquat: { grp: 'knee', tier: 's', reg: 'lo', name: 'Split squat cu gantere', kind: 'db', inc: 2, muscle: 'picioare, echilibru', cue: 'Ambele picioare pe sol, cobori vertical până aproape de genunchiul din spate, urci din călcâiul din față.' },
+  lunge: { grp: 'knee', tier: 's', reg: 'lo', name: 'Fandări înapoi cu gantere', kind: 'db', inc: 2, muscle: 'picioare, fesieri', cue: 'Pas înapoi, cobori controlat, revii împingând din piciorul din față. Fără sărituri.' },
+  milPress: { grp: 'pushU', tier: 'p', reg: 'up', name: 'Military press', kind: 'bb', inc: 2.5, muscle: 'umeri, triceps', cue: 'Fesierii și abdomenul strânși, fără dip din genunchi. Bara urcă pe lângă față și se termină deasupra capului.' },
+  smithPress: { grp: 'pushU', tier: 'b', reg: 'up', name: 'Împins înclinat la Smith', kind: 'mc', inc: 5, muscle: 'piept sus, umeri', cue: 'Banca la 30°, omoplații strânși, bara coboară spre partea de sus a pieptului.' },
+  dipMach: { grp: 'pushU', tier: 'b', reg: 'up', name: 'Dip la aparat', kind: 'mc', inc: 5, muscle: 'piept, triceps', cue: 'Umerii jos, coborâre până la 90° în cot, împingi fără să blochezi brusc.' },
+  seatedDb: { grp: 'pushU', tier: 's', reg: 'up', name: 'Împins cu gantere din șezut', kind: 'db', inc: 2, muscle: 'umeri', cue: 'Spătarul aproape vertical, gantere la nivelul urechilor, împingi până aproape de blocare.' },
+  arnold: { grp: 'pushU', tier: 's', reg: 'up', name: 'Arnold press', kind: 'db', inc: 2, muscle: 'umeri', cue: 'Pornești cu palmele spre tine, rotești în timp ce împingi, termini cu palmele înainte.' },
+  bbRow: { grp: 'pullU', tier: 'p', reg: 'up', name: 'Ramat cu bara', kind: 'bb', inc: 2.5, muscle: 'spate', cue: 'Trunchiul la ~45°, spatele neutru, tragi bara spre buric fără să ridici trunchiul.' },
+  highRow: { grp: 'pullU', tier: 'b', reg: 'up', name: 'High row la aparat', kind: 'mc', inc: 5, muscle: 'spate sus', cue: 'Pieptul pe pernă, tragi coatele în jos și înapoi, pauză 1 s.' },
+  latPull: { grp: 'pullU', tier: 'b', reg: 'up', name: 'Lat pulldown priză largă', kind: 'cb', inc: 2.5, muscle: 'spate', cue: 'Bara spre partea de sus a pieptului, coatele în jos, fără balans din trunchi.' },
+  krocRow: { grp: 'pullU', tier: 's', reg: 'up', name: 'Ramat cu gantera, un braț', kind: 'db', inc: 2, muscle: 'spate', cue: 'Mâna liberă sprijinită, tragi gantera spre șold, coborâre completă la fiecare repetare.' },
+  tbar: { grp: 'pullU', tier: 's', reg: 'up', name: 'T-bar row', kind: 'bb', inc: 2.5, muscle: 'spate', cue: 'Pieptul sus, spatele neutru, tragi mânerul spre piept fără smucituri.' },
+  meadows: { grp: 'pullU', tier: 's', reg: 'up', name: 'Meadows row', kind: 'bb', inc: 2.5, muscle: 'spate', cue: 'Capătul barei prins lateral, tragi cu cotul sus și în afară.' },
+  dbPullover: { grp: 'pullU', tier: 's', reg: 'up', name: 'Pullover cu gantera', kind: 'db', inc: 2, muscle: 'dorsali, piept', cue: 'Coatele ușor îndoite și fixe, cobori gantera în spatele capului până simți întinderea.' },
+  tate: { grp: 'tri', tier: 'f', reg: 'up', name: 'Tate press', kind: 'db', inc: 1, muscle: 'triceps', cue: 'Pe bancă, coatele în afară, gantere coborâte spre piept, extensie din cot.' },
+  ohExt: { grp: 'tri', tier: 'f', reg: 'up', name: 'Extensii triceps peste cap cu gantera', kind: 'db', inc: 1, muscle: 'triceps', cue: 'Coatele aproape de cap, cobori gantera în spate, extensie completă.' },
+  preacher: { grp: 'bi', tier: 'f', reg: 'up', name: 'Preacher curl', kind: 'mc', inc: 2.5, muscle: 'biceps', cue: 'Brațele lipite de pernă, coborâre completă în 3 s.' },
+  spider: { grp: 'bi', tier: 'f', reg: 'up', name: 'Spider curl', kind: 'db', inc: 1, muscle: 'biceps', cue: 'Pieptul pe banca înclinată, brațele atârnă vertical, ridici fără să miști coatele.' },
+  dragCurl: { grp: 'bi', tier: 'f', reg: 'up', name: 'Drag curl cu gantere', kind: 'db', inc: 1, muscle: 'biceps', cue: 'Coatele merg înapoi, ganterele urcă lipite de corp.' },
+  dbLat: { grp: 'delt', tier: 'f', reg: 'up', name: 'Ridicări laterale cu gantere', kind: 'db', inc: 1, muscle: 'umeri', cue: 'Coatele ușor îndoite, ridici până la nivelul umerilor, coborâre în 2 s.' },
+  rearMach: { grp: 'delt', tier: 'f', reg: 'up', name: 'Rear delt la aparat', kind: 'mc', inc: 2.5, muscle: 'umeri spate', cue: 'Brațele aproape întinse, deschizi până în linie cu umerii.' },
+  adductor: { grp: 'quad', tier: 'f', reg: 'lo', name: 'Adductor la aparat', kind: 'mc', inc: 5, muscle: 'adductori', cue: 'Închizi controlat, pauză 1 s, revii lent.' },
+  sissyLeg: { grp: 'quad', tier: 'f', reg: 'lo', name: 'Leg extension pe un picior', kind: 'mc', inc: 2.5, muscle: 'cvadricepși', cue: 'Un picior pe rând, pauză 1 s sus, coborâre în 3 s.' },
+  hamSeat: { grp: 'ham', tier: 'f', reg: 'lo', name: 'Hamstring curl din șezut', kind: 'mc', inc: 2.5, muscle: 'femurali', cue: 'Trunchiul ușor aplecat înainte, coborâre lentă.' },
+  smithHip: { grp: 'ham', tier: 'f', reg: 'lo', name: 'Hip thrust la Smith', kind: 'mc', inc: 5, muscle: 'fesieri', cue: 'Bărbia în piept, bazinul retrovertit sus, pauză 1 s.' },
+  kickback: { grp: 'ham', tier: 'f', reg: 'lo', name: 'Kickback la cablu', kind: 'cb', inc: 2.5, muscle: 'fesieri', cue: 'Trunchiul fix, împingi piciorul înapoi din fesier, fără să arcuiești spatele.' },
 };
+
+/* The movement key (Viada, ch. 9): the four tiers and the patterns a lift can be swapped within. */
+export const TIER = { p: 'Primar', s: 'Secundar', b: 'Sprijinit', f: 'Izolat' };
+export const GRP = { hinge: 'Șold (hinge)', knee: 'Genunchi (împins jos)', pushU: 'Împins sus', pullU: 'Tras sus', tri: 'Triceps', bi: 'Biceps', delt: 'Umeri', quad: 'Cvadricepși', ham: 'Femurali, fesieri' };
+/** What a slot may become: the same pattern; a heavy slot (training max) only to a primary or braced lift. */
+export function swapOptions(id, heavy) {
+  const g = EX[id]?.grp; if (!g) return [];
+  return Object.keys(EX).filter((k) => k !== id && EX[k].grp === g && (!heavy || EX[k].tier === 'p' || EX[k].tier === 'b'));
+}
 
 /* Strength types (Viada, p331–334): ME maximal effort, DE dynamic effort, SKILL, HYP hypertrophy.
    Percentages are of the training max (TM = 0.96 × estimated 1RM, p325–328). ME waves through the block;
@@ -224,7 +271,7 @@ export function buildWeek(ph) {
         S('bulgSplit', { type: 'skill', sets: ph.deload ? 2 : 3, min: 5, max: 8, rpe: 7 }),
       ], 180), bw('pushup', 'situp')],
       pm: [] },
-    sat: { title: 'Efort lung', focus: 'Efort lung și ușor: drumeție pe deal, bandă înclinată sau, sub 120 kg, alergare.',
+    sat: { title: 'Alergare lungă', focus: 'Alergare ușoară și lungă. Intri în alergare cu pași mici: alternezi alergarea cu mersul, iar porțiunile alergate cresc la 2 săptămâni fără dureri.',
       am: [bw('squatBw')],
       pm: clean([cardio('lsd', 'auto')]) },
     sun: { title: 'Odihnă', rest: true, focus: 'Fără antrenament: somn, mâncare, mobilitate ușoară dacă vrei.',
@@ -243,11 +290,15 @@ export const RULES = [
   ['Hipertrofia', '8–12 serii pe grupă pe săptămână, la 1–2 repetări în rezervă, pe aparate. Întâi repetări, apoi greutate (p129–130).'],
   ['Cardio', 'tot spectrul: sprinturi, intervale anaerobe, MLSS+, aproape de prag, Zona 2 și efort lung. Ce e greu să fie greu, ce e ușor să fie ușor (p445). Pragul pe fiecare aparat crește singur când intervalele devin ușoare.'],
   ['Pliometria', 'întâi viteza picioarelor și echilibrul, apoi sărituri mici, apoi sărituri dinamice (p133–134). Peste 120 kg sau cu dureri la genunchi, fără aterizări.'],
+  ['Potențarea', 'ce e exploziv se face primul, proaspăt; dacă vrei potențare după forță: 2–3 serii de 5–6 la ~80%, apoi 6–8 minute pauză înainte de sprint sau aruncări.'],
+  ['Calitatea seriei', 'la efort maxim și dinamic, oprești exercițiul când viteza sau forma cad, chiar dacă mai erau serii. Oboseala nu e scopul la forță; la hipertrofie, da.'],
   ['Greutatea corporală', 'fiecare săptămână are un nivel la flotări, tracțiuni, abdomene și genuflexiuni. Seriile sunt la 55–70% din nivel, fără cedare. În săptămânile 4, 8, 12 și 16 verifici maximul, iar ritmul de creștere se ajustează după rezultat.'],
   ['Descărcarea', 'săptămânile 4, 8, 12, 16: SKILL în loc de ME, mai puține serii, cardio la nivelul 1 (p444).'],
   ['Volumul', 'nicio categorie nu crește cu mai mult de 5–10% pe săptămână (p223).'],
   ['Pulsul de dimineață', 'dacă e cu cel puțin 5 bpm peste media ta pe 7 zile două dimineți la rând, ziua grea devine Zona 2 ușoară.'],
-  ['Peste 120 kg', 'fără alergare și fără aterizări: sprinturile pe AirBike, efortul lung pe bandă înclinată sau pe deal.'],
+  ['Alergarea', 'un sport nou se începe mic: alternezi alergarea cu mersul, porțiunile alergate cresc la 2 săptămâni fără dureri, iar minutele alergate cresc cu cel mult 10% pe săptămână. Sprinturile se fac la deal.'],
+  ['Bugetul săptămânii', 'Viada urmărește 5 găleți: minute sub VT1, minute aproape de prag, minute peste prag, serii de intensitate mare și repetări eficiente de hipertrofie. Niciuna nu crește cu peste 10% pe săptămână.'],
+  ['Peste 120 kg', 'fără aterizări: pliometria rămâne la viteza picioarelor și echilibru.'],
 ];
 
-export const SOURCE = 'Alex Viada, „The Ultimate Hybrid Athlete” (2025): programul „The All Rounder” (p443–446), pivotul „The Speed Solution” (p447–450), regulile din capitolele 4–5 și pretestele din capitolul 8. Adaptat pentru tine: Hack Squat în loc de genuflexiuni cu bara, aparat de piept în loc de împins cu bara, pushdown în loc de skull crushers, fără sanie, fără alergare și aterizări peste 120 kg.';
+export const SOURCE = 'Alex Viada, „The Ultimate Hybrid Athlete” (2025): programul „The All Rounder” (p443–446), pivotul „The Speed Solution” (p447–450), regulile din capitolele 4–5 și pretestele din capitolul 8. Adaptat pentru tine: Hack Squat în loc de genuflexiuni cu bara, aparat de piept în loc de împins cu bara, pushdown în loc de skull crushers, fără sanie, fără aterizări peste 120 kg; alergarea intră treptat, cu mers.';

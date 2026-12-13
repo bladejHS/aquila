@@ -778,3 +778,15 @@ details[open] > summary .chev { transform: rotate(180deg); }
 .plates i { display: grid; place-items: center; width: 30px; height: var(--h); border-radius: 6px; background: var(--gold-grad); color: var(--gold-tx); font: 600 11px/1 var(--font); font-style: normal; writing-mode: vertical-rl; }
 .tpill { position: fixed; z-index: 60; top: calc(var(--safe-t) + 10px); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 8px 14px 8px 11px; border-radius: 999px; background: rgba(22, 20, 15, .92); border: 1px solid rgba(242, 169, 59, .4); color: var(--amber); font: 500 15px/1 var(--font); font-variant-numeric: tabular-nums; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
 .tpill svg { width: 17px; height: 17px; }
+
+/* movement key, light week, sport guide */
+.linkbtn.swp { display: inline-block; margin: 2px 0 10px; color: var(--tx2); }
+.swl { list-style: none; display: grid; gap: 6px; margin-top: 8px; }
+.swl button { width: 100%; text-align: left; display: grid; gap: 2px; padding: 12px 14px; border-radius: 14px; background: var(--sf2); border: 1px solid var(--line); transition: border-color .2s var(--ease); }
+.swl button.on { border-color: var(--tan); background: linear-gradient(160deg, rgba(216, 195, 160, .10), transparent); }
+.swl small { color: var(--mut); font-size: 12px; }
+.lightc { border: 1px solid var(--line2); background: linear-gradient(165deg, rgba(216, 195, 160, .07), var(--sf) 60%); }
+.lightc .ct { color: var(--tan); }
+.cue.sg { margin-top: 10px; }
+.cue.sg summary { font-weight: 600; color: var(--tx); }
+input[type="date"].sel { min-height: 44px; }
