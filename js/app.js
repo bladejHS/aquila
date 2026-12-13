@@ -229,7 +229,7 @@ function applySplash() {
   t.innerHTML = skin?.title ? `${skinPic('emblem', 'sp-em')}${skinTitle()}` : 'HYBRID <span>//</span> OPERATOR';
 }
 function nav() {
-  const t = [['cmd', 'Misiune'], ['wk', 'Log'], ['an', 'Telemetrie'], ['chal', 'Provocări'], ['me', 'Operator']];
+  const t = [['cmd', 'Acasă'], ['wk', 'Log'], ['an', 'Telemetrie'], ['chal', 'Provocări'], ['me', 'Operator']];
   const n = document.getElementById('nav');
   n.hidden = !st.profile;
   n.innerHTML = `<div class="in">${t.map(([k, l]) => `<button data-a="tab" data-v="${k}" ${ui.tab === k ? 'aria-current="page"' : ''}>${I[k]}<span>${l}</span></button>`).join('')}</div>`;
