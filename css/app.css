@@ -554,6 +554,16 @@ details[open] > summary .chev { transform: rotate(180deg); }
 .hd li em { font-style: normal; color: var(--mut); }
 .hd li.ok b::before { content: '✓ '; }
 
+/* ───── operator gallery: a two-column wall of the user's photos, tap to open one full screen ───── */
+.gal-g { columns: 2; column-gap: 8px; }
+.gal-g button { display: block; width: 100%; margin-bottom: 8px; border-radius: 16px; overflow: hidden; break-inside: avoid; border: 1px solid var(--line); background: var(--sf2); transition: transform .2s var(--ease); }
+.gal-g button:active { transform: scale(.97); }
+.gal-g img { display: block; width: 100%; height: auto; }
+#overlay .scrim.pv { flex-direction: column; justify-content: center; align-items: center; gap: 14px; padding: calc(var(--safe-t) + 16px) 14px calc(20px + var(--safe-b)); background: rgba(0, 0, 0, .94); }
+.pv img { max-width: 100%; max-height: 78vh; border-radius: 18px; object-fit: contain; animation: pop .35s var(--ease) both; }
+.pv-bar { display: flex; align-items: center; gap: 22px; color: var(--mut); font-size: 13px; font-variant-numeric: tabular-nums; }
+.pv-bar .iconbtn { font-size: 24px; line-height: 1; color: var(--tan); }
+
 /* ───── challenges ───── */
 .dots30 { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin-top: 12px; }
 .dots30 i { aspect-ratio: 1; border-radius: 50%; background: var(--sf3); }

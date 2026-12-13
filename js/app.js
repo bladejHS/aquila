@@ -820,12 +820,20 @@ function discSeg() {
 }
 
 /* ───────── PROFILE ───────── */
+const GALLERY = 9;
+const galleryCard = () => `<section class="card gal"><div class="ch"><h3 class="ct">Galerie</h3><small>${GALLERY} fotografii</small></div><div class="gal-g">${Array.from({ length: GALLERY }, (_, i) => `<button data-a="photo" data-v="${i + 1}" style="--i:${i}" aria-label="Fotografia ${i + 1}"><img src="assets/img/op-g${i + 1}.jpg" alt="" loading="lazy" decoding="async"></button>`).join('')}</div></section>`;
+function photoView(n) {
+  const k = ((n - 1 + GALLERY) % GALLERY) + 1;
+  document.getElementById('overlay').innerHTML = `<div class="scrim pv" data-a="closeSheet" role="dialog" aria-modal="true" aria-label="Fotografia ${k} din ${GALLERY}"><img src="assets/img/op-g${k}.jpg" alt="">
+    <div class="pv-bar"><button class="iconbtn" data-a="photo" data-v="${k - 1}" aria-label="Fotografia anterioară">‹</button><span>${k} / ${GALLERY}</span><button class="iconbtn" data-a="photo" data-v="${k + 1}" aria-label="Fotografia următoare">›</button></div></div>`;
+}
 function viewProfile() {
   const p = st.profile; const s = st.settings; const ph = phase(st);
   const tog = (k, l) => `<label class="tog"><input type="checkbox" data-a="setTog" data-v="${k}" ${s[k] ? 'checked' : ''}><span>${l}</span></label>`;
   return cineTab('hero', `Operator · ciclul ${ph.cycle}, săptămâna ${ph.week}`, esc(p.name || 'Sportiv'), [['ani', p.age, ''], ['înălțime', p.height || 0, 'cm'], ['greutate', latestKg(st), 'kg', 1]])
     + `<section class="card prof"><ul class="levels"><li><span>Vârsta</span><b>${p.age} ani</b></li><li><span>Înălțimea</span><b>${p.height ? `${p.height} cm` : '—'}</b></li><li><span>Greutatea</span><b>${latestKg(st)} kg</b></li><li><span>Programul</span><b>ciclul ${ph.cycle}, săpt. ${ph.week}</b><small>început pe ${fmtDate(p.start)}</small></li></ul>
       <button class="btn gold wide mt12" data-a="myData">Datele mele: maxime, 5RM, praguri</button></section>`
+    + galleryCard()
     + cloudCard()
     + `<section class="card"><h3 class="ct">Mod personal</h3><p class="mut">${skin ? `Activ pe acest telefon${skin.title ? `: ${esc(skin.title)}` : ''}.` : 'Numele și emblema ta. Rămân doar pe acest telefon: nu ajung pe site, pe GitHub sau în cloud.'}</p>
       <div class="row mt12"><label class="btn grow">${skin ? 'Schimbă pachetul' : 'Încarcă pachetul'}<input type="file" accept="application/json,.json" id="skinFile" hidden></label>${skin ? '<button class="btn grow" data-a="skinOff">Scoate</button>' : ''}</div></section>`
@@ -880,6 +888,7 @@ const A = {
   goDay: (el) => { ui.date = el.dataset.v === today() ? null : el.dataset.v; ui.wkSeg = 'day'; render(); scrollTo(0, 0); },
   toggle: (el) => { const k = el.dataset.v; if (ui.open.has(k)) ui.open.delete(k); else ui.open.add(k); render(); },
   myData: () => myDataSheet(),
+  photo: (el) => photoView(Number(el.dataset.v)),
   start: () => { if (applyForm(true)) { ui.tab = 'cmd'; render(); toast('Programul e gata.'); } },
   saveData: () => { if (applyForm(false)) { closeSheet(); render(); toast('Salvat.'); } },
   startSess: (el) => {
