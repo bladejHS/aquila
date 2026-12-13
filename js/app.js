@@ -209,9 +209,9 @@ function doneScreen(x) {
   el.querySelector('[data-fin]')?.addEventListener('click', () => { el.classList.add('off'); setTimeout(() => el.remove(), 420); });
 }
 function cineTab(photo, eyebrow, title, stats, extra = '') {
-  const pic = photo === 'hero' && skin?.hero ? skin.hero : PHOTO[photo];
+  const icon = { strength: I.wk, endurance: I.an, fight: I.chal, hero: I.me }[photo] || I.cmd;
   const nums = stats.map(([label, v, unit, dec = 0]) => `<div><b data-count="${v}" data-dec="${dec}">${Number(v).toFixed(dec)}</b><em>${unit}</em><small>${label}</small></div>`).join('');
-  return `<section class="cine sm cine-${photo}"><div class="cine-ph"><img src="${pic}" alt="" decoding="async"></div><div class="cine-tx"><p class="cine-k">${eyebrow}</p><h1>${title}</h1>${stats.length ? `<div class="cine-n">${nums}</div>` : ''}${extra}</div><i class="cine-scan" aria-hidden="true"></i></section>`;
+  return `<header class="pg"><span class="pg-ic">${icon}</span><h1>${title}</h1></header><p class="pg-sub">${eyebrow}</p>${stats.length ? `<section class="km">${nums}</section>` : ''}${extra}`;
 }
 function countUp(root) {
   root.querySelectorAll('[data-count]').forEach((el, i) => {
@@ -226,8 +226,8 @@ function countUp(root) {
 }
 function applySplash() {
   const t = document.querySelector('.sp-t'); if (!t) return;
-  const letters = (w, from) => [...w].map((c, i) => `<i style="--l:${from + i}">${c}</i>`).join('');
-  t.innerHTML = skin?.title ? `${skinPic('emblem', 'sp-em')}${skinTitle()}` : `<span class="sp-a">${letters('HYBRID', 0)}</span><span>${letters('ATHLETE', 6)}</span>`;
+  t.innerHTML = skin?.title ? `${skinPic('emblem', 'sp-em')}${skinTitle()}` : 'HYBRID<span>ATHLETE</span>';
+  if (!skin?.title) t.insertAdjacentHTML('beforebegin', WOLF.replace('class="op-mk"', 'class="sp-mk"'));
 }
 function nav() {
   const t = [['cmd', 'Acasă'], ['wk', 'Log'], ['an', 'Telemetrie'], ['chal', 'Provocări'], ['me', 'Operator']];
@@ -253,24 +253,25 @@ function render() {
   renderSession();
   ui.flash = null;
 }
-let revealer = null;
-function reveal(root) {
-  revealer?.disconnect(); revealer = null;
-  if (calm() || !('IntersectionObserver' in window)) return;
-  const items = [...root.querySelectorAll(':scope > .card, :scope > .ha-duo, :scope > .blk, :scope > .dslide > .card, :scope > .dslide > .blk, :scope > .dslide > .hero')];
-  const fold = window.innerHeight;
-  revealer = new IntersectionObserver((list) => list.forEach((en) => {
-    if (!en.isIntersecting || !(en.target instanceof HTMLElement)) return;
-    const el = en.target; el.classList.add('on'); revealer?.unobserve(el);
+let pending = [];
+function revealCheck() {
+  if (!pending.length) return;
+  const fold = window.innerHeight * 0.94; let lead = 0;
+  pending = pending.filter((el) => {
+    if (!el.isConnected) return false;
+    if (el.getBoundingClientRect().top > fold) return true;
+    el.style.setProperty('--rd', `${lead++ * 80}ms`); el.classList.add('on');
     const done = (e) => { if (e.target !== el) return; el.classList.remove('rv', 'on'); el.removeEventListener('animationend', done); };
     el.addEventListener('animationend', done);
-  }), { rootMargin: '0px 0px -8% 0px' });
-  let lead = 0;
-  items.forEach((el) => {
-    if (!(el instanceof HTMLElement)) return;
-    const top = el.getBoundingClientRect().top;
-    el.style.setProperty('--rd', `${top < fold ? 120 + lead++ * 90 : 0}ms`);
-    el.classList.add('rv'); revealer?.observe(el);
+    return false;
+  });
+}
+function reveal(root) {
+  pending = [];
+  if (calm()) return;
+  const fold = window.innerHeight * 0.94;
+  root.querySelectorAll(':scope > .card, :scope > .ha-duo, :scope > .blk, :scope > .dslide > .card, :scope > .dslide > .blk').forEach((el) => {
+    if (el instanceof HTMLElement && el.getBoundingClientRect().top > fold) { el.classList.add('rv'); pending.push(el); }
   });
 }
 function afterRender(root) {
@@ -419,7 +420,7 @@ function viewCommand() {
   const title = skin?.title ? `${skinPic('emblem', 'em')}${skinTitle()}` : '<span class="lg-a">HYBRID</span><span class="lg-b">ATHLETE</span>';
   const mark = skin?.title ? '' : WOLF;
   const hero = `<section class="op-hd"><img class="op-ph" src="assets/img/operator.jpg" alt="" decoding="async" fetchpriority="high"><i class="op-glow" aria-hidden="true"></i>
-    <header class="op-lg">${mark}<h1 class="${skin?.title ? '' : 'lg'}">${title}</h1></header>
+    <header class="op-lg">${mark}<h1 class="${skin?.title ? '' : 'lg'}">${title}</h1><button class="op-bell" data-a="tab" data-v="me" aria-label="Operator">${I.me}</button></header>
     <div class="op-tx"><p class="op-w">Bine ai revenit,</p><p class="op-n">Operator</p><p class="op-t">Push harder. Go further.</p></div></section>`;
   const phases = part ? D[part].length : 0;
   const intens = (list) => (list.some((b) => b.type === 'fight' || b.type === 'drills') ? 'Intensitate mare' : list.some((b) => b.type === 'lifts') ? 'Forță' : list.some((b) => b.type === 'cardio') ? 'Anduranță' : 'Ușor');
@@ -478,7 +479,7 @@ function renderSession() {
       : `<div class="sblk later"><span>Faza ${L} · ${esc(title)}</span></div>`;
   }).join('');
   sessEl.hidden = false; document.body.classList.add('in-session');
-  sessEl.innerHTML = `<div class="s-wrap"><header class="top s-top"><div><h1>Protocol ${String(n).padStart(2, '0')} <span>•</span> Operativ</h1><p>${esc(D.title)} · durată <span id="elapsed">${mmss((Date.now() - started) / 1000)}</span></p></div><button class="iconbtn" data-a="closeSess" aria-label="Închide">${I.x}</button></header>
+  sessEl.innerHTML = `<div class="s-wrap"><header class="top s-top"><div><h1>Antrenament <span>·</span> ${String(n).padStart(2, '0')}</h1><p>${esc(D.title)} · durată <span id="elapsed">${mmss((Date.now() - started) / 1000)}</span></p></div><button class="iconbtn" data-a="closeSess" aria-label="Închide">${I.x}</button></header>
     ${blocks}
     ${cur < 0 ? `<button class="btn gold wide mt16" data-a="finishPart">Termină sesiunea</button>` : `<button class="linkbtn center-b mt16" data-a="finishPart">Termină mai devreme</button>`}</div>`;
   const lv = sessEl.querySelector('.sblk.leaving');
@@ -613,9 +614,18 @@ function recBody(b, D, s) {
 }
 
 /* ───────── WORKOUT (day + plan) ───────── */
+const BI = {
+  lifts: svg('<path d="M6 7v10M3.5 9.5v5M18 7v10M20.5 9.5v5M6 12h12"/>', 'stroke-width="2"'),
+  bw: svg('<circle cx="12" cy="4.5" r="2"/><path d="M12 7v7M7 10l5-2 5 2M9 21l3-7 3 7"/>', 'stroke-width="2"'),
+  cardio: svg('<circle cx="14" cy="4" r="2"/><path d="M8 21l3-6 3 2 2 5M6 12l3-4 4 1 3 4 3 1"/>', 'stroke-width="2"'),
+  fight: svg('<path d="M7 11V7a2 2 0 014 0v3M11 10V6a2 2 0 014 0v4M15 10V8a2 2 0 014 0v5a7 7 0 01-7 7h-1a6 6 0 01-6-6v-2a2 2 0 014 0"/>', 'stroke-width="2"'),
+  drills: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
+  mobility: svg('<path d="M6 6l12 12M18 6L6 18"/><circle cx="6" cy="6" r="2"/><circle cx="18" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="18" r="2"/>', 'stroke-width="2"'),
+  recovery: svg('<path d="M20 14.5A8 8 0 119.5 4a6.5 6.5 0 0010.5 10.5z"/>', 'stroke-width="2"'),
+};
 function card(b, D, s) {
   const [title, sub, cls] = blockTitle(b, D); const done = blockDone(b, s); const key = `${D.date}:${b.key}`; const open = ui.open.has(key);
-  return `<article class="blk ${cls} ${done ? 'ok' : ''} ${open ? 'open' : ''}"><button class="blk-h" data-a="toggle" data-v="${key}" aria-expanded="${open}"><i class="dot">${done ? I.check : ''}</i><div><b>${esc(title)}</b><small>${esc(sub)}</small></div>${I.chev}</button>${open ? `<div class="blk-b">${bodyOf(b, D, s)}</div>` : ''}</article>`;
+  return `<article class="blk ${cls} ${done ? 'ok' : ''} ${open ? 'open' : ''}"><button class="blk-h" data-a="toggle" data-v="${key}" aria-expanded="${open}"><i class="bi">${BI[b.type] || I.wk}</i><i class="dot">${done ? I.check : ''}</i><div><b>${esc(title)}</b><small>${esc(sub)}</small></div>${I.chev}</button>${open ? `<div class="blk-b">${bodyOf(b, D, s)}</div>` : ''}</article>`;
 }
 function viewWorkout() {
   const ph = phase(st);
@@ -1056,6 +1066,7 @@ document.addEventListener('pointermove', (e) => {
 }, { passive: true });
 let cineFrame = 0;
 window.addEventListener('scroll', () => {
+  revealCheck();
   if (cineFrame || calm()) return;
   cineFrame = requestAnimationFrame(() => {
     cineFrame = 0;
