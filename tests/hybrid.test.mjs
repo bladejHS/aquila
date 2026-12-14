@@ -414,8 +414,9 @@ test('every session: at most 8 hypertrophy sets at 8–10 reps; speed and heavy 
     const D = weekPlan(s, day(w))[k];
     for (const part of [D.am, D.pm]) {
       for (const b of part.filter((x) => x.type === 'lifts')) {
-        assert.ok(b.list.filter((x) => x.type === 'hyp').reduce((a, x) => a + x.sets, 0) <= HYP_MAX_SETS, `${k} hyp sets`);
-        assert.ok(b.list.filter((x) => x.type === 'hyp').every((x) => x.min === 8 && x.max === 10));
+        const thigh = b.list.filter((x) => x.type === 'hyp' && EX[x.id].grp !== 'calf');
+        assert.ok(thigh.reduce((a, x) => a + x.sets, 0) <= HYP_MAX_SETS, `${k} hyp sets`);
+        assert.ok(thigh.every((x) => x.min === 8 && x.max === 10));
         const firstHyp = b.list.findIndex((x) => x.type === 'hyp'); if (firstHyp >= 0) assert.ok(b.list.slice(firstHyp).every((x) => x.type === 'hyp'), `${k} order`);
       }
       const i = part.findIndex((b) => b.type === 'lifts'); const sp = part.findIndex((b) => b.kind === 'sprint' || b.type === 'drills');
@@ -484,4 +485,13 @@ import { GLOSSARY } from '../js/data/glossary.js';
 test('the glossary explains every abbreviation the plan shows', () => {
   const terms = GLOSSARY.flatMap((g) => g.items.map(([t]) => t)).join(' | ');
   for (const t of ['VT1', 'MLSS+', 'NT', 'AnA', 'LSD', 'ME', 'DE', 'HYP', 'TM', 'RIR', 'RPE', 'FTP', 'W/kg', 'KEY', 'AM / PM', 'Lower', 'Upper', 'Hypertrophy', 'Strength', 'Deload']) assert.ok(terms.includes(t), t);
+});
+
+test('calves, as in Viada (p336, p339): seated on Monday, standing on Friday, loaded, outside the session cap', () => {
+  const s = mk();
+  const W = weekPlan(s, day(6));
+  const lift = (k, id) => blocksOf(W[k]).find((b) => b.type === 'lifts').list.find((x) => x.id === id);
+  assert.deepEqual([lift('mon', 'calfSeat').min, lift('mon', 'calfSeat').max], [15, 20]);
+  assert.deepEqual([lift('fri', 'calfBb').min, lift('fri', 'calfBb').max], [8, 12]);
+  assert.deepEqual(swapOptions('calfBb', false).sort(), ['calfDb', 'calfSeat']);
 });

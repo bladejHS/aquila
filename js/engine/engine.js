@@ -58,10 +58,13 @@ export const HYP_MAX_SETS = 8;
 function withHypCap(W) {
   return mapBlocks(W, (b) => {
     if (b.type !== 'lifts') return b;
-    const list = b.list.map((x) => (x.type === 'hyp' ? { ...x, min: 8, max: 10, rpe: Math.min(x.rpe || 9, 9) } : x));
-    let total = list.filter((x) => x.type === 'hyp').reduce((a, x) => a + x.sets, 0);
+    // calves are their own muscle group (Viada counts volume per group, p130): they keep their rep range and stay
+    // out of the session's count, so adding them never cuts the thighs' sets
+    const capped = (x) => x.type === 'hyp' && EX[x.id]?.grp !== 'calf';
+    const list = b.list.map((x) => (capped(x) ? { ...x, min: 8, max: 10, rpe: Math.min(x.rpe || 9, 9) } : x));
+    let total = list.filter(capped).reduce((a, x) => a + x.sets, 0);
     for (let i = list.length - 1; total > HYP_MAX_SETS && i >= 0; i--) {
-      const x = list[i]; if (x.type !== 'hyp' || x.sets <= 2) continue;
+      const x = list[i]; if (!capped(x) || x.sets <= 2) continue;
       const cut = Math.min(x.sets - 2, total - HYP_MAX_SETS); list[i] = { ...x, sets: x.sets - cut }; total -= cut;
     }
     return { ...b, list };

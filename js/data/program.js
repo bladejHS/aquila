@@ -34,6 +34,11 @@ export const EX = {
   situp: { reg: 'up', name: 'Abdomene (sit-ups)', kind: 'bw', muscle: 'abdomen', cue: 'Tălpile pe sol, urci vertebră cu vertebră, fără să tragi de gât.' },
   pullup: { reg: 'up', name: 'Tracțiuni', kind: 'bw', muscle: 'spate, biceps', cue: 'Din atârnare completă, bărbia peste bară, fără balans.' },
   squatBw: { reg: 'lo', name: 'Genuflexiuni (greutatea corpului)', kind: 'bw', muscle: 'picioare', cue: 'Călcâiele pe sol, genunchii pe direcția vârfurilor, coborâre până unde genunchii nu dor.' },
+  // Calves (2026-12-14, the athlete asked what Viada says): the book lists freestanding barbell calf raises among
+  // the secondary lower lifts (p336) and seated calf raises among the focused ones (p339), loaded and in sets.
+  calfBb: { grp: 'calf', tier: 's', reg: 'lo', name: 'Ridicări pe vârfuri în picioare, cu bara', kind: 'bb', inc: 5, muscle: 'gambe', cue: 'Bara pe spate, fără sprijin. Urci complet pe vârfuri, ții 1 s sus, cobori în 2–3 s până la călcâie. Fără să sari.' },
+  calfDb: { grp: 'calf', tier: 's', reg: 'lo', name: 'Ridicări pe vârfuri pe treaptă, cu gantera', kind: 'db', inc: 2, muscle: 'gambe', cue: 'Vârful pe treaptă, mâna liberă pe perete. Cobori 3 s sub nivelul treptei, ții 1 s jos, urci exploziv. Greutatea: gantera la șold.' },
+  calfSeat: { grp: 'calf', tier: 'f', reg: 'lo', name: 'Ridicări pe vârfuri din șezut', kind: 'mc', inc: 5, muscle: 'gambe (solear)', cue: 'Genunchii la 90°, greutatea pe coapse. Cobori complet, ții 1 s jos, urci până sus. Lucrează solearul, mușchiul care duce alergarea.' },
   // Movement key (Viada, ch. 9): the alternatives in each pattern, without the athlete's banned lifts
   // (back/front/box squat, bench press, skull crushers, sled).
   dl: { grp: 'hinge', tier: 'p', reg: 'lo', name: 'Deadlift (îndreptări)', kind: 'bb', inc: 5, muscle: 'lanț posterior', cue: 'Bara deasupra mijlocului tălpii, umerii puțin în fața barei. Împingi podeaua, bara rămâne lipită de picioare.' },
@@ -79,7 +84,7 @@ export const EX = {
 
 /* The movement key (Viada, ch. 9): the four tiers and the patterns a lift can be swapped within. */
 export const TIER = { p: 'Primar', s: 'Secundar', b: 'Sprijinit', f: 'Izolat' };
-export const GRP = { carry: 'Cărat', hinge: 'Șold (hinge)', knee: 'Genunchi (împins jos)', pushU: 'Împins sus', pullU: 'Tras sus', tri: 'Triceps', bi: 'Biceps', delt: 'Umeri', quad: 'Cvadricepși', ham: 'Femurali, fesieri' };
+export const GRP = { carry: 'Cărat', hinge: 'Șold (hinge)', knee: 'Genunchi (împins jos)', pushU: 'Împins sus', pullU: 'Tras sus', tri: 'Triceps', bi: 'Biceps', delt: 'Umeri', quad: 'Cvadricepși', ham: 'Femurali, fesieri', calf: 'Gambe' };
 /** What a slot may become: the same pattern; a heavy slot (training max) only to a primary or braced lift. */
 export function swapOptions(id, heavy) {
   const g = EX[id]?.grp; if (!g) return [];
@@ -245,6 +250,7 @@ export function buildWeek(ph) {
         S('trapDl', { ...me, tm: true }),
         hyp('backExt', 8, 12, { ss: 'A' }), hyp('legPress', 8, 12, { ss: 'A' }),
         hyp('hamCurl', 10, 12),
+        hyp('calfSeat', 15, 20),
         S('slLegPress', { type: 'de', sets: ph.deload ? 2 : 4, min: 4, max: 6, rpe: 7 }),
       ], 180), bw('pullup', 'situp')],
       pm: clean([cardio('ana', 'air')]) },
@@ -273,6 +279,7 @@ export function buildWeek(ph) {
         S('hackSquat', { ...me, tm: true }),
         hyp('hipThrust', 8, 12, { ss: 'A' }), hyp('legPress', 10, 12, { ss: 'A' }),
         hyp('legExt', 10, 15),
+        hyp('calfBb', 8, 12),
         S('bulgSplit', { type: 'skill', sets: ph.deload ? 2 : 3, min: 5, max: 8, rpe: 7 }),
       ], 180), bw('pushup', 'situp')],
       pm: clean([ph.week % 2 ? cardio('nt', 'row') : cardio('mlss', 'air')]) },
