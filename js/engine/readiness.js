@@ -15,14 +15,14 @@ const LIFT_MUSCLES = {
   pushup: { chest: 1, arms: 0.6, shoulders: 0.4 }, situp: { core: 1 }, pullup: { back: 1, arms: 0.6 }, squatBw: { quads: 1, glutes: 0.5 },
 };
 // the movement key's alternatives load the muscles of their pattern
-const GRP_MUSCLES = { hinge: { hams: 1, glutes: 1, back: 0.6 }, knee: { quads: 1, glutes: 0.6 }, pushU: { chest: 0.7, shoulders: 0.8, arms: 0.5 }, pullU: { back: 1, arms: 0.5 }, tri: { arms: 1 }, bi: { arms: 1 }, delt: { shoulders: 1 }, quad: { quads: 1 }, ham: { hams: 0.7, glutes: 0.8 } };
+const GRP_MUSCLES = { carry: { back: 0.5, core: 0.8, glutes: 0.4 }, hinge: { hams: 1, glutes: 1, back: 0.6 }, knee: { quads: 1, glutes: 0.6 }, pushU: { chest: 0.7, shoulders: 0.8, arms: 0.5 }, pullU: { back: 1, arms: 0.5 }, tri: { arms: 1 }, bi: { arms: 1 }, delt: { shoulders: 1 }, quad: { quads: 1 }, ham: { hams: 0.7, glutes: 0.8 } };
 const musclesOf = (id) => LIFT_MUSCLES[id] || GRP_MUSCLES[EX[id]?.grp] || {};
 // points per set and recovery hours by strength type
 const LIFT_LOAD = { me: [9, 72], skill: [6, 48], de: [6, 48], hyp: [7, 48] };
 const BW_LOAD = [3, 24];
 const CARDIO_LOAD = {
   sprint: [{ quads: 15, glutes: 10 }, 24], ana: [{ quads: 25, glutes: 12, shoulders: 6, back: 6 }, 36], mlss: [{ quads: 16, back: 8 }, 30],
-  nt: [{ quads: 20, glutes: 8 }, 36], z2: [{ quads: 8 }, 12], lsd: [{ quads: 12, calves: 16 }, 24],
+  nt: [{ quads: 20, glutes: 8 }, 36], z2: [{ quads: 8 }, 12], lsd: [{ quads: 12, calves: 16 }, 24], ruck: [{ quads: 12, glutes: 10, back: 10, calves: 12 }, 30],
 };
 const FIGHT_LOAD = { tech: [{ shoulders: 15, core: 10, calves: 8 }, 24], spar: [{ shoulders: 25, core: 15, quads: 10, calves: 10 }, 36] };
 const CNS_LOAD = { me: [25, 48], sprint: [15, 48], ana: [22, 48], spar: [25, 48], nt: [12, 36], mlss: [10, 36] };
@@ -56,7 +56,7 @@ export function contributions(st, now = Date.now()) {
     for (const [k, e] of Object.entries(s.cardio || {})) {
       if (!e.done) continue;
       const kind = e.test ? 'nt' : k; const L = CARDIO_LOAD[kind]; if (!L) continue;
-      const t = at(s.date, k === 'sprint' ? AM : PM); const name = e.test ? 'Test de prag' : { sprint: 'Sprinturi', ana: 'Intervale anaerobe', mlss: 'MLSS+', nt: 'Intervale la prag', z2: 'Zona 2', lsd: 'Efort lung' }[k];
+      const t = at(s.date, k === 'sprint' ? AM : PM); const name = e.test ? 'Test de prag' : { sprint: 'Sprinturi', ana: 'Intervale anaerobe', mlss: 'MLSS+', nt: 'Intervale la prag', z2: 'Zona 2', lsd: 'Efort lung', ruck: 'Ruck' }[k];
       for (const [g, v] of Object.entries(L[0])) add(g, v, L[1], t, `${name} · ${day}`);
       if (e.machine === 'row') add('back', 10, L[1], t, `${name} pe rower · ${day}`);
       if (CNS_LOAD[kind]) add('cns', CNS_LOAD[kind][0], CNS_LOAD[kind][1], t, `${name} · ${day}`);
@@ -90,7 +90,10 @@ export function readiness(st, now = Date.now()) {
   const rhr = rhrCheck(st, iso(new Date(now)));
   const rhrPenalty = rhr.base && rhr.today ? Math.max(0, rhr.today - rhr.base) * 4 : 0;
   // HRV is a soft signal: a low morning takes a little, never the whole day (Viada on wearables)
-  const hrvPenalty = hrvCheck(st, iso(new Date(now))).low ? 6 : 0;
+  // and the book warns watches read a hard leg day as stress: no HRV penalty the morning after one
+  const yest = iso(addDays(new Date(now), -1));
+  const legsYesterday = st.sessions.some((s) => s.date === yest && Object.entries(s.lifts || {}).some(([id, e]) => EX[id]?.reg === 'lo' && (e.sets || []).filter((x) => x.done).length >= 3));
+  const hrvPenalty = hrvCheck(st, iso(new Date(now))).low && !legsYesterday ? 6 : 0;
   const cnsC = cs.filter((c) => c.g === 'cns');
   const cns = clamp(scoreAt(cnsC, now) - rhrPenalty - hrvPenalty, 0, 100);
   const overall = Math.round((cns + musc) / 2);
@@ -133,4 +136,23 @@ export function progression(st, date = iso(), weeks = 12) {
   const pts = ends.map((d, i) => ({ date: d, s: s[i], e: e[i] }));
   const startAt = pts.findIndex((p) => p.s != null || p.e != null);
   return startAt < 0 ? [] : pts.slice(startAt);
+}
+
+/** Effective hypertrophy reps per muscle group this week (Viada, ch. 2): ~4 a set, 32–48 is the aim, 70–80 the most. */
+export function hypReps(st, date = iso()) {
+  const mon = iso(mondayOf(parseIso(date)));
+  const out = Object.fromEntries(Object.keys(GROUPS).map((g) => [g, 0]));
+  for (const s of st.sessions) {
+    if (s.date < mon || s.date > date) continue;
+    for (const [id, e] of Object.entries(s.lifts || {})) {
+      if (e.plan?.type !== 'hyp') continue;
+      const n = (e.sets || []).filter((x) => x.done && !x.skip).length; if (!n) continue;
+      for (const [g, w] of Object.entries(musclesOf(id))) if (g in out) out[g] += n * 4 * w;
+    }
+    for (const [id, e] of Object.entries(s.bw || {})) {
+      const n = (e.sets || []).filter((x) => x.done).length; if (!n) continue;
+      for (const [g, w] of Object.entries(musclesOf(id))) if (g in out) out[g] += n * 2 * w;
+    }
+  }
+  return Object.entries(out).map(([g, v]) => ({ g, name: GROUPS[g], reps: Math.round(v), state: v > 80 ? 'over' : v >= 32 ? 'ok' : 'low' }));
 }

@@ -45,7 +45,7 @@ function cardioFindings(blocks, s) {
   for (const b of blocks.filter((q) => q.type === 'cardio')) {
     const e = s.cardio?.[b.kind]; if (!e?.done || e.test) continue;
     const C = CARDIO[b.kind] || {};
-    if (['z2', 'lsd'].includes(b.kind) && +e.rpe >= 5) out.push({ k: 'z2hard', name: C.name, rpe: +e.rpe });
+    if (['z2', 'lsd', 'ruck'].includes(b.kind) && +e.rpe >= 5) out.push({ k: 'z2hard', name: C.name, rpe: +e.rpe });
     else if (e.all === false) out.push({ k: 'faded', name: C.name });
     else if (C.rpe && +e.rpe >= C.rpe + 2) out.push({ k: 'over', name: C.name, rpe: +e.rpe });
   }
