@@ -828,3 +828,6 @@ input[type="date"].sel { min-height: 44px; }
 @keyframes rt-in { from { opacity: 0; transform: translate3d(-10px, 0, 0); } to { opacity: 1; transform: none; } }
 @keyframes rt-line { from { transform: scaleY(0); } }
 @media (prefers-reduced-motion: reduce) { .rt, .rc { opacity: 1; } }
+.gl { display: grid; gap: 10px; margin: 8px 0 14px; }
+.gl dt { font-weight: 600; color: var(--tan); font-size: 14px; }
+.gl dd { color: var(--tx2); font-size: 13.5px; line-height: 1.45; margin-top: -6px; }

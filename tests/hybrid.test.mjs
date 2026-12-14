@@ -479,3 +479,9 @@ test('goal pace and the benchmark reach NUTRIX', () => {
   assert.ok(f.log[day(2, 1)].some((x) => /Benchmark/.test(x.name)));
   assert.equal(f.run.thrKmh, O.run.thr);
 });
+
+import { GLOSSARY } from '../js/data/glossary.js';
+test('the glossary explains every abbreviation the plan shows', () => {
+  const terms = GLOSSARY.flatMap((g) => g.items.map(([t]) => t)).join(' | ');
+  for (const t of ['VT1', 'MLSS+', 'NT', 'AnA', 'LSD', 'ME', 'DE', 'HYP', 'TM', 'RIR', 'RPE', 'FTP', 'W/kg', 'KEY', 'AM / PM', 'Lower', 'Upper', 'Hypertrophy', 'Strength', 'Deload']) assert.ok(terms.includes(t), t);
+});

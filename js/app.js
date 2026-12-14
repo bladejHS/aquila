@@ -1,6 +1,7 @@
 // HYBRID: one program (Alex Viada, The All Rounder), automatic targets, a quiet graphite-and-champagne interface.
 import { EX, MACHINES, BW_IDS, TM_LIFTS, DAY_KEYS, DAY_NAMES, RULES, SOURCE, LAND_MAX_KG, MACRO, FIGHT_KEY, TALL_RULES, TIER, GRP, swapOptions, PROGRAMS, ADDED } from './data/program.js';
 import { SPORTS } from './data/sports.js';
+import { GLOSSARY } from './data/glossary.js';
 import { load, save, blank, migrate } from './engine/store.js';
 import { iso, uid, esc, fmtDate, parseIso, addDays, mondayOf, daysBetween } from './engine/util.js';
 import {
@@ -727,6 +728,7 @@ function dayPart() {
   ${sec('Dimineața', I.sun, D.am)}${sec('Seara', I.moon, D.pm)}
   ${D.pm.length && D.am.length ? '<p class="hint center">Între sesiuni: 6–8 ore și o masă cu proteine și carbohidrați.</p>' : ''}
   ${all.length && !future ? `<div class="finish">${s?.done ? `<p class="note good">Ziua e bifată.</p><button class="btn wide" data-a="reopen">Redeschide</button>` : s?.missed ? `<p class="note">Zi ratată.</p><button class="btn wide" data-a="unmiss">Anulează</button>` : `<button class="btn gold wide" data-a="finish">Termină ziua</button><button class="btn ghost wide mt8" data-a="miss">Zi ratată</button>`}</div>` : ''}
+  <p class="hint center"><button class="linkbtn" data-a="glossary">Nu știi o abreviere? Vezi ce înseamnă</button></p>
   ${future ? '<p class="hint center">Ziua n-a venit încă: poți vedea ce urmează, notezi în ziua respectivă.</p>' : ''}
   </div>
   ${levelsCard(date)}`;
@@ -751,6 +753,7 @@ function planPart() {
     ${benchCard()}
     ${heatCard()}
     ${swapsCard()}
+    <section class="card"><div class="ch"><h3 class="ct">Abrevieri și termeni</h3><small>${GLOSSARY.reduce((a, g) => a + g.items.length, 0)} explicații</small></div><p class="mut">VT1, MLSS+, ME, DE, RIR, TM, Lower Strength… tot ce scrie în aplicație, explicat pe scurt.</p><button class="btn wide mt12" data-a="glossary">Deschide lista</button></section>
     <section class="card"><div class="ch"><h3 class="ct">Ghidul sporturilor</h3><small>alergare, înot, forță…</small></div><p class="mut">Ce cere fiecare sport unui atlet hibrid: alergare și ultra, powerlifting, ciclism, înot, ruck, strongman, căldură.</p><button class="btn wide mt12" data-a="sports">Deschide ghidul</button></section>
     <section class="card"><details><summary class="ch"><h3 class="ct">Regulile sistemului</h3>${I.chev}</summary><ul class="rules">${RULES.map(([t, d]) => `<li><b>${esc(t)}</b>${esc(d)}</li>`).join('')}</ul><h4 class="sub">Adăugate de HYBRID, nu din carte</h4><ul class="rules added">${ADDED.map(([t, d]) => `<li><b>${esc(t)}</b>${esc(d)}</li>`).join('')}</ul><p class="hint">${esc(SOURCE)}</p></details></section>`;
 }
@@ -768,7 +771,12 @@ function weekRoute(W) {
           ${D.am.length ? `<div class="rt-p"><small>AM</small>${D.am.map((b) => chip(b, D)).join('')}</div>` : ''}
           ${D.pm.length ? `<div class="rt-p"><small>PM</small>${D.pm.map((b) => chip(b, D)).join('')}</div>` : ''}
           ${D.rest ? '' : `<div class="rt-l" aria-label="Încărcarea zilei"><s style="--v:${Math.round((loads[i] / top) * 100)}%"></s></div>`}</div></button></li>`; }).join('');
-  return `<section class="card route"><div class="ch"><h3 class="ct">Week Plan</h3><small>${esc(PROGRAMS[programOf(st)].short)}</small></div><ol class="rt-l-wrap">${rows}</ol></section>`;
+  return `<section class="card route"><div class="ch"><h3 class="ct">Week Plan</h3><button class="linkbtn" data-a="glossary">Ce înseamnă?</button></div><ol class="rt-l-wrap">${rows}</ol></section>`;
+}
+function glossaryHtml(q) {
+  const n = q.trim().toLowerCase();
+  const groups = GLOSSARY.map((g) => [g.group, g.items.filter(([t, d]) => !n || t.toLowerCase().includes(n) || d.toLowerCase().includes(n))]).filter(([, l]) => l.length);
+  return groups.length ? groups.map(([g, l]) => `<h4 class="sub">${esc(g)}</h4><dl class="gl">${l.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join('')}</dl>`).join('') : '<p class="empty">Nimic găsit. Încearcă alt cuvânt.</p>';
 }
 function programCard() {
   const cur = programOf(st); const f = maintenanceFactor(st);
@@ -1197,6 +1205,7 @@ function toolInput(el) {
   saveLive();
   const out = document.getElementById('toolOut'); if (out) out.innerHTML = toolOut(); else if (k.startsWith('iv')) paintTools();
 }
+document.addEventListener('input', (e) => { const el = e.target; if (el instanceof HTMLInputElement && 'gl' in el.dataset) { const o = document.getElementById('glList'); if (o) o.innerHTML = glossaryHtml(el.value); } });
 document.addEventListener('input', (e) => { const el = e.target; if (el instanceof HTMLInputElement && el.dataset.tool && !el.dataset.tool.startsWith('iv')) toolInput(el); });
 document.addEventListener('input', (e) => { const el = e.target; if ((el instanceof HTMLInputElement || el instanceof HTMLSelectElement) && el.dataset.vm && ui.vm) { ui.vm[el.dataset.vm] = el.value; const o = document.getElementById('vmOut'); if (o) o.innerHTML = vmOut(); } });
 function toolTick() {
@@ -1332,6 +1341,7 @@ const A = {
     if (ui.focusEx === prevId) ui.focusEx = to;
     closeSheet(); persist(); render(); toast(to === orig ? `Înapoi la ${EX[orig].name}` : `${EX[to].name} în loc de ${EX[orig].name}`);
   },
+  glossary: () => { sheet(`<h2>Abrevieri și termeni</h2><label class="in mt12"><input data-gl type="search" placeholder="Caută: VT1, RIR, Lower…" autocomplete="off"></label><div id="glList">${glossaryHtml('')}</div>`); },
   sports: () => sheet(`<h2>Ghidul sporturilor</h2><p class="mut mt8">Ce spune Viada despre fiecare sport pentru un atlet hibrid, pe scurt și adaptat ție.</p>${SPORTS.map((x) => `<details class="cue sg"><summary>${esc(x.name)}</summary><p>${esc(x.lead)}</p><ul class="bul mt8">${x.pts.map((q) => `<li>${esc(q)}</li>`).join('')}</ul></details>`).join('')}`),
   hrvSave: () => { const v = +numOr(document.querySelector('[data-hrv]')?.value); if (!v || v < 5 || v > 250) { toast('Scrie HRV-ul în ms, din ceas.'); return; } st.hrv = st.hrv.filter((x) => x.date !== today()); st.hrv.push({ date: today(), ms: v }); persist(); render(); if (hrvCheck(st).low) toast('HRV sub media ta: azi la RPE-ul țintă, fără serii în plus.'); },
   deloadYes: () => { const d = deloadSuggest(st); if (!d) return; if (!st.deloads.includes(d.mon)) st.deloads.push(d.mon); persist(); render(); toast('Săptămână ușoară: volumul scade, tehnica rămâne.'); },
