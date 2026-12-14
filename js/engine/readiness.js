@@ -22,7 +22,7 @@ const LIFT_LOAD = { me: [9, 72], skill: [6, 48], de: [6, 48], hyp: [7, 48] };
 const BW_LOAD = [3, 24];
 const CARDIO_LOAD = {
   sprint: [{ quads: 15, glutes: 10 }, 24], ana: [{ quads: 25, glutes: 12, shoulders: 6, back: 6 }, 36], mlss: [{ quads: 16, back: 8 }, 30],
-  nt: [{ quads: 20, glutes: 8 }, 36], z2: [{ quads: 8 }, 12], lsd: [{ quads: 12, calves: 16 }, 24], ruck: [{ quads: 12, glutes: 10, back: 10, calves: 12 }, 30],
+  nt: [{ quads: 20, glutes: 8 }, 36], z2: [{ quads: 8 }, 12], lsd: [{ quads: 12, calves: 16 }, 24],
 };
 const FIGHT_LOAD = { tech: [{ shoulders: 15, core: 10, calves: 8 }, 24], spar: [{ shoulders: 25, core: 15, quads: 10, calves: 10 }, 36] };
 const CNS_LOAD = { me: [25, 48], sprint: [15, 48], ana: [22, 48], spar: [25, 48], nt: [12, 36], mlss: [10, 36] };
@@ -56,7 +56,7 @@ export function contributions(st, now = Date.now()) {
     for (const [k, e] of Object.entries(s.cardio || {})) {
       if (!e.done) continue;
       const kind = e.test ? 'nt' : k; const L = CARDIO_LOAD[kind]; if (!L) continue;
-      const t = at(s.date, k === 'sprint' ? AM : PM); const name = e.test ? 'Test de prag' : { sprint: 'Sprinturi', ana: 'Intervale anaerobe', mlss: 'MLSS+', nt: 'Intervale la prag', z2: 'Zona 2', lsd: 'Efort lung', ruck: 'Ruck' }[k];
+      const t = at(s.date, k === 'sprint' ? AM : PM); const name = e.test ? 'Test de prag' : { sprint: 'Sprinturi', ana: 'Intervale anaerobe', mlss: 'MLSS+', nt: 'Intervale la prag', z2: 'Zona 2', lsd: 'Efort lung' }[k];
       for (const [g, v] of Object.entries(L[0])) add(g, v, L[1], t, `${name} · ${day}`);
       if (e.machine === 'row') add('back', 10, L[1], t, `${name} pe rower · ${day}`);
       if (CNS_LOAD[kind]) add('cns', CNS_LOAD[kind][0], CNS_LOAD[kind][1], t, `${name} · ${day}`);

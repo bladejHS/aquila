@@ -349,7 +349,7 @@ test('benchmark: same watts, 5 bpm lower and no harder raises the threshold 3%; 
 });
 
 import { buildSelection, buildRunner, PROGRAMS } from '../js/data/program.js';
-import { maintenanceFactor, ruckLoad, strengthDose, outputs, talkTestPhases } from '../js/engine/engine.js';
+import { maintenanceFactor, strengthDose, outputs, talkTestPhases, orderSession, liftTitle, HYP_MAX_SETS } from '../js/engine/engine.js';
 import { hypReps } from '../js/engine/readiness.js';
 
 test('the split: Tuesday has only technique, Wednesday is easy before Thursday sparring, Friday has NT or MLSS+', () => {
@@ -362,24 +362,17 @@ test('the split: Tuesday has only technique, Wednesday is easy before Thursday s
   }
 });
 
-test('three programs, every lift exists, no banned lift, Selection has light and heavy rucks and carries', () => {
+test('three programs, every lift exists, Selection has carries and sprints from different starts, no ruck', () => {
   for (const [k, P] of Object.entries(PROGRAMS)) for (const w of [2, 4]) {
     const W = P.build(ph(w));
     for (const d of DAY_KEYS) for (const b of blocksOf(W[d])) if (b.type === 'lifts') for (const x of b.list) assert.ok(EX[x.id], `${k} ${d} ${x.id}`);
   }
-  const S = buildSelection(ph(2)); const rucks = DAY_KEYS.flatMap((d) => blocksOf(S[d])).filter((b) => b.kind === 'ruck');
-  assert.deepEqual(rucks.map((b) => b.load).sort(), ['heavy', 'light']);
+  const S = buildSelection(ph(2)); const all = DAY_KEYS.flatMap((d) => blocksOf(S[d]));
+  assert.ok(!all.some((b) => b.kind === 'ruck')); assert.ok(all.some((b) => b.kind === 'sprint' && b.starts));
   assert.ok(blocksOf(S.mon).find((b) => b.type === 'lifts').list.some((x) => EX[x.id].grp === 'carry'));
   const s = mk(); s.settings.program = 'runner'; assert.ok(blocksOf(dayFor(s, day(2, 2))).filter((b) => b.kind === 'nt').length === 2);
 });
 
-test('ruck load starts light and grows every 2 pain-free weeks, heavy capped at 25% of body weight', () => {
-  const s = mk(134); assert.equal(ruckLoad(s, day(1), 'light'), 5); assert.equal(ruckLoad(s, day(1), 'heavy'), 11);
-  for (let w = 1; w <= 4; w++) s.sessions.push({ id: 'k' + w, date: day(w, 4), cardio: { ruck: { done: true, load: 'heavy', min: 50 } } });
-  assert.equal(ruckLoad(s, day(5), 'heavy'), 16);
-  for (let w = 1; w <= 40; w++) s.sessions.push({ id: 'kk' + w, date: day(w, 4), cardio: { ruck: { done: true, load: 'heavy', min: 50 } } });
-  assert.equal(ruckLoad(s, day(41), 'heavy'), 34);
-});
 
 test('maintenance: hypertrophy falls toward a third in the 12 weeks before a long race', () => {
   const s = mk(); s.event = { date: day(13), name: 'Maraton', type: 'endurance' };
@@ -405,4 +398,84 @@ test('strength dose, effective hypertrophy reps (~4 a set) and absolute vs relat
   s.ftp.push({ date: day(1), machine: 'row', value: 201 }); s.profile.goalKg = 110;
   const o = outputs(s, d).rows[0]; assert.equal(o.wkg, 1.5); assert.equal(o.wkgGoal, 1.83);
   assert.ok(talkTestPhases('bike').length > 20);
+});
+
+import { drillItems } from '../js/engine/engine.js';
+
+test('hard hard, easy easy: cardio levels stay at the book\'s level after the first block', () => {
+  const lv = (w) => Object.fromEntries(blocksOf(buildWeek(ph(w)).fri).concat(blocksOf(buildWeek(ph(w)).mon)).filter((b) => b.type === 'cardio').map((b) => [b.kind, b.level]));
+  assert.deepEqual(lv(6).ana, lv(14).ana); assert.equal(lv(14).sprint, 0);
+  assert.equal(blocksOf(buildWeek(ph(6)).sat).find((b) => b.kind === 'lsd').level, blocksOf(buildWeek(ph(14)).sat).find((b) => b.kind === 'lsd').level);
+});
+
+test('every session: at most 8 hypertrophy sets at 8–10 reps; speed and heavy work before hypertrophy; easy cardio last', () => {
+  const s = mk();
+  for (const w of [2, 6]) for (const k of DAY_KEYS) {
+    const D = weekPlan(s, day(w))[k];
+    for (const part of [D.am, D.pm]) {
+      for (const b of part.filter((x) => x.type === 'lifts')) {
+        assert.ok(b.list.filter((x) => x.type === 'hyp').reduce((a, x) => a + x.sets, 0) <= HYP_MAX_SETS, `${k} hyp sets`);
+        assert.ok(b.list.filter((x) => x.type === 'hyp').every((x) => x.min === 8 && x.max === 10));
+        const firstHyp = b.list.findIndex((x) => x.type === 'hyp'); if (firstHyp >= 0) assert.ok(b.list.slice(firstHyp).every((x) => x.type === 'hyp'), `${k} order`);
+      }
+      const i = part.findIndex((b) => b.type === 'lifts'); const sp = part.findIndex((b) => b.kind === 'sprint' || b.type === 'drills');
+      if (i >= 0 && sp >= 0) assert.ok(sp < i, `${k}: speed after lifts`);
+    }
+  }
+  const o = orderSession([{ type: 'cardio', kind: 'z2' }, { type: 'lifts', list: [] }, { type: 'drills' }]);
+  assert.deepEqual(o.map((b) => b.type), ['drills', 'lifts', 'cardio']);
+});
+
+test('lifting blocks are named in English from what is in them', () => {
+  const W = weekPlan(mk(), day(6));
+  assert.equal(liftTitle(blocksOf(W.mon).find((b) => b.type === 'lifts')), 'Lower Strength & Hypertrophy');
+  assert.equal(liftTitle(blocksOf(W.thu).find((b) => b.type === 'lifts')), 'Upper Strength & Hypertrophy');
+  assert.match(W.mon.title, /^[A-Za-z ·]+$/);
+});
+
+test('maintenance: in the last weeks before a long race hypertrophy stays on one upper and one lower day', () => {
+  const s = mk(); s.event = { date: day(14), name: 'Maraton', type: 'endurance' };
+  const W = weekPlan(s, day(11, 0));
+  const daysWithHyp = DAY_KEYS.filter((k) => blocksOf(W[k]).some((b) => b.type === 'lifts' && b.list.some((x) => x.type === 'hyp')));
+  assert.ok(daysWithHyp.length <= 2, daysWithHyp.join());
+  assert.ok(DAY_KEYS.some((k) => blocksOf(W[k]).some((b) => b.type === 'lifts' && b.list.some((x) => x.type === 'me'))));
+});
+
+test('running intervals as the book prints them: sprints in metres, NT as 1200 m at 90%', () => {
+  const r = mk(110); for (let w = 1; w <= 6; w++) r.sessions.push({ id: 'r' + w, date: day(w, 5), done: true, cardio: { lsd: { done: true, machine: 'run', min: 40 } } });
+  r.runTests = [{ date: day(6), km: 2.4 }];
+  const sp = cardioTarget(r, { type: 'cardio', kind: 'sprint', machine: 'air', level: 0 }, day(7));
+  assert.equal(sp.machine, 'run'); assert.equal(sp.structure, '12 sprinturi'); assert.match(sp.note, /50 m/);
+  const st = cardioTarget(r, { type: 'cardio', kind: 'sprint', machine: 'air', level: 1, starts: true }, day(7));
+  assert.match(st.note, /flotare|patru sprijine/);
+  const nt = cardioTarget(r, { type: 'cardio', kind: 'nt', machine: 'auto', level: 1 }, day(7));
+  assert.equal(nt.structure, '6 × 1200 m');
+});
+
+test('test day: the day is the event only; the Selection medley comes in the last 6 weeks', () => {
+  const s = mk(); s.event = { date: day(8, 5), name: 'Selecția', type: 'selection', min: 240 };
+  const D = dayFor(s, day(8, 5)); assert.equal(D.title, 'Test Day'); assert.equal(D.am[0].type, 'event'); assert.equal(D.am[0].min, 240);
+  s.settings.program = 'selection';
+  assert.ok(blocksOf(weekPlan(s, day(4, 2)).wed).some((b) => b.key === 'medley'));
+  assert.ok(!blocksOf(weekPlan(s, day(1, 2)).wed).some((b) => b.key === 'medley'));
+  const f = buildFeed(s, parseIso(day(8, 1)).getTime());
+  assert.ok(f.days[day(8, 5)].sessions.some((x) => x.id.includes('evt-thr') && x.kind === 'run'));
+  assert.equal(f.event.min, 240);
+});
+
+test('plyometrics: 3 drills from different families, the agility set changes every week, nothing lands at 134 kg', () => {
+  const s = mk();
+  const a = drillItems(s, 'agility', day(2, 2)); const b = drillItems(s, 'agility', day(3, 2));
+  assert.equal(a.items.length, 3); assert.equal(new Set(a.items.map((x) => x.cat)).size, 3);
+  assert.notDeepEqual(a.items.map((x) => x.k), b.items.map((x) => x.k));
+  assert.ok(!a.items.some((x) => x.cat === 'bound'));
+});
+
+test('goal pace and the benchmark reach NUTRIX', () => {
+  const s = mk(134); s.profile.goalKg = 110; s.runTests = [{ date: day(1), km: 2 }];
+  const O = outputs(s, day(2)); assert.ok(O.run.goalPace && O.run.goalPace < O.run.pace);
+  s.bench = [{ date: day(2, 1), machine: 'row', watts: 150, rpe: 7 }];
+  const f = buildFeed(s, parseIso(day(2, 3)).getTime());
+  assert.ok(f.log[day(2, 1)].some((x) => /Benchmark/.test(x.name)));
+  assert.equal(f.run.thrKmh, O.run.thr);
 });

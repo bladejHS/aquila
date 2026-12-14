@@ -8,7 +8,7 @@ import {
   drillItems, rhrCheck, latestKg, heavy, sessionOf, weekSummary, dateOfDay,
   runInfo, runStage, RUN_STEPS, budget, BUCKET_NAMES, hrvCheck, deloadSuggest,
   paceChart, heatInfo, sweat, benchPlan, benchVerdict, BENCH,
-  programOf, maintenanceFactor, strengthDose, outputs, talkTestPhases,
+  programOf, maintenanceFactor, strengthDose, outputs, talkTestPhases, liftTitle, PLYO_CAT, EVENT_MIN, HYP_MAX_SETS,
 } from './engine/engine.js';
 import { readiness, loadBalance, progression, GROUPS, hypReps } from './engine/readiness.js';
 import { viadaMax } from './engine/tools.js';
@@ -133,6 +133,7 @@ function blockDone(b, s) {
   if (b.type === 'bw') return b.ids.every((id) => s.bw?.[id]?.sets?.every((y) => y.done));
   if (b.type === 'cardio') return !!s.cardio?.[b.kind]?.done;
   if (b.type === 'fight') return !!s.fight?.[b.kind]?.done;
+  if (b.type === 'event') return !!s.event?.done;
   if (b.type === 'drills') return !!s.drills?.[b.kind]?.done;
   if (b.type === 'mobility') return !!s.mob?.done;
   return Object.values(s.rec?.items || {}).filter(Boolean).length >= 3;
@@ -141,15 +142,16 @@ const partDone = (D, s, part) => !!s?.parts?.[part] || (D[part].length > 0 && D[
 const PART = { am: 'Dimineața', pm: 'Seara' };
 
 function blockTitle(b, D) {
-  if (b.type === 'lifts') return [b.label, `${b.list.length} exerciții · ${b.list.reduce((a, x) => a + x.sets, 0)} serii`, 'lift'];
-  if (b.type === 'bw') return ['Greutatea corpului', b.ids.map((id) => EX[id].name).join(' · '), 'core'];
-  if (b.type === 'cardio') { const t = cardioTarget(st, b, D.date); return [t.test ? `Test de prag · ${t.machineName}` : t.name, t.test ? '20 min la efort maxim constant' : `${t.structure} · ${t.machineName}`, 'run']; }
+  if (b.type === 'event') return [b.name, `${b.min} min · ziua testului`, 'run'];
+  if (b.type === 'lifts') return [liftTitle(b), `${b.list.length} exerciții · ${b.list.reduce((a, x) => a + x.sets, 0)} serii`, 'lift'];
+  if (b.type === 'bw') return ['Bodyweight', b.ids.map((id) => EX[id].name).join(' · '), 'core'];
+  if (b.type === 'cardio') { const t = cardioTarget(st, b, D.date); return [t.test === 'run' ? '12-Minute Run Test' : t.test ? `Threshold Test · ${t.machineName}` : t.name, t.test ? '20 min la efort maxim constant' : `${t.structure} · ${t.machineName}`, 'run']; }
   if (b.type === 'fight') return [b.label, `${b.rounds} reprize × ${b.work / 60} min · ${b.theme}`, 'fight'];
-  if (b.type === 'drills') { const { p } = drillItems(st, b.kind, D.date); return [b.kind === 'speed' ? 'Viteză și pliometrie' : 'Agilitate și pliometrie', `${b.min} min · nivelul ${p.level + 1}: ${p.name}`, 'speed']; }
-  if (b.type === 'mobility') return ['Mobilitate', `${b.min} min · flow ghidat`, 'rest'];
-  return ['Refacere', 'Mers, mobilitate, stretching, respirație', 'rest'];
+  if (b.type === 'drills') { const { p } = drillItems(st, b.kind, D.date); return [b.kind === 'speed' ? 'Speed & Plyometrics' : 'Agility & Plyometrics', `${b.min} min · nivelul ${p.level + 1}: ${p.name}`, 'speed']; }
+  if (b.type === 'mobility') return ['Mobility', `${b.min} min · flow ghidat`, 'rest'];
+  return ['Recovery', 'Mers, mobilitate, stretching, respirație', 'rest'];
 }
-const KIND = { lifts: 'Forță', bw: 'Greutatea corpului', cardio: 'Anduranță', fight: 'Kickboxing', drills: 'Viteză', mobility: 'Mobilitate', recovery: 'Refacere' };
+const KIND = { event: 'Test', lifts: 'Forță', bw: 'Greutatea corpului', cardio: 'Anduranță', fight: 'Kickboxing', drills: 'Viteză', mobility: 'Mobilitate', recovery: 'Refacere' };
 function blockMin(b, D) {
   if (b.type === 'lifts') return Math.round(b.list.reduce((a, x) => a + x.sets * ((x.type === 'hyp' ? 75 : b.rest) + 35), 0) / 60);
   if (b.type === 'bw') return Math.round(b.ids.reduce((a, id) => a + bwTarget(st, id, D.date).sets * 1.6, 0));
@@ -594,7 +596,7 @@ const fmtW = (w, ex) => (w == null || w === '' ? '—' : `${w} kg${ex.kind === '
 const TYPE = { me: 'ME', de: 'DE', skill: 'SKILL', hyp: 'HYP' };
 const setRow = (cls, flashKey, label, inner, action, id, i) => `<div class="set ${cls} ${ui.flash === flashKey ? 'just' : ''}"><button class="chk" data-a="${action}" data-id="${id}" data-i="${i}" aria-label="Serie gata">${CHK}</button><div class="sm"><small>${label}</small><div class="si">${inner}</div></div></div>`;
 
-function bodyOf(b, D, s) { return { lifts: liftsBody, bw: bwBody, cardio: cardioBody, fight: fightBody, drills: drillsBody, mobility: mobBody, recovery: recBody }[b.type](b, D, s); }
+function bodyOf(b, D, s) { return { event: eventBody, lifts: liftsBody, bw: bwBody, cardio: cardioBody, fight: fightBody, drills: drillsBody, mobility: mobBody, recovery: recBody }[b.type](b, D, s); }
 const swapBtn = (slot, doneN) => (doneN || !swapOptions(slot.orig || slot.id, slot.tm).length ? '' : `<button class="linkbtn swp" data-a="swapOpen" data-v="${slot.id}">${slot.orig ? `În loc de ${esc(EX[slot.orig].name)} · schimbă` : 'Înlocuiește exercițiul'}</button>`);
 function swapSheet(id) {
   const D = dayFor(st, logDate()); const slot = slotOf(D, id); if (!slot) return;
@@ -636,12 +638,12 @@ function cardioBody(b, D, s) {
   const runT = t.test === 'run';
   const heroE = `<div class="eh"><small>${esc(runT ? 'Testul de 12 minute' : t.machineName)}</small><b class="eh-big">${esc(runT ? '12 min' : t.test ? '20 min' : t.structure)}</b>
     <div class="eh-g"><div><small>Țintă</small><b>${watts ? `${watts}<em> W</em>` : runT ? 'distanța<em> maximă</em>' : t.test ? 'maxim<em> constant</em>' : '—'}</b></div><div><small>Puls</small><b class="hr">${I.heart}${t.hr ? `${t.hr[0]}–${t.hr[1]}` : '—'}</b></div><div><small>Durată</small><b>${t.min}<em> min</em></b></div></div></div>`;
-  const pain = (t.machine === 'run' || t.machine === 'ruck') && !t.test ? `<label class="lbl">Dureri la genunchi, tibie sau tendon?</label>${ynSeg(`${p}.pain`, r.pain)}` : '';
+  const pain = t.machine === 'run' && !t.test ? `<label class="lbl">Dureri la genunchi, tibie sau tendon?</label>${ynSeg(`${p}.pain`, r.pain)}` : '';
   const log = runT
     ? `<div class="row">${inp(`${p}.km`, r.km, 'Distanța în 12 minute', 'km')}</div>`
     : t.test
     ? `<div class="row">${inp(`${p}.avg`, r.avg, 'Wattaj mediu 20 min', 'W', 'numeric')}</div>`
-    : ['z2', 'lsd', 'ruck'].includes(b.kind)
+    : ['z2', 'lsd'].includes(b.kind)
       ? `<div class="row">${inp(`${p}.min`, r.min ?? t.min, 'Minute', 'min', 'numeric')}${inp(`${p}.hr`, r.hr, 'Puls mediu', 'bpm', 'numeric')}</div>${b.kind === 'z2' ? `<div class="row mt8">${inp(`${p}.vt1`, r.vt1, 'Pulsul la care încă vorbeai', 'bpm', 'numeric')}</div>` : ''}<label class="lbl">Cât de greu (RPE)</label>${rpeSeg(`${p}.rpe`, r.rpe, 1)}${pain}`
       : `<div class="row">${inp(`${p}.watts`, r.watts, 'Wattaj mediu pe interval', 'W', 'numeric')}</div><label class="lbl">Cât de greu (RPE)</label>${rpeSeg(`${p}.rpe`, r.rpe)}<label class="lbl">Toate intervalele, la fel de puternic?</label>${ynSeg(`${p}.all`, r.all)}${pain}`;
   return `${heroE}<p class="note">${esc(t.note)}</p>${t.test ? '' : `<p class="hint">${esc(t.how)}</p>`}
@@ -661,9 +663,14 @@ function fightBody(b, D, s) {
 function drillsBody(b, D, s) {
   const { p, items } = drillItems(st, b.kind, D.date); const r = s?.drills?.[b.kind] || {}; const got = r.items || {};
   return `<p class="note">${p.why.length ? `Rămâi la nivelul ${p.level + 1} (${esc(p.why.join(', '))}).` : p.level < 2 ? `Încă ${p.left} ${p.left === 1 ? 'săptămână' : 'săptămâni'} fără dureri la nivelul ăsta, apoi urci.` : 'Ultimul nivel: calitatea rămâne regula.'} Picioare proaspete, cel mult 3–4 exerciții, oprești la prima aterizare grea.</p>
-    ${items.map((x) => `<label class="item"><input type="checkbox" data-a="drillItem" data-k="${b.kind}" data-v="${x.k}" ${got[x.k] ? 'checked' : ''}><span><b>${esc(x.t)}</b><small>${esc(x.d)}</small></span></label>`).join('')}
+    ${items.map((x) => `<label class="item"><input type="checkbox" data-a="drillItem" data-k="${b.kind}" data-v="${x.k}" ${got[x.k] ? 'checked' : ''}><span><b>${esc(x.t)}</b><small><em class="cat">${esc(PLYO_CAT[x.cat] || '')}</em> ${esc(x.d)}</small></span></label>`).join('')}
     <label class="item warn"><input type="checkbox" data-a="drillPain" data-k="${b.kind}" ${r.pain ? 'checked' : ''}><span><b>Am simțit dureri</b><small>genunchi, tendoane: nivelul coboară automat 2 săptămâni</small></span></label>
     <button class="btn ${r.done ? '' : 'gold'} wide mt12" data-a="drillDone" data-v="${b.kind}">${r.done ? 'Bifat ✓' : 'Bifează'}</button>`;
+}
+function eventBody(b, D, s) {
+  const done = !!s?.event?.done;
+  return `<p class="note">Azi e ${esc(b.name)}. Nimic altceva: încălzire scurtă, apoi tot ce ai. NUTRIX are pentru azi alimentarea de concurs: 1,5 g carbohidrați pe kg pe oră și 800 ml cu 90 de minute înainte, 400 ml cu 30 de minute înainte, 750 ml pe oră.</p>
+    <button class="btn ${done ? '' : 'gold'} wide mt12" data-a="eventDone">${done ? 'Bifat ✓' : 'Am terminat testul'}</button>`;
 }
 function mobBody(b, D, s) {
   return `<p class="hint">Flow ghidat: coloana toracică, șolduri, glezne. Ajută loviturile și schimbările de direcție.</p><div class="row"><button class="btn" data-a="recGo" data-v="flow">${I.play}Pornește flow-ul</button><button class="btn ${s?.mob?.done ? '' : 'gold'} grow" data-a="mobDone">${s?.mob?.done ? 'Bifat ✓' : 'Bifează'}</button></div>`;
@@ -731,23 +738,37 @@ function levelsCard(date) {
 function planPart() {
   const ph = phase(st); const W = DAY_KEYS.map((k) => dayFor(st, dateOfDay(today(), k)));
   const weeks = Array.from({ length: MACRO.weeks }, (_, i) => { const w = i + 1; return `<i class="${w === ph.week ? 'now' : w < ph.week ? 'past' : ''} ${w % 4 === 0 ? 'dl' : ''}" title="Săptămâna ${w}"></i>`; }).join('');
-  const names = (list, D) => list.map((b) => blockTitle(b, D)[0]).join(' · ');
   const tms = TM_LIFTS.map((o) => st.swaps[o] || o).map((id) => { const t = tmInfo(st, id); return `<li><span>${EX[id].name}</span><b>${t.tm ? `${t.tm} kg` : '—'}</b><small>${t.tm ? `din ${fmtDate(t.from)}${t.bumps ? ` · +${t.bumps} creșteri` : ''}` : 'calibrare în prima sesiune'}</small></li>`; }).join('');
   const ftps = ['air', 'row', 'bike'].map((m) => { const f = ftpInfo(st, m); return `<li><span>${MACHINES[m].name}</span><b>${f ? `${f.ftp} W` : '—'}</b><small>${f ? `din ${fmtDate(f.from)}${f.bumps ? ` · +${f.bumps} × 2%` : ''}` : 'test la prima sesiune de intervale'}</small></li>`; }).join('');
   const hr = hrInfo(st);
   return `<section class="card"><p class="eyebrow">Ciclul ${ph.cycle} · săptămâna ${ph.week} din ${MACRO.weeks}</p><h2>Blocul ${ph.block}: ${esc(ph.info.name)}</h2><p class="mut">${esc(ph.info.focus)}</p>
       <div class="weeks" aria-label="Cele 16 săptămâni">${weeks}</div><p class="hint">Fiecare bloc are 4 săptămâni; a patra e de descărcare și verificare.</p></section>
     ${programCard()}
-    <section class="card"><div class="ch"><h3 class="ct">Săptămâna</h3><small>apasă pe o zi</small></div>
-      <ul class="week">${W.map((D) => `<li><button data-a="goDay" data-v="${D.date}"><b>${D.name.slice(0, 2)}</b><div><span>${esc(D.title)}${D.keystone ? ' <em>cheie</em>' : ''}</span><small>${D.am.length ? `☀ ${esc(names(D.am, D))}` : ''}${D.pm.length ? `<br>☾ ${esc(names(D.pm, D))}` : ''}</small></div></button></li>`).join('')}</ul></section>
+    ${weekRoute(W)}
     <section class="card"><h3 class="ct">Forța · maxim de lucru (TM)</h3><ul class="levels">${tms}</ul><p class="hint">TM = 96% din maximul estimat dintr-un 5RM curat (p325–328). Crește la începutul fiecărui bloc dacă ai făcut toate seriile la RPE-ul țintă.</p><button class="btn wide mt12" data-a="vmOpen">Calculează TM cu protocolul Viada</button></section>
     <section class="card"><h3 class="ct">Praguri cardio</h3><ul class="levels">${ftps}<li><span>Zona 2 (puls)</span><b>${hr.z2[0]}–${hr.z2[1]}</b><small>${hr.vt1 ? `VT1 ${hr.vt1} bpm` : 'din vârstă; fă testul vorbirii'}</small></li></ul><p class="hint">Pragul crește singur cu 2% după 3 sesiuni la rând mai ușoare decât ținta și scade cu 3% după 2 sesiuni ratate.</p></section>
     ${testsCard(ph)}
     ${benchCard()}
     ${heatCard()}
     ${swapsCard()}
-    <section class="card"><div class="ch"><h3 class="ct">Ghidul sporturilor</h3><small>alergare, ruck, înot…</small></div><p class="mut">Ce cere fiecare sport unui atlet hibrid: alergare și ultra, powerlifting, ciclism, înot, ruck, strongman, căldură.</p><button class="btn wide mt12" data-a="sports">Deschide ghidul</button></section>
+    <section class="card"><div class="ch"><h3 class="ct">Ghidul sporturilor</h3><small>alergare, înot, forță…</small></div><p class="mut">Ce cere fiecare sport unui atlet hibrid: alergare și ultra, powerlifting, ciclism, înot, ruck, strongman, căldură.</p><button class="btn wide mt12" data-a="sports">Deschide ghidul</button></section>
     <section class="card"><details><summary class="ch"><h3 class="ct">Regulile sistemului</h3>${I.chev}</summary><ul class="rules">${RULES.map(([t, d]) => `<li><b>${esc(t)}</b>${esc(d)}</li>`).join('')}</ul><h4 class="sub">Adăugate de HYBRID, nu din carte</h4><ul class="rules added">${ADDED.map(([t, d]) => `<li><b>${esc(t)}</b>${esc(d)}</li>`).join('')}</ul><p class="hint">${esc(SOURCE)}</p></details></section>`;
+}
+const LOAD = { event: 4, lifts: 3, fight: 2.5, drills: 1, bw: 1, mobility: 0.5, recovery: 0.3 };
+const blockLoad = (b) => (b.type === 'cardio' ? (['sprint', 'ana', 'mlss', 'nt'].includes(b.kind) ? 3 : 2) : b.type === 'fight' && b.kind === 'spar' ? 3.5 : LOAD[b.type] ?? 1);
+/** The week as a route: one node a day on a drawn line, the day's English name, its sessions as chips and a load bar. */
+function weekRoute(W) {
+  const t = today();
+  const loads = W.map((D) => blocksOf(D).reduce((a, b) => a + blockLoad(b), 0)); const top = Math.max(...loads, 1);
+  const chip = (b, D) => { const [title] = blockTitle(b, D); return `<i class="rc rc-${b.type === 'cardio' && ['sprint', 'ana', 'mlss', 'nt'].includes(b.kind) ? 'hard' : b.type}">${BI[b.type] || ''}<span>${esc(title)}</span><em>${blockMin(b, D)}′</em></i>`; };
+  const rows = W.map((D, i) => { const s = sessionOf(st, D.date); const state = s?.done ? 'done' : D.date === t ? 'now' : D.date < t ? 'past' : '';
+    return `<li class="rt ${state} ${D.rest ? 'rest' : ''}" style="--d:${120 + i * 70}ms">
+      <button data-a="goDay" data-v="${D.date}"><span class="rt-n">${s?.done ? I.check : esc(D.name.slice(0, 2))}</span>
+        <div class="rt-b"><div class="rt-h"><b>${esc(D.title)}</b>${D.keystone ? '<em>KEY</em>' : ''}</div>
+          ${D.am.length ? `<div class="rt-p"><small>AM</small>${D.am.map((b) => chip(b, D)).join('')}</div>` : ''}
+          ${D.pm.length ? `<div class="rt-p"><small>PM</small>${D.pm.map((b) => chip(b, D)).join('')}</div>` : ''}
+          ${D.rest ? '' : `<div class="rt-l" aria-label="Încărcarea zilei"><s style="--v:${Math.round((loads[i] / top) * 100)}%"></s></div>`}</div></button></li>`; }).join('');
+  return `<section class="card route"><div class="ch"><h3 class="ct">Week Plan</h3><small>${esc(PROGRAMS[programOf(st)].short)}</small></div><ol class="rt-l-wrap">${rows}</ol></section>`;
 }
 function programCard() {
   const cur = programOf(st); const f = maintenanceFactor(st);
@@ -775,7 +796,7 @@ function testsCard(ph) {
       <div class="row mt8"><select class="sel" data-rampm>${['air', 'row', 'bike'].map((m) => `<option value="${m}">${MACHINES[m].name}</option>`).join('')}</select><label class="in grow"><input data-rampw inputmode="numeric" placeholder="Ultimul minut"><em>W</em></label><button class="btn gold" data-a="rampSave">Salvează</button></div></details>
     <details class="cue"><summary>Între teste</summary><p>Dacă aceleași sesiuni îți ies repetat mai ușor (puls mai mic, RPE mai mic), HYBRID urcă singur pragul și TM-ul: nu aștepți testul formal. Pragul +2% după 3 sesiuni ușoare, TM la început de bloc.</p></details>
     <h4 class="sub">Test sau selecție</h4><p class="hint">Săptămâna dinaintea datei devine descărcare (taper): volum jos, tehnică curată.</p>
-    ${ev ? `<p class="mut">${esc(ev.name)}: ${fmtDate(ev.date)} <button class="linkbtn" data-a="eventClear">Șterge</button></p>` : `<div class="row mt8"><label class="in grow"><input data-evn placeholder="Ce test"></label><select class="sel" data-evt><option value="selection">Selecție</option><option value="endurance">Cursă sau marș lung</option><option value="other">Alt test</option></select></div><div class="row mt8"><input class="sel grow" type="date" data-evd min="${today()}"><button class="btn gold" data-a="eventSave">Setează</button></div>`}</section>`;
+    ${ev ? `<p class="mut">${esc(ev.name)}: ${fmtDate(ev.date)} <button class="linkbtn" data-a="eventClear">Șterge</button></p>` : `<div class="row mt8"><label class="in grow"><input data-evn placeholder="Ce test"></label><select class="sel" data-evt><option value="selection">Selecție</option><option value="endurance">Cursă sau marș lung</option><option value="other">Alt test</option></select></div><div class="row mt8"><input class="sel grow" type="date" data-evd min="${today()}"><label class="in"><input data-evm inputmode="numeric" placeholder="Durata"><em>min</em></label><button class="btn gold" data-a="eventSave">Setează</button></div>`}</section>`;
 }
 function paceCard() {
   const P = paceChart(st); if (!P) return '';
@@ -874,12 +895,13 @@ function hypCard() {
   const lbl = { ok: 'în țintă', low: 'sub țintă', over: 'peste maxim' };
   return `<section class="card"><div class="ch"><h3 class="ct">Hipertrofie pe grupe</h3><small>săptămâna asta</small></div>
     <ul class="levels">${H.map((x) => `<li class="${x.state === 'over' ? 'warn' : x.state === 'ok' ? 'now' : ''}"><span>${esc(x.name)}</span><b>${x.reps}</b><small>${lbl[x.state]}</small></li>`).join('')}</ul>
-    <p class="hint">Repetări eficiente: ~4 pe serie la 1 repetare în rezervă. Viada: 32–48 pe grupă pe săptămână, cel mult 70–80.</p></section>`;
+    <p class="hint">Repetări eficiente: ~4 pe serie la 1 repetare în rezervă. Viada: 32–48 pe grupă pe săptămână, cel mult 70–80. Planul ține cel mult ${HYP_MAX_SETS} serii de hipertrofie pe sesiune, la 8–10 repetări.</p></section>`;
 }
 function outputCard() {
   const O = outputs(st); const R = runInfo(st);
   return `<section class="card"><div class="ch"><h3 class="ct">Putere absolută și relativă</h3><small>${O.kg ? `${O.kg} kg` : ''}</small></div>
     ${O.rows.length ? `<ul class="levels">${O.rows.map((r) => `<li><span>${esc(r.name)}</span><b>${r.w} W · ${r.wkg ?? '—'} W/kg</b><small>la început ${r.w0} W · ${r.wkg0 ?? '—'} W/kg${r.wkgGoal ? ` · la ${O.goal} kg: ${r.wkgGoal} W/kg` : ''}</small></li>`).join('')}${R ? `<li><span>Alergare, prag</span><b>${R.thrPace} min/km</b><small>VO2 ${R.vvo2Pace} min/km</small></li>` : ''}</ul>` : '<p class="empty">Apare după primul prag pe un aparat.</p>'}
+    ${O.run ? `<p class="mut mt8">Alergare: pragul acum ${O.run.pace} min/km${O.run.goalPace ? `, estimat ${O.run.goalPace} min/km la ${O.goal} kg (aceeași putere, mai puțină greutate de cărat; estimarea aplicației)` : ''}.</p>` : ''}
     <div class="row mt12"><label class="in grow"><input data-goalkg inputmode="decimal" value="${esc(st.profile?.goalKg ?? '')}" placeholder="Greutatea țintă"><em>kg</em></label><button class="btn" data-a="goalKgSave">Salvează</button></div>
     <p class="hint">Viada: urmărește wații (absolut) separat de wați pe kg. Dacă wații cresc, programul merge, chiar dacă greutatea îi ascunde. Cât ești greu, alege curse mai plate.</p></section>`;
 }
@@ -1317,13 +1339,14 @@ const A = {
   deloadUndo: () => { const mon = iso(mondayOf(new Date())); st.deloads = st.deloads.filter((x) => x !== mon); persist(); render(); },
   runTestSave: () => { const v = +numOr(document.querySelector('[data-runkm]')?.value); if (!v || v < 0.8 || v > 5) { toast('Scrie distanța în km.'); return; } st.runTests = st.runTests.filter((q) => q.date !== today()); st.runTests.push({ date: today(), km: v }); persist(); render(); toast(`Prag la alergare: ${runInfo(st).thrPace} min/km`); },
   rampSave: () => { const m = document.querySelector('[data-rampm]')?.value; const w = +numOr(document.querySelector('[data-rampw]')?.value); if (!MACHINES[m] || !w || w < 60 || w > 900) { toast('Alege aparatul și scrie wattajul ultimului minut întreg.'); return; } const v = Math.round(w * 0.78); st.ftp = st.ftp.filter((q) => !(q.machine === m && q.date === today())); st.ftp.push({ date: today(), machine: m, value: v }); persist(); render(); toast(`Prag pe ${MACHINES[m].name}: ${v} W`); },
-  eventSave: () => { const d = document.querySelector('[data-evd]')?.value; const n = String(document.querySelector('[data-evn]')?.value || '').trim(); if (!d || d <= today()) { toast('Alege o dată din viitor.'); return; } const ty = document.querySelector('[data-evt]')?.value; st.event = { date: d, name: n || 'Testul', type: ['selection', 'endurance', 'other'].includes(ty) ? ty : 'other' }; persist(); render(); toast('Săptămâna dinainte devine descărcare.'); },
+  eventDone: () => { if (!notFuture()) return; const s = ensureSess(); s.event = { done: !s.event?.done, at: Date.now() }; if (s.event.done) haptic(20); persist(); render(); },
+  eventSave: () => { const d = document.querySelector('[data-evd]')?.value; const n = String(document.querySelector('[data-evn]')?.value || '').trim(); if (!d || d <= today()) { toast('Alege o dată din viitor.'); return; } const ty = document.querySelector('[data-evt]')?.value; const type = ['selection', 'endurance', 'other'].includes(ty) ? ty : 'other'; const mn = +document.querySelector('[data-evm]')?.value; st.event = { date: d, name: n || 'Testul', type, min: mn > 10 && mn < 1440 ? mn : EVENT_MIN[type] }; persist(); render(); toast('Săptămâna dinainte devine descărcare.'); },
   eventClear: () => { st.event = null; persist(); render(); },
   cardioDone: (el) => {
     if (!notFuture()) return;
     const s = ensureSess(); const b = blockOf('cardio', el.dataset.v); if (!b) return; const t = cardioTarget(st, b, s.date);
     const e = s.cardio[b.kind] ||= {};
-    e.done = !e.done; e.at = e.done ? Date.now() : undefined; e.machine = t.machine; e.level = t.level; if (t.load) { e.load = t.load; e.kg = t.ruckKg; } e.test = !!t.test; e.min = +e.min || t.min;
+    e.done = !e.done; e.at = e.done ? Date.now() : undefined; e.machine = t.machine; e.level = t.level; e.test = !!t.test; e.min = +e.min || t.min;
     if (e.done && t.test === 'run') {
       const km = +e.km; if (!km || km < 0.8 || km > 5) { e.done = false; toast('Scrie distanța din cele 12 minute, în km (de ex. 1,9).'); return; }
       st.runTests = st.runTests.filter((q) => q.date !== s.date); st.runTests.push({ date: s.date, km });

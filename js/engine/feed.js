@@ -1,6 +1,7 @@
 // What NUTRIX reads from HYBRID through the cloud: the planned days around today, what was actually done, readiness and weight.
 // NUTRIX rates days with its own effort weights, so blocks carry NUTRIX's kinds: workout, run, rounds (with focus), routine.
-import { dayFor, sessionOf, cardioTarget, bwTarget, latestKg, phase, heatInfo, outputs } from './engine.js';
+import { dayFor, sessionOf, cardioTarget, bwTarget, latestKg, phase, heatInfo, outputs, liftTitle } from './engine.js';
+import { EX, MACHINES } from '../data/program.js';
 import { readiness } from './readiness.js';
 import { iso, addDays, parseIso, mondayOf } from './util.js';
 
@@ -20,17 +21,18 @@ export function toSession(st, b, D, part) {
   const min = minutes(st, b, D.date);
   const base = { part, min };
   const id = (rest) => `${D.key}-${part}-${rest}`;
-  if (b.type === 'lifts') return { ...base, id: id(`${/jos/i.test(b.label) ? 'lower' : 'upper'}-lifts`), name: b.label, kind: 'workout' };
-  if (b.type === 'bw') return { ...base, id: id('bw'), name: 'Greutatea corpului', kind: 'workout' };
+  if (b.type === 'event') return { ...base, id: id('evt-thr'), name: `Test Day · ${b.name}`, kind: 'run' };
+  if (b.type === 'lifts') return { ...base, id: id(`${b.list.some((x) => EX[x.id]?.reg === 'lo') ? 'lower' : 'upper'}-lifts`), name: liftTitle(b), kind: 'workout' };
+  if (b.type === 'bw') return { ...base, id: id('bw'), name: 'Bodyweight', kind: 'workout' };
   if (b.type === 'cardio') {
     const t = cardioTarget(st, b, D.date);
     const suffix = HARD_CARDIO.has(b.kind) || t.test ? '-thr' : b.kind === 'lsd' ? '-long' : '';
     return { ...base, id: id(`c-${b.kind}${suffix}`), name: t.test ? `Test de prag · ${t.machineName}` : `${t.name} · ${t.machineName}`, kind: 'run' };
   }
   if (b.type === 'fight') return { ...base, id: id(`f-${b.kind}`), name: b.label, kind: 'rounds', focus: b.kind === 'spar' ? 'power' : 'combo' };
-  if (b.type === 'drills') return { ...base, id: id(`d-${b.kind}`), name: b.kind === 'speed' ? 'Viteză și pliometrie' : 'Agilitate și pliometrie', kind: 'rounds', focus: 'legs' };
-  if (b.type === 'mobility') return { ...base, id: id('mob'), name: 'Mobilitate', kind: 'routine' };
-  return { ...base, id: id('rec'), name: 'Refacere ușoară', kind: 'routine' };
+  if (b.type === 'drills') return { ...base, id: id(`d-${b.kind}`), name: b.kind === 'speed' ? 'Speed & Plyometrics' : 'Agility & Plyometrics', kind: 'rounds', focus: 'legs' };
+  if (b.type === 'mobility') return { ...base, id: id('mob'), name: 'Mobility', kind: 'routine' };
+  return { ...base, id: id('rec'), name: 'Easy Recovery', kind: 'routine' };
 }
 
 /** The share of a block that was done, 0–1. Partly done lifting still costs fuel, so it counts in proportion. */
@@ -41,6 +43,7 @@ export function doneShare(b, s) {
   if (b.type === 'bw') { const rows = b.ids.flatMap((id) => s.bw?.[id]?.sets || []); return share(rows); }
   if (b.type === 'cardio') return s.cardio?.[b.kind]?.done ? 1 : 0;
   if (b.type === 'fight') return s.fight?.[b.kind]?.done ? 1 : 0;
+  if (b.type === 'event') return s.event?.done ? 1 : 0;
   if (b.type === 'drills') return s.drills?.[b.kind]?.done ? 1 : 0;
   if (b.type === 'mobility') return s.mob?.done ? 1 : 0;
   return Object.values(s.rec?.items || {}).filter(Boolean).length >= 3 ? 1 : 0;
@@ -69,7 +72,7 @@ export function buildFeed(st, now = Date.now()) {
     const sessions = [...D.am.map((b) => toSession(st, b, D, 'am')), ...D.pm.map((b) => toSession(st, b, D, 'pm'))];
     days[date] = { title: D.title, rest: !!D.rest, keystone: !!D.keystone, easy: !!D.easy, sessions };
     const s = sessionOf(st, date);
-    if (!s || date > today) continue;
+    if (date > today) continue;
     const done = [];
     for (const [part, list] of [['am', D.am], ['pm', D.pm]]) {
       for (const b of list) {
@@ -79,6 +82,7 @@ export function buildFeed(st, now = Date.now()) {
         done.push({ block: plan.id, name: plan.name, kind: plan.kind, min: loggedMin(b, s, plan.min, share), ...(rpe ? { rpe } : {}) });
       }
     }
+    for (const b of (st.bench || []).filter((x) => x.date === date)) done.push({ block: `${D.key}-bench`, name: `Benchmark · ${MACHINES[b.machine]?.name || b.machine}`, kind: 'run', min: 50, ...(+b.rpe ? { rpe: +b.rpe } : {}) });
     if (done.length) log[date] = done;
   }
   const r = readiness(st, now);
@@ -89,8 +93,9 @@ export function buildFeed(st, now = Date.now()) {
     days, log,
     readiness: { date: today, cns: r.cns, musc: r.musc, overall: r.overall, state: r.state, logged: r.logged },
     weight: { kg: latestKg(st) || null, body: [...st.body].sort((a, b) => (a.date < b.date ? -1 : 1)).slice(-60) },
-    event: st.event?.date ? { date: st.event.date, name: st.event.name || 'Test', type: st.event.type || 'other' } : null,
+    event: st.event?.date ? { date: st.event.date, name: st.event.name || 'Test', type: st.event.type || 'other', min: +st.event.min || null } : null,
     heat: (() => { const H = heatInfo(st, today); return H ? { start: st.heat.start, day: H.day, active: !H.done } : null; })(),
     ftp: outputs(st, today).rows.map((r) => ({ machine: r.m, name: r.name, w: r.w })),
+    run: (() => { const R = outputs(st, today).run; return R ? { thrKmh: R.thr } : null; })(),
   };
 }

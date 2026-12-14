@@ -104,20 +104,18 @@ export const TM_STEP = { trapDl: 5, hackSquat: 5, pushPress: 2.5, machRow: 2.5, 
 /* Cardio (Viada's workout library, p351–379). Levels change only between blocks: the book asks to raise
    threshold and intensity, not length (p445). pct is a share of the machine's threshold (FTP, watts). */
 export const CARDIO = {
-  sprint: { name: 'Sprinturi', short: 'Sprint', rpe: 9, levels: [{ n: 12, work: 8, rest: 60 }, { n: 12, work: 10, rest: 90 }, { n: 13, work: 10, rest: 90 }, { n: 15, work: 10, rest: 90 }],
+  sprint: { name: 'Sprints', short: 'Sprint', rpe: 9, levels: [{ n: 12, work: 8, rest: 60 }, { n: 12, work: 10, rest: 90 }, { n: 13, work: 10, rest: 90 }, { n: 15, work: 10, rest: 90 }],
     how: 'Pornire din oprire, 100% din prima secundă. Pauză completă: dacă puterea scade mult, te oprești.' },
-  ana: { name: 'Intervale anaerobe', short: 'AnA', rpe: 9, pct: [1.1, 1.15], levels: [{ n: 6, work: 45, rest: 240 }, { n: 6, work: 60, rest: 270 }, { n: 6, work: 90, rest: 300 }],
+  ana: { name: 'Anaerobic Intervals', short: 'AnA', rpe: 9, pct: [1.1, 1.15], levels: [{ n: 6, work: 45, rest: 240 }, { n: 6, work: 60, rest: 270 }, { n: 6, work: 90, rest: 300 }],
     how: 'Fiecare interval pornește la 110% din prag și urcă spre 125–130% până la final, apoi 4–6 min foarte ușor. Nivelurile cărții: 45 s, 1 min, 1 min 30 s.' },
   mlss: { name: 'MLSS+', short: 'MLSS+', rpe: 8, levels: [{ n: 6, sets: 1 }, { n: 8, sets: 2 }, { n: 12, sets: 3 }],
     how: 'Runde de 2 min: 15 s la 130%, 45 s la 105%, 60 s ușor (VT1). Înveți să revii din vârfuri de efort, ca între schimburile de lovituri.' },
-  nt: { name: 'Aproape de prag', short: 'NT', rpe: 7, pct: [0.9, 0.94], levels: [{ n: 4, work: 360, rest: 180 }, { n: 6, work: 360, rest: 180 }, { n: 8, work: 360, rest: 180 }, { n: 10, work: 360, rest: 180 }],
+  nt: { name: 'Near Threshold', short: 'NT', rpe: 7, pct: [0.9, 0.94], levels: [{ n: 4, work: 360, rest: 180 }, { n: 6, work: 360, rest: 180 }, { n: 8, work: 360, rest: 180 }, { n: 10, work: 360, rest: 180 }],
     how: 'Sub prag (90–94%), pauza cât jumătate din interval (cartea: 4, 6, apoi 10 × 1200 m la 90%). Ultimul interval la fel ca primul.' },
-  z2: { name: 'Zona 2 (VT1)', short: 'Zona 2', levels: [{ min: 30 }, { min: 50 }, { min: 85 }],
+  z2: { name: 'Zone 2 (VT1)', short: 'Zone 2', levels: [{ min: 30 }, { min: 50 }, { min: 85 }],
     how: 'Poți vorbi în propoziții. Te oprești dacă pulsul urcă cu 10% la același wattaj (5% dacă mâine e sesiune-cheie).' },
-  lsd: { name: 'Efort lung (LSD)', short: 'LSD', levels: [{ min: 45 }, { min: 60 }, { min: 90 }],
+  lsd: { name: 'Long Slow Distance', short: 'LSD', levels: [{ min: 45 }, { min: 60 }, { min: 90 }],
     how: 'Lung și ușor. Exersezi să estimezi ritmul și distanța. Ziua cu impact pe sol a săptămânii.' },
-  ruck: { name: 'Ruck (marș cu rucsac)', short: 'Ruck', levels: [{ min: 30 }, { min: 50 }, { min: 85 }],
-    how: 'Mers vioi cu rucsacul, la pas de conversație (VT1). Pe deal când poți, în bocanci. Greutatea crește treptat, nu odată cu distanța.' },
 };
 export const MACHINES = {
   air: { name: 'AirBike', power: true },
@@ -125,7 +123,6 @@ export const MACHINES = {
   bike: { name: 'Bicicletă staționară', power: true },
   run: { name: 'Alergare', power: false },
   walk: { name: 'Mers pe bandă înclinată sau drumeție pe deal', power: false },
-  ruck: { name: 'Ruck', power: false },
 };
 
 /* Bodyweight progressions: weekly level = the clean max the athlete should reach that week. Rate adapts at
@@ -215,10 +212,11 @@ export function fightPlan(ph) {
 
 /** Cardio levels for a phase (index into CARDIO[kind].levels); null = the session is skipped that week. */
 export function cardioLevels(ph) {
+  // "hard hard, easy easy": the book's All Rounder keeps each session at one level all year and moves the
+  // thresholds instead (the FTP and the paces rise on their own). Only the very first block starts at level 1.
   if (ph.deload) return { sprint: 0, ana: null, mlss: 0, nt: 0, z2: 0, lsd: 0 };
-  if (ph.block === 4) return { sprint: ph.wib === 3 ? 3 : 2, ana: 1, mlss: 0, nt: 0, z2: 0, lsd: 0 };
   if (ph.block === 1 && ph.cycle === 1) return { sprint: 0, ana: 0, mlss: 0, nt: 0, z2: 0, lsd: 0 };
-  return { sprint: 1, ana: 0, mlss: 1, nt: 1, z2: 1, lsd: 1 };
+  return { sprint: 0, ana: 0, mlss: 1, nt: 1, z2: 0, lsd: 1 };
 }
 
 const S = (id, x) => ({ id, ...x });
@@ -232,9 +230,9 @@ export function buildWeek(ph) {
   const cardio = (kind, machine, x = {}) => (lv[kind] == null ? null : { type: 'cardio', key: `c-${kind}`, kind, machine, level: lv[kind], ...x });
   const fp = fightPlan(ph);
   const fight = (kind) => ({ type: 'fight', key: `f-${kind}`, kind, theme: fp.theme, goal: fp.goal, combos: fp.combos, ...(kind === 'spar' && !ph.deload
-    ? { label: 'Kickboxing · sparring', rounds: ph.block === 1 ? 4 : 6, work: 180, rest: 60, rpe: '8', min: 60, restrict: fp.spar,
+    ? { label: 'Kickboxing · Sparring', rounds: ph.block === 1 ? 4 : 6, work: 180, rest: 60, rpe: '8', min: 60, restrict: fp.spar,
       how: ['10 min încălzire, footwork în afara distanței lui', `2 reprize de sparring cu restricții (${fp.theme.toLowerCase()})`, `${ph.block === 1 ? 2 : 4} reprize de sparring liber la ~80%, cu combinațiile săptămânii`, '3 min lucru / 1 min pauză'] }
-    : { label: 'Kickboxing · tehnică', rounds: ph.deload ? 4 : 6, work: 180, rest: 60, rpe: '7', min: ph.deload ? 45 : 60,
+    : { label: 'Kickboxing · Technique', rounds: ph.deload ? 4 : 6, work: 180, rest: 60, rpe: '7', min: ph.deload ? 45 : 60,
       how: ['10 min footwork: intri și ieși din distanța jab-ului, pivoți pe unghi', 'Reprize la sac sau palmare: o combinație pe repriză (cronometrul ți-o arată), la viteză maximă, revii în gardă', 'Ultima repriză: liber, alegi tu combinațiile', 'Fără circuite de epuizare la final'] }) });
   const lifts = (label, list, rest) => ({ type: 'lifts', key: 'lifts', label, list, rest });
   const bw = (...ids) => ({ type: 'bw', key: 'bw', ids });
@@ -242,7 +240,7 @@ export function buildWeek(ph) {
   const clean = (a) => a.filter(Boolean);
   const sprintLv = lv.sprint;
   return {
-    mon: { title: 'Viteză + Jos (șold)', keystone: true, focus: 'Sprinturi și pliometrie proaspete, apoi forță maximă pe lanțul posterior. Seara intervale anaerobe.',
+    mon: { title: 'Speed · Lower Strength', keystone: true, focus: 'Sprinturi și pliometrie proaspete, apoi forță maximă pe lanțul posterior. Seara intervale anaerobe.',
       am: [drills('speed', 10), cardio('sprint', 'air', { level: sprintLv }), lifts('Forță · jos (șold)', [
         S('trapDl', { ...me, tm: true }),
         hyp('backExt', 8, 12, { ss: 'A' }), hyp('legPress', 8, 12, { ss: 'A' }),
@@ -250,7 +248,7 @@ export function buildWeek(ph) {
         S('slLegPress', { type: 'de', sets: ph.deload ? 2 : 4, min: 4, max: 6, rpe: 7 }),
       ], 180), bw('pullup', 'situp')],
       pm: clean([cardio('ana', 'air')]) },
-    tue: { title: 'Sus (împins) + Kickboxing', focus: 'Împins greu și exploziv dimineața. Seara tehnică de kickboxing, apoi MLSS+ pe rower.',
+    tue: { title: 'Upper Push · Kickboxing', focus: 'Împins greu și exploziv dimineața. Seara tehnică de kickboxing, apoi MLSS+ pe rower.',
       am: [lifts('Forță · sus (împins)', [
         S('pushPress', { ...me, tm: true }),
         S('chestPress', { ...de, tm: true }),
@@ -259,10 +257,10 @@ export function buildWeek(ph) {
         hyp('cableLat', 12, 15),
       ], 150), bw('pushup')],
       pm: clean([fight('tech')]) },
-    wed: { title: 'Agilitate + Zona 2', focus: 'Zi ușoară înaintea sparring-ului: agilitate, abdomen și mobilitate dimineața, Zona 2 seara.',
+    wed: { title: 'Agility · Zone 2', focus: 'Zi ușoară înaintea sparring-ului: agilitate, abdomen și mobilitate dimineața, Zona 2 seara.',
       am: [drills('agility', 15), bw('squatBw', 'situp'), { type: 'mobility', key: 'mob', min: 10 }],
       pm: clean([cardio('z2', 'auto')]) },
-    thu: { title: 'Sus (tras) + Sparring', keystone: true, focus: 'Spate și brațe dimineața. Seara sparring: sesiunea-cheie a săptămânii, o faci odihnit.',
+    thu: { title: 'Upper Pull · Sparring', keystone: true, focus: 'Spate și brațe dimineața. Seara sparring: sesiunea-cheie a săptămânii, o faci odihnit.',
       am: [lifts('Forță · sus (tras)', [
         S('machRow', { ...me, tm: true }),
         hyp('nLatPull', 8, 12),
@@ -270,7 +268,7 @@ export function buildWeek(ph) {
         hyp('rearDelt', 12, 15),
       ], 150), bw('pullup')],
       pm: clean([fight('spar')]) },
-    fri: { title: 'Jos (genunchi) + Prag', focus: 'Forță maximă pe Hack Squat și hipertrofie dimineața. Seara intervale aproape de prag sau MLSS+, alternativ.',
+    fri: { title: 'Lower Strength · Threshold', focus: 'Forță maximă pe Hack Squat și hipertrofie dimineața. Seara intervale aproape de prag sau MLSS+, alternativ.',
       am: [lifts('Forță · jos (genunchi)', [
         S('hackSquat', { ...me, tm: true }),
         hyp('hipThrust', 8, 12, { ss: 'A' }), hyp('legPress', 10, 12, { ss: 'A' }),
@@ -278,16 +276,17 @@ export function buildWeek(ph) {
         S('bulgSplit', { type: 'skill', sets: ph.deload ? 2 : 3, min: 5, max: 8, rpe: 7 }),
       ], 180), bw('pushup', 'situp')],
       pm: clean([ph.week % 2 ? cardio('nt', 'row') : cardio('mlss', 'air')]) },
-    sat: { title: 'Alergare lungă', focus: 'Alergare ușoară și lungă. Intri în alergare cu pași mici: alternezi alergarea cu mersul, iar porțiunile alergate cresc la 2 săptămâni fără dureri.',
+    sat: { title: 'Long Run', focus: 'Alergare ușoară și lungă. Intri în alergare cu pași mici: alternezi alergarea cu mersul, iar porțiunile alergate cresc la 2 săptămâni fără dureri.',
       am: [bw('squatBw')],
       pm: clean([cardio('lsd', 'auto')]) },
-    sun: { title: 'Odihnă', rest: true, focus: 'Fără antrenament: somn, mâncare, mobilitate ușoară dacă vrei.',
+    sun: { title: 'Rest Day', rest: true, focus: 'Fără antrenament: somn, mâncare, mobilitate ușoară dacă vrei.',
       am: [{ type: 'recovery', key: 'rec', items: ['walk', 'flow', 'stretch', 'roll', 'breath'] }], pm: [] },
   };
 }
 
-/* ───────── The book's Selection program (ch. 10), for military selection: carries, rucks light and heavy,
-   sprints from different starts, long runs that practise pace and distance. Squat and sled swapped out. ───────── */
+/* ───────── The book's Selection program (ch. 10), for military selection: carries, sprints from different starts,
+   long runs that practise pace and distance. Squat and sled swapped out; the rucks are VT1 walks and runs, as the
+   athlete does not ruck. ───────── */
 export function buildSelection(ph) {
   const me = meScheme(ph.wib, ph.deload); const de = deScheme(ph.wib, ph.deload);
   const skill = { type: 'skill', sets: 3, reps: 3, pct: 0.75, rpe: 6 };
@@ -300,32 +299,32 @@ export function buildSelection(ph) {
   const bw = (...ids) => ({ type: 'bw', key: 'bw', ids });
   const drills = (kind, min) => ({ type: 'drills', key: `d-${kind}`, kind, min });
   return {
-    mon: { title: 'Cărat + Jos', keystone: true, focus: 'Sprinturi din poziții diferite proaspete, apoi forță pe picioare și cărat.',
-      am: [drills('speed', 10), cardio('sprint', 'air', { level: ph.deload ? 0 : 1 }), lifts('Cărat și jos', [
+    mon: { title: 'Carry · Lower Strength', keystone: true, focus: 'Sprinturi din poziții diferite proaspete, apoi forță pe picioare și cărat.',
+      am: [drills('speed', 10), cardio('sprint', 'air', { level: ph.deload ? 0 : 1, starts: true }), lifts('Cărat și jos', [
         S('trapDl', { ...skill, tm: true }), S('hackSquat', { ...(ph.deload ? skill : me), tm: true }),
         S('splitSquat', { type: 'de', sets: ph.deload ? 2 : 4, min: 4, max: 6, rpe: 7 }), carry('farmer'), hyp('hamCurl', 8, 12),
       ], 180)], pm: [] },
-    tue: { title: 'Sus + capacitate', focus: 'Împins și tras grele, superset cu greutatea corpului, cărat. Seara ruck ușor.',
+    tue: { title: 'Upper Strength · Capacity', focus: 'Împins și tras grele, superset cu greutatea corpului, cărat. Seara mers alert în pantă (VT1).',
       am: [lifts('Sus: forță și capacitate', [
         S('pushPress', { ...(ph.deload ? skill : me), tm: true }), S('machRow', { ...(ph.deload ? skill : me), tm: true }), carry('suitcase'),
       ], 150), bw('pullup', 'pushup')],
-      pm: [cardio('ruck', 'ruck', { level: ph.deload ? 0 : 0, load: 'light' })] },
-    wed: { title: 'Accesorii + Pliometrie', focus: 'Sesiune scurtă: șold tehnic, efort dinamic, abdomen și agilitate. Seara prag.',
+      pm: [cardio('z2', 'walk', { level: 0 })] },
+    wed: { title: 'Accessory · Plyometrics', focus: 'Sesiune scurtă: șold tehnic, efort dinamic, abdomen și agilitate. Seara prag.',
       am: [drills('agility', 12), lifts('Accesorii', [S('kbSwing', { type: 'de', sets: 4, min: 8, max: 10, rpe: 7 }), S('rdl', { type: 'skill', sets: 3, min: 5, max: 8, rpe: 7 })], 120), bw('situp')],
       pm: [ph.deload ? cardio('mlss', 'row', { level: 0 }) : cardio('nt', 'row')] },
-    thu: { title: 'Kickboxing tehnică', focus: 'Ziua fără forță din Selection. Tehnică de luptă seara, fără epuizare.',
+    thu: { title: 'Kickboxing Technique', focus: 'Ziua fără forță din Selection. Tehnică de luptă seara, fără epuizare.',
       am: [{ type: 'mobility', key: 'mob', min: 15 }],
-      pm: [{ type: 'fight', key: 'f-tech', kind: 'tech', label: 'Kickboxing · tehnică', rounds: 5, work: 180, rest: 60, rpe: '7', min: 50, theme: fightPlan(ph).theme, goal: fightPlan(ph).goal, combos: fightPlan(ph).combos,
+      pm: [{ type: 'fight', key: 'f-tech', kind: 'tech', label: 'Kickboxing · Technique', rounds: 5, work: 180, rest: 60, rpe: '7', min: 50, theme: fightPlan(ph).theme, goal: fightPlan(ph).goal, combos: fightPlan(ph).combos,
         how: ['10 min footwork', 'Reprize la sac: o combinație pe repriză', 'Fără circuite de epuizare'] }] },
-    fri: { title: 'Șold + capacitate', focus: 'Ridicare grea de jos, cărat cu sacul, hipertrofie. Seara ruck greu.',
+    fri: { title: 'Lower Hinge · Capacity', focus: 'Ridicare grea de jos, cărat cu sacul, hipertrofie. Seara Zona 2.',
       am: [drills('speed', 8), lifts('Șold și capacitate', [
         S('trapDl', { ...(ph.deload ? de : me), tm: true }), S('backExt', { type: 'de', sets: 4, min: 6, max: 8, rpe: 7 }), carry('sandbag'),
         hyp('legPress', 8, 12, { ss: 'A' }), hyp('machBackExt', 10, 12, { ss: 'A' }),
       ], 180)],
-      pm: [cardio('ruck', 'ruck', { level: ph.deload ? 0 : 1, load: 'heavy' })] },
-    sat: { title: 'Efort lung', focus: 'Alergare lungă ușoară (alternată cu mers la început). Exersezi estimarea ritmului și a distanței: ghicești, apoi verifici pe ceas.',
+      pm: [cardio('z2', 'auto', { level: 0 })] },
+    sat: { title: 'Long Run', focus: 'Alergare lungă ușoară (alternată cu mers la început). Exersezi estimarea ritmului și a distanței: ghicești, apoi verifici pe ceas.',
       am: [], pm: [cardio('lsd', 'auto', { level: ph.deload ? 0 : 1 })] },
-    sun: { title: 'Odihnă', rest: true, focus: 'Fără antrenament: somn, mâncare, mobilitate ușoară dacă vrei.',
+    sun: { title: 'Rest Day', rest: true, focus: 'Fără antrenament: somn, mâncare, mobilitate ușoară dacă vrei.',
       am: [{ type: 'recovery', key: 'rec', items: ['walk', 'flow', 'stretch', 'roll', 'breath'] }], pm: [] },
   };
 }
@@ -341,29 +340,29 @@ export function buildRunner(ph) {
   const drills = (kind, min) => ({ type: 'drills', key: `d-${kind}`, kind, min });
   return {
     mon: { title: 'MLSS+', focus: 'Sesiune scurtă de prag cu vârfuri.', am: [], pm: [cardio('mlss', 'auto')] },
-    tue: { title: 'Echilibru + exploziv', focus: 'Două exerciții de pliometrie, apoi picioare pe un picior, tehnic și rapid. Seara Zona 2.',
+    tue: { title: 'Balance · Power', focus: 'Două exerciții de pliometrie, apoi picioare pe un picior, tehnic și rapid. Seara Zona 2.',
       am: [drills('speed', 12), lifts('Echilibru dinamic', [S('bulgSplit', skill), S('slLegPress', { type: 'de', sets: 3, min: 4, max: 6, rpe: 7 }), S('rdl', { type: 'de', sets: 3, min: 5, max: 6, rpe: 7 })], 120)],
       pm: [cardio('z2', 'auto')] },
-    wed: { title: 'Sus + abdomen · prag dublu', keystone: true, focus: 'Două sesiuni scurte de prag (~30 min fiecare), dimineața și seara: calitate, nu volum.',
+    wed: { title: 'Upper Body · Double Threshold', keystone: true, focus: 'Două sesiuni scurte de prag (~30 min fiecare), dimineața și seara: calitate, nu volum.',
       am: [drills('agility', 8), cardio('nt', 'auto', { level: 0 }), lifts('Sus și abdomen', [hyp('seatedDb', 8, 10, { ss: 'A' }), hyp('krocRow', 8, 10, { ss: 'A' }), hyp('chestPress', 8, 12, { ss: 'B' }), hyp('nLatPull', 8, 12, { ss: 'B' })], 90), { type: 'bw', key: 'bw', ids: ['situp'] }],
       pm: [cardio('nt', 'row', { level: 0 })] },
-    thu: { title: 'Zona 2 + tehnică', focus: 'Alergare ușoară; seara kickboxing tehnic, scurt.',
-      am: [cardio('z2', 'auto')], pm: [{ type: 'fight', key: 'f-tech', kind: 'tech', label: 'Kickboxing · tehnică', rounds: 4, work: 180, rest: 60, rpe: '6', min: 40, theme: fightPlan(ph).theme, goal: fightPlan(ph).goal, combos: fightPlan(ph).combos.slice(0, 3), how: ['Doar tehnică, fără sparring în luna de alergare'] }] },
-    fri: { title: 'Corp întreg', focus: 'Pliometrie, picioare tehnic în superset, apoi brațe și umeri.',
+    thu: { title: 'Zone 2 · Technique', focus: 'Alergare ușoară; seara kickboxing tehnic, scurt.',
+      am: [cardio('z2', 'auto')], pm: [{ type: 'fight', key: 'f-tech', kind: 'tech', label: 'Kickboxing · Technique', rounds: 4, work: 180, rest: 60, rpe: '6', min: 40, theme: fightPlan(ph).theme, goal: fightPlan(ph).goal, combos: fightPlan(ph).combos.slice(0, 3), how: ['Doar tehnică, fără sparring în luna de alergare'] }] },
+    fri: { title: 'Full Body', focus: 'Pliometrie, picioare tehnic în superset, apoi brațe și umeri.',
       am: [drills('speed', 10), lifts('Corp întreg', [S('splitSquat', { ...skill, ss: 'A' }), S('backExt', { ...skill, ss: 'A' }), hyp('cableLat', 12, 15, { ss: 'B' }), hyp('rearDelt', 12, 15, { ss: 'B' })], 90)], pm: [] },
-    sat: { title: 'Alergare lungă', focus: 'Efortul lung al săptămânii, ușor.', am: [], pm: [cardio('lsd', 'auto', { level: ph.deload ? 0 : 2 })] },
-    sun: { title: 'Odihnă', rest: true, focus: 'Fără antrenament.', am: [{ type: 'recovery', key: 'rec', items: ['walk', 'flow', 'stretch', 'roll', 'breath'] }], pm: [] },
+    sat: { title: 'Long Run', focus: 'Efortul lung al săptămânii, ușor.', am: [], pm: [cardio('lsd', 'auto', { level: ph.deload ? 0 : 2 })] },
+    sun: { title: 'Rest Day', rest: true, focus: 'Fără antrenament.', am: [{ type: 'recovery', key: 'rec', items: ['walk', 'flow', 'stretch', 'roll', 'breath'] }], pm: [] },
   };
 }
 export const PROGRAMS = {
   allround: { name: 'The All Rounder', short: 'All Rounder', lead: 'Pentru progres peste tot: forță, masă, viteză, anduranță și luptă. Programul de bază, tot anul.', build: buildWeek },
-  selection: { name: 'Selection', short: 'Selection', lead: 'Pentru selecții militare: cărat, ruck ușor și greu, sprinturi din poziții diferite, alergare lungă.', build: buildSelection },
+  selection: { name: 'Selection', short: 'Selection', lead: 'Pentru selecții militare: cărat, sprinturi din poziții diferite, alergare lungă cu estimarea ritmului, circuite de cărat aproape de selecție.', build: buildSelection },
   runner: { name: 'The Runner (pivot)', short: 'The Runner', lead: 'O lună înaintea unei curse de alergare: alergarea pe primul loc, forța doar o susține.', build: buildRunner },
 };
 export const buildProgram = (ph, id) => (PROGRAMS[id] || PROGRAMS.allround).build(ph);
 
 /** The easy day that replaces a hard one when the morning heart rate is up two days running. */
-export const EASY_DAY = { title: 'Zona 2 ușoară', easy: true, focus: 'Pulsul de dimineață e crescut două zile la rând: corpul nu s-a refăcut. Azi doar Zona 2 pe bicicletă.',
+export const EASY_DAY = { title: 'Easy Zone 2', easy: true, focus: 'Pulsul de dimineață e crescut două zile la rând: corpul nu s-a refăcut. Azi doar Zona 2 pe bicicletă.',
   am: [], pm: [{ type: 'cardio', key: 'c-z2', kind: 'z2', machine: 'bike', level: 0 }] };
 
 export const RULES = [
@@ -388,6 +387,9 @@ export const RULES = [
   ['Hipertrofia, socoteala', 'o serie la 1 repetare în rezervă are ~4 repetări eficiente. Ținta: 32–48 pe grupă pe săptămână, maximum 70–80. 6–8 serii pe sesiune, 8–10 repetări.'],
   ['Menținerea', 'când crește alt sport (o cursă, o selecție), ~⅓ din volumul de forță, o dată pe săptămână, ajunge ca să păstrezi; viteza și tehnica rămân.'],
   ['Accidentările', 'dacă alergarea doare, schimbi pe bicicletă sau rower: aceeași inimă, alt impact.'],
+  ['Greul greu, ușorul ușor', 'nivelul fiecărei sesiuni de cardio rămâne cel din tabel; progresul vine din praguri (wați și ritmuri), nu din mai multe intervale sau minute.'],
+  ['Pliometria', 'cel mult 3–4 exerciții pe zi, din trei familii: sărituri și skipping, contact cu solul, viteza picioarelor. La mijlocul săptămânii 1–3, schimbate de la o săptămână la alta.'],
+  ['Masă și forță', 'aparatele și exercițiile sprijinite pentru masă musculară, exercițiile compuse pentru forță.'],
 ];
 
 /* What HYBRID adds on top of the book: thresholds and schedules the book leaves open. Shown apart, so nothing
@@ -400,8 +402,10 @@ export const ADDED = [
   ['Taperul', 'ultimele 7 zile dinaintea unui test devin descărcare.'],
   ['HRV', 'media pe 4 dimineți, sub 90% scade pregătirea cu 6 puncte.'],
   ['Calitatea seriei', 'antrenorul semnalează 2 repetări pierdute sau RPE +2 între prima și ultima serie grea.'],
-  ['Ruck-ul', 'greutatea crește cu 1 kg (ușor) sau 2,5 kg (greu) la 2 săptămâni fără dureri; cartea cere doar progresie.'],
-  ['Menținerea automată', 'hipertrofia scade spre ⅓ în ultimele 12 săptămâni dinaintea unei curse sau selecții.'],
+  ['Primul bloc', 'cardio la nivelul 1 în primele 4 săptămâni, apoi nivelurile din tabelul cărții.'],
+  ['Menținerea o dată pe săptămână', 'în ultimele ~6 săptămâni dinaintea cursei, hipertrofia rămâne doar în prima zi de sus și prima de jos.'],
+  ['Ritmul la greutatea țintă', 'estimat cu aceeași putere aerobă: viteza crește invers proporțional cu greutatea. Calculul e al aplicației.'],
+  ['Medley-ul', 'în ultimele 6 săptămâni dinaintea unei selecții, miercuri primește un circuit de cărat. Cartea spune doar „aproape de selecție”.'],  ['Menținerea automată', 'hipertrofia scade spre ⅓ în ultimele 12 săptămâni dinaintea unei curse sau selecții.'],
 ];
 
 export const SOURCE = 'Alex Viada, „The Ultimate Hybrid Athlete” (2025): programele „The All Rounder” (p443–446), „Selection” și „The Runner”, pivotul „The Speed Solution” (p447–450), regulile din capitolele 4–5 și pretestele din capitolul 8. Adaptat pentru tine: Hack Squat în loc de genuflexiuni cu bara, aparat de piept în loc de împins cu bara, pushdown în loc de skull crushers, fără sanie, fără aterizări peste 120 kg; alergarea intră treptat, cu mers.';
