@@ -499,7 +499,7 @@ test('calves, as in Viada (p336, p339): seated on Monday, standing on Friday, lo
 test('Hybrid365 on the upper and lower days, with its own sets and reps', () => {
   const W = weekPlan(mk(), day(6));
   const list = (k) => blocksOf(W[k]).find((b) => b.type === 'lifts').list;
-  const lower = ['hackSquat', 'rdl', 'legPress', 'legExt', 'hipThrust', 'hamCurl'];
+  const lower = ['hackSquat', 'legPress', 'rdl', 'legExt', 'hipThrust', 'hamCurl'];
   for (const k of ['mon', 'fri']) assert.deepEqual(list(k).map((x) => x.id).filter((id) => lower.includes(id)), lower);
   assert.deepEqual(list('tue').map((x) => x.id).sort(), ['bbCurl', 'csRow', 'declinePress', 'hammerPress', 'pecDeck', 'pushPress', 'triPush', 'triRope', 'wPull'].sort());
   assert.deepEqual(list('thu').map((x) => x.id), ['wPull', 'hammerPress', 'pecDeck', 'csRow', 'seatedDb', 'facePull', 'dbLat', 'triRope', 'altCurl', 'cableCrunch']);
