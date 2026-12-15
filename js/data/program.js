@@ -256,7 +256,7 @@ export function buildWeek(ph) {
   const h = (id, sets, min, max, main = false) => S(id, { type: main ? 'str' : 'hyp', h365: true, sets: ph.deload ? Math.max(2, Math.ceil(sets / 2)) : sets, min, max, rpe: main ? 8.5 : 9 });
   const h365Lower = (calf) => [
     h('hackSquat', 4, 4, 6, true), h('rdl', 4, 6, 8, true), h('legExt', 3, 8, 10), h('hipThrust', 3, 8, 10),
-    h('legPress', 3, 10, 12), h('hamCurl', 3, 10, 12), h(calf, 3, 12, 15),
+    h('legPress', 4, 6, 8, true), h('hamCurl', 3, 10, 12), h(calf, 3, 12, 15),
   ];
   return {
     mon: { title: 'Speed · Lower Body', keystone: true, focus: 'Sprinturi și pliometrie proaspete, apoi Lower Body din Hybrid365: Hack Squat și RDL grele, apoi hipertrofie. Seara intervale anaerobe.',

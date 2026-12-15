@@ -499,12 +499,14 @@ test('calves, as in Viada (p336, p339): seated on Monday, standing on Friday, lo
 test('Hybrid365 on the upper and lower days, with its own sets and reps', () => {
   const W = weekPlan(mk(), day(6));
   const list = (k) => blocksOf(W[k]).find((b) => b.type === 'lifts').list;
-  const lower = ['hackSquat', 'rdl', 'legExt', 'hipThrust', 'legPress', 'hamCurl'];
+  const lower = ['hackSquat', 'rdl', 'legPress', 'legExt', 'hipThrust', 'hamCurl'];
   for (const k of ['mon', 'fri']) assert.deepEqual(list(k).map((x) => x.id).filter((id) => lower.includes(id)), lower);
   assert.deepEqual(list('tue').map((x) => x.id).sort(), ['bbCurl', 'csRow', 'declinePress', 'hammerPress', 'pecDeck', 'pushPress', 'triPush', 'triRope', 'wPull'].sort());
   assert.deepEqual(list('thu').map((x) => x.id), ['wPull', 'hammerPress', 'pecDeck', 'csRow', 'seatedDb', 'facePull', 'dbLat', 'triRope', 'altCurl', 'cableCrunch']);
   const pec = list('thu').find((x) => x.id === 'pecDeck');
   assert.deepEqual([pec.sets, pec.min, pec.max], [4, 12, 15]);
   assert.equal(list('mon').find((x) => x.id === 'hackSquat').sets, 4);
+  const lp = list('fri').find((x) => x.id === 'legPress');
+  assert.deepEqual([lp.type, lp.sets, lp.min, lp.max], ['str', 4, 6, 8]);
   assert.equal(allLifts(buildWeek(ph(4))).find((x) => x.id === 'hackSquat').sets, 2);
 });
