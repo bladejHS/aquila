@@ -264,7 +264,7 @@ export function buildWeek(ph) {
       pm: clean([cardio('ana', 'air')]) },
     tue: { title: 'Upper Strength + Power · Kickboxing', focus: 'Upper Body din Hybrid365 dimineața: Decline Press, Weighted Pull Up și Push Press grele și explozive. Seara tehnică de kickboxing.',
       am: [lifts('Upper Body · Strength + Power (Hybrid365)', [
-        h('declinePress', 5, 3, 5, true), h('wPull', 4, 4, 6, true), h('hammerPress', 4, 6, 8), h('csRow', 4, 6, 8),
+        h('declinePress', 5, 3, 5, true), h('wPull', 4, 4, 6, true), h('hammerPress', 4, 6, 8), h('pecDeck', 4, 12, 15), h('csRow', 4, 6, 8),
         h('pushPress', 4, 3, 5, true), h('triPush', 3, 10, 12), h('bbCurl', 3, 8, 10), h('triRope', 3, 10, 12),
       ], 90), bw('pushup')],
       pm: clean([fight('tech')]) },
@@ -273,7 +273,7 @@ export function buildWeek(ph) {
       pm: clean([cardio('z2', 'auto')]) },
     thu: { title: 'Upper Body · Sparring', keystone: true, focus: 'Upper Body din Hybrid365 dimineața: tracțiuni cu lest, piept, spate, umeri, brațe și abdomen. Seara sparring, sesiunea-cheie a săptămânii.',
       am: [lifts('Upper Body (Hybrid365)', [
-        h('wPull', 4, 5, 8, true), h('pecDeck', 4, 12, 15), h('csRow', 4, 8, 10), h('seatedDb', 3, 8, 10),
+        h('wPull', 4, 5, 8, true), h('hammerPress', 4, 6, 8), h('pecDeck', 4, 12, 15), h('csRow', 4, 8, 10), h('seatedDb', 3, 8, 10),
         h('facePull', 3, 12, 15), h('dbLat', 3, 12, 15), h('triRope', 3, 10, 12), h('altCurl', 3, 10, 12),
         h('cableCrunch', 3, 12, 15),
       ], 90), bw('pullup')],
