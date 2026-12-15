@@ -235,6 +235,8 @@ export function cardioLevels(ph) {
 }
 
 const S = (id, x) => ({ id, ...x });
+/** Triceps, biceps and shoulders, overhead presses included: the lifts that keep Hybrid365's volume. */
+export const armsOrShoulders = (id) => ['tri', 'bi', 'delt'].includes(EX[id]?.grp) || /^umeri\b/.test(EX[id]?.muscle ?? '');
 
 /** The week for a macrocycle position ph = { cycle, block, week, wib, deload }. */
 export function buildWeek(ph) {
@@ -251,9 +253,14 @@ export function buildWeek(ph) {
   const drills = (kind, min) => ({ type: 'drills', key: `d-${kind}`, kind, min });
   const clean = (a) => a.filter(Boolean);
   const sprintLv = lv.sprint;
-  // Hybrid365's sets and reps, whole (the athlete's choice, 2026-12-15): main lifts at 1–2 in reserve, the rest by
-  // reps first, then weight. The deload week halves the sets.
-  const h = (id, sets, min, max, main = false) => S(id, { type: main ? 'str' : 'hyp', h365: true, sets: ph.deload ? Math.max(2, Math.ceil(sets / 2)) : sets, min, max, rpe: main ? 8.5 : 9 });
+  // Hybrid365's exercises with Viada's low-set dosing (the athlete, 2026-12-15): heavy lifts 3 sets without grind,
+  // hypertrophy 2 hard sets at 8–10 reps inside the session cap (p129–130). Triceps, biceps and shoulders keep
+  // Hybrid365's own sets and reps, outside the cap, by the athlete's choice. The deload week halves the sets.
+  const h = (id, sets, min, max, main = false) => {
+    const full = armsOrShoulders(id);
+    const n = full ? sets : main ? 3 : 2;
+    return S(id, { type: main ? 'str' : 'hyp', ...(full ? { h365: true } : {}), sets: ph.deload ? Math.max(2, Math.ceil(n / 2)) : n, min, max, rpe: main ? 8 : 9 });
+  };
   const h365Lower = (calf) => [
     h('hackSquat', 4, 4, 6, true), h('legPress', 4, 6, 8, true), h('rdl', 4, 6, 8, true), h('legExt', 3, 8, 10),
     h('hipThrust', 3, 8, 10), h('hamCurl', 3, 10, 12), h(calf, 3, 12, 15),

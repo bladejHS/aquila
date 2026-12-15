@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { blank, migrate } from '../js/engine/store.js';
-import { buildWeek, buildSelection, EX, CARDIO, DAY_KEYS } from '../js/data/program.js';
+import { armsOrShoulders, buildWeek, buildSelection, EX, CARDIO, DAY_KEYS } from '../js/data/program.js';
 import { phase, dayFor, blocksOf, liftTarget, tmInfo, tmFromSet, bwLevel, bwTarget, cardioTarget, ftpInfo, plyoLevel, rhrCheck, runStage, runInfo, budget, hrvCheck, deloadSuggest, weekPlan } from '../js/engine/engine.js';
 import { swapOptions } from '../js/data/program.js';
 import { coachReview } from '../js/engine/coach.js';
@@ -503,10 +503,22 @@ test('Hybrid365 on the upper and lower days, with its own sets and reps', () => 
   for (const k of ['mon', 'fri']) assert.deepEqual(list(k).map((x) => x.id).filter((id) => lower.includes(id)), lower);
   assert.deepEqual(list('tue').map((x) => x.id).sort(), ['bbCurl', 'csRow', 'declinePress', 'hammerPress', 'pecDeck', 'pushPress', 'triPush', 'triRope', 'wPull'].sort());
   assert.deepEqual(list('thu').map((x) => x.id), ['wPull', 'hammerPress', 'pecDeck', 'csRow', 'seatedDb', 'facePull', 'dbLat', 'triRope', 'altCurl', 'cableCrunch']);
-  const pec = list('thu').find((x) => x.id === 'pecDeck');
-  assert.deepEqual([pec.sets, pec.min, pec.max], [4, 12, 15]);
-  assert.equal(list('mon').find((x) => x.id === 'hackSquat').sets, 4);
-  const lp = list('fri').find((x) => x.id === 'legPress');
-  assert.deepEqual([lp.type, lp.sets, lp.min, lp.max], ['str', 4, 6, 8]);
+  const pick = (k, id) => list(k).find((x) => x.id === id);
+  const lp = pick('fri', 'legPress');
+  assert.deepEqual([lp.type, lp.sets, lp.min, lp.max], ['str', 3, 6, 8]);
   assert.equal(allLifts(buildWeek(ph(4))).find((x) => x.id === 'hackSquat').sets, 2);
+});
+
+test('Viada\'s low sets everywhere but triceps, biceps and shoulders, which keep Hybrid365\'s volume', () => {
+  const W = weekPlan(mk(), day(6));
+  const pick = (k, id) => blocksOf(W[k]).find((b) => b.type === 'lifts').list.find((x) => x.id === id);
+  const pec = pick('thu', 'pecDeck');
+  assert.deepEqual([pec.sets, pec.min, pec.max], [2, 8, 10]);
+  assert.equal(pick('mon', 'hackSquat').sets, 3);
+  assert.equal(pick('mon', 'legExt').sets, 2);
+  for (const [k, id, sets] of [['tue', 'triPush', 3], ['tue', 'bbCurl', 3], ['thu', 'dbLat', 3], ['thu', 'facePull', 3], ['thu', 'seatedDb', 3], ['tue', 'pushPress', 4]]) {
+    assert.equal(pick(k, id).sets, sets, id);
+    assert.ok(armsOrShoulders(id), id);
+  }
+  assert.ok(!armsOrShoulders('pecDeck') && !armsOrShoulders('csRow'));
 });
