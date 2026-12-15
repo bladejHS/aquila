@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { blank, migrate } from '../js/engine/store.js';
-import { buildWeek, EX, CARDIO, DAY_KEYS } from '../js/data/program.js';
+import { buildWeek, buildSelection, EX, CARDIO, DAY_KEYS } from '../js/data/program.js';
 import { phase, dayFor, blocksOf, liftTarget, tmInfo, tmFromSet, bwLevel, bwTarget, cardioTarget, ftpInfo, plyoLevel, rhrCheck, runStage, runInfo, budget, hrvCheck, deloadSuggest, weekPlan } from '../js/engine/engine.js';
 import { swapOptions } from '../js/data/program.js';
 import { coachReview } from '../js/engine/coach.js';
@@ -37,30 +37,30 @@ test('athlete restrictions: no barbell squat, no bench, no skull crushers, dumbb
   for (const w of [1, 4, 6, 14]) {
     const ids = allLifts(buildWeek(ph(w))).map((x) => x.id);
     for (const bad of ['bench', 'cgBench', 'backSquat', 'squat', 'triOh', 'skull']) assert.ok(!ids.includes(bad));
-    assert.ok(ids.includes('hackSquat') && ids.includes('machRow') && !ids.includes('tbarRow'));
+    assert.ok(ids.includes('hackSquat') && ids.includes('wPull') && !ids.includes('tbarRow'));
   }
   for (const [id, e] of Object.entries(EX)) assert.ok(['bb', 'db', 'mc', 'cb', 'bw'].includes(e.kind), id);
 });
 
 test('deload week swaps ME for SKILL and drops the anaerobic intervals', () => {
-  const W = buildWeek(ph(4)); const trap = allLifts(W).find((x) => x.id === 'trapDl');
-  assert.equal(trap.type, 'skill'); assert.equal(trap.pct, 0.75);
-  assert.ok(!W.mon.pm.some((b) => b.kind === 'ana'));
-  const W2 = buildWeek(ph(2)); assert.equal(allLifts(W2).find((x) => x.id === 'trapDl').pct, 0.88);
+  const hack = (w) => allLifts(buildSelection(ph(w))).find((x) => x.id === 'hackSquat');
+  assert.equal(hack(4).type, 'skill'); assert.equal(hack(4).pct, 0.75);
+  assert.ok(!buildWeek(ph(4)).mon.pm.some((b) => b.kind === 'ana'));
+  assert.equal(hack(2).pct, 0.88);
 });
 
 test('TM: calibration first, then percentages; it rises after a clean block', () => {
-  const s = mk(); const slot = allLifts(buildWeek(ph(1))).find((x) => x.id === 'trapDl');
+  const s = mk(); const slot = allLifts(buildSelection(ph(1))).find((x) => x.id === 'hackSquat');
   assert.ok(liftTarget(s, slot, day(1)).calib);
   assert.equal(tmFromSet(150, 5), 165);
-  s.tm.push({ date: day(1, -3), ex: 'trapDl', value: 160 });
+  s.tm.push({ date: day(1, -3), ex: 'hackSquat', value: 160 });
   assert.equal(liftTarget(s, slot, day(1)).w, 135);
   for (const w of [1, 2, 3]) {
-    const p = allLifts(buildWeek(ph(w))).find((x) => x.id === 'trapDl');
-    s.sessions.push({ id: String(w), date: day(w), day: 'mon', done: true, lifts: { trapDl: { plan: { type: 'me', sets: p.sets, reps: p.reps, rpe: p.rpe }, sets: Array.from({ length: p.sets }, () => ({ w: 140, r: p.reps, rpe: 8, done: true })) } } });
+    const p = allLifts(buildSelection(ph(w))).find((x) => x.id === 'hackSquat');
+    s.sessions.push({ id: String(w), date: day(w), day: 'mon', done: true, lifts: { hackSquat: { plan: { type: 'me', sets: p.sets, reps: p.reps, rpe: p.rpe }, sets: Array.from({ length: p.sets }, () => ({ w: 140, r: p.reps, rpe: 8, done: true })) } } });
   }
-  assert.equal(tmInfo(s, 'trapDl', day(5)).tm, 165);
-  assert.equal(tmInfo(s, 'trapDl', day(3)).tm, 160);
+  assert.equal(tmInfo(s, 'hackSquat', day(5)).tm, 165);
+  assert.equal(tmInfo(s, 'hackSquat', day(3)).tm, 160);
 });
 
 test('hypertrophy: reps first, then load; dumbbells stop at 30 kg', () => {
@@ -168,7 +168,7 @@ import { buildFeed } from '../js/engine/feed.js';
 
 test('feed for NUTRIX: planned days in its kinds, partly done lifting counts in proportion', () => {
   const s = mk(); const mon = day(3); const now = parseIso(day(3, 1)).getTime() + 20 * 3600e3;
-  s.sessions.push({ id: 'm', day: 'mon', date: mon, lifts: { trapDl: { sets: [{ done: true, rpe: 8 }, { done: true, rpe: 9 }, { done: false }] } }, cardio: { ana: { done: true, min: 30 } }, bw: {}, fight: {}, drills: {} });
+  s.sessions.push({ id: 'm', day: 'mon', date: mon, lifts: { hackSquat: { sets: [{ done: true, rpe: 8 }, { done: true, rpe: 9 }, { done: false }] } }, cardio: { ana: { done: true, min: 30 } }, bw: {}, fight: {}, drills: {} });
   const f = buildFeed(s, now);
   assert.equal(Object.keys(f.days).length, 28);
   const monPlan = f.days[mon].sessions;
@@ -273,7 +273,7 @@ test('movement key: swaps stay in the pattern, heavy slots only to primary or br
   assert.ok(!swapOptions('trapDl', true).includes('rdl'));
   assert.ok(swapOptions('trapDl', false).includes('rdl'));
   for (const k of Object.keys(EX)) assert.ok(!/bench|skull|front squat|back squat|box squat/i.test(EX[k].name), k);
-  const s = mk(); s.swaps.trapDl = 'sumoDl';
+  const s = mk(); s.settings.program = 'selection'; s.swaps.trapDl = 'sumoDl';
   const W = weekPlan(s, day(2)); const ids = blocksOf(W.mon).filter((b) => b.type === 'lifts').flatMap((b) => b.list);
   const sumo = ids.find((x) => x.id === 'sumoDl'); assert.ok(sumo && sumo.orig === 'trapDl' && sumo.tm);
   assert.ok(liftTarget(s, sumo, day(2)).calib, 'a new heavy lift starts with calibration');
@@ -305,7 +305,7 @@ test('early light week: two fatigue signals suggest it, accepting it makes the w
 });
 
 test('coach: dropping reps on heavy sets is a quality warning; strength before sprints gets the potentiation tip', () => {
-  const s = mk(); const d = day(2); const D = dayFor(s, d);
+  const s = mk(); s.settings.program = 'selection'; const d = day(2); const D = dayFor(s, d);
   const me = blocksOf(D).find((b) => b.type === 'lifts').list.find((x) => x.type === 'me');
   const t0 = parseIso(d).getTime() + 8 * 3600e3;
   s.sessions.push({ id: 'q', day: 'mon', date: d, lifts: { [me.id]: { plan: { type: 'me' }, sets: [{ done: true, w: 100, r: 4, rpe: 8, at: t0 }, { done: true, w: 100, r: 3, rpe: 8.5, at: t0 + 2e5 }, { done: true, w: 100, r: 2, rpe: 9, at: t0 + 4e5 }] } }, cardio: { sprint: { done: true, at: t0 + 9e5 } }, bw: {}, fight: {}, drills: {} });
@@ -348,7 +348,7 @@ test('benchmark: same watts, 5 bpm lower and no harder raises the threshold 3%; 
   assert.equal(benchVerdict(prev, { watts: 190, hr: 167, rpe: 8, all: true }).k, 'tired');
 });
 
-import { buildSelection, buildRunner, PROGRAMS } from '../js/data/program.js';
+import { buildRunner, PROGRAMS } from '../js/data/program.js';
 import { maintenanceFactor, strengthDose, outputs, talkTestPhases, orderSession, liftTitle, HYP_MAX_SETS } from '../js/engine/engine.js';
 import { hypReps } from '../js/engine/readiness.js';
 
@@ -414,7 +414,7 @@ test('every session: at most 8 hypertrophy sets at 8–10 reps; speed and heavy 
     const D = weekPlan(s, day(w))[k];
     for (const part of [D.am, D.pm]) {
       for (const b of part.filter((x) => x.type === 'lifts')) {
-        const thigh = b.list.filter((x) => x.type === 'hyp' && EX[x.id].grp !== 'calf');
+        const thigh = b.list.filter((x) => x.type === 'hyp' && !x.h365 && EX[x.id].grp !== 'calf');
         assert.ok(thigh.reduce((a, x) => a + x.sets, 0) <= HYP_MAX_SETS, `${k} hyp sets`);
         assert.ok(thigh.every((x) => x.min === 8 && x.max === 10));
         const firstHyp = b.list.findIndex((x) => x.type === 'hyp'); if (firstHyp >= 0) assert.ok(b.list.slice(firstHyp).every((x) => x.type === 'hyp'), `${k} order`);
@@ -439,7 +439,7 @@ test('maintenance: in the last weeks before a long race hypertrophy stays on one
   const W = weekPlan(s, day(11, 0));
   const daysWithHyp = DAY_KEYS.filter((k) => blocksOf(W[k]).some((b) => b.type === 'lifts' && b.list.some((x) => x.type === 'hyp')));
   assert.ok(daysWithHyp.length <= 2, daysWithHyp.join());
-  assert.ok(DAY_KEYS.some((k) => blocksOf(W[k]).some((b) => b.type === 'lifts' && b.list.some((x) => x.type === 'me'))));
+  assert.ok(DAY_KEYS.some((k) => blocksOf(W[k]).some((b) => b.type === 'lifts' && b.list.some((x) => x.type === 'str'))));
 });
 
 test('running intervals as the book prints them: sprints in metres, NT as 1200 m at 90%', () => {
@@ -491,7 +491,20 @@ test('calves, as in Viada (p336, p339): seated on Monday, standing on Friday, lo
   const s = mk();
   const W = weekPlan(s, day(6));
   const lift = (k, id) => blocksOf(W[k]).find((b) => b.type === 'lifts').list.find((x) => x.id === id);
-  assert.deepEqual([lift('mon', 'calfSeat').min, lift('mon', 'calfSeat').max], [15, 20]);
-  assert.deepEqual([lift('fri', 'calfBb').min, lift('fri', 'calfBb').max], [8, 12]);
+  assert.deepEqual([lift('mon', 'calfSeat').min, lift('mon', 'calfSeat').max], [12, 15]);
+  assert.deepEqual([lift('fri', 'calfBb').min, lift('fri', 'calfBb').max], [12, 15]);
   assert.deepEqual(swapOptions('calfBb', false).sort(), ['calfDb', 'calfSeat']);
+});
+
+test('Hybrid365 on the upper and lower days, with its own sets and reps', () => {
+  const W = weekPlan(mk(), day(6));
+  const list = (k) => blocksOf(W[k]).find((b) => b.type === 'lifts').list;
+  const lower = ['hackSquat', 'rdl', 'legExt', 'hipThrust', 'legPress', 'hamCurl'];
+  for (const k of ['mon', 'fri']) assert.deepEqual(list(k).map((x) => x.id).filter((id) => lower.includes(id)), lower);
+  assert.deepEqual(list('tue').map((x) => x.id).sort(), ['bbCurl', 'csRow', 'declinePress', 'hammerPress', 'pushPress', 'triPush', 'triRope', 'wPull'].sort());
+  assert.deepEqual(list('thu').map((x) => x.id), ['wPull', 'pecDeck', 'csRow', 'seatedDb', 'facePull', 'dbLat', 'triRope', 'altCurl', 'cableCrunch']);
+  const pec = list('thu').find((x) => x.id === 'pecDeck');
+  assert.deepEqual([pec.sets, pec.min, pec.max], [4, 12, 15]);
+  assert.equal(list('mon').find((x) => x.id === 'hackSquat').sets, 4);
+  assert.equal(allLifts(buildWeek(ph(4))).find((x) => x.id === 'hackSquat').sets, 2);
 });

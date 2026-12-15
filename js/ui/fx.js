@@ -91,7 +91,7 @@ export function expandFrom(el, bg, onCovered) {
 }
 
 /** A soft radial wave where the finger touched an SVG. */
-export function ripple(svg, clientX, clientY, color = '#E9DCC0') {
+export function ripple(svg, clientX, clientY, color = '#DADDE2') {
   if (calm() || !(svg instanceof SVGSVGElement)) return;
   const pt = svg.createSVGPoint(); pt.x = clientX; pt.y = clientY;
   const m = svg.getScreenCTM(); if (!m) return;

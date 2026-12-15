@@ -31,7 +31,7 @@ function figure(zones, base, groups, label, extra = '') {
     const a = r >= 100 ? 0 : Math.min(0.95, 0.18 + ((100 - r) / 100) ** 0.8 * 0.85);
     return `<g class="mz${r < 90 ? ' hot' : ''}" data-a="muscle" data-v="${g}" role="button" aria-label="${g}"><g class="mz-b">${shape}</g><g class="mz-o" style="opacity:${a.toFixed(2)}">${shape}</g></g>`;
   }).join('');
-  return `<figure class="body"><svg viewBox="0 0 100 210" aria-label="${label}"><defs><linearGradient id="mzg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D8C3A0"/><stop offset="1" stop-color="#8F8676"/></linearGradient></defs><g class="mz-base">${base.join('')}</g>${parts}${extra}</svg><figcaption>${label}</figcaption></figure>`;
+  return `<figure class="body"><svg viewBox="0 0 100 210" aria-label="${label}"><defs><linearGradient id="mzg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C2C5CA"/><stop offset="1" stop-color="#84878C"/></linearGradient></defs><g class="mz-base">${base.join('')}</g>${parts}${extra}</svg><figcaption>${label}</figcaption></figure>`;
 }
 
 export const bodyFront = (groups) => figure(ZONES_FRONT, BASE_FRONT, groups, 'Față', ABS);

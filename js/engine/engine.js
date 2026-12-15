@@ -60,7 +60,8 @@ function withHypCap(W) {
     if (b.type !== 'lifts') return b;
     // calves are their own muscle group (Viada counts volume per group, p130): they keep their rep range and stay
     // out of the session's count, so adding them never cuts the thighs' sets
-    const capped = (x) => x.type === 'hyp' && EX[x.id]?.grp !== 'calf';
+    // Hybrid365's days keep their own volume (the athlete's choice, 2026-12-15)
+    const capped = (x) => x.type === 'hyp' && !x.h365 && EX[x.id]?.grp !== 'calf';
     const list = b.list.map((x) => (capped(x) ? { ...x, min: 8, max: 10, rpe: Math.min(x.rpe || 9, 9) } : x));
     let total = list.filter(capped).reduce((a, x) => a + x.sets, 0);
     for (let i = list.length - 1; total > HYP_MAX_SETS && i >= 0; i--) {
@@ -74,7 +75,7 @@ function withHypCap(W) {
  *  before hypertrophy, core after the main lift, easy cardio last. Within a session nothing else moves. */
 const ORDER = { drills: 0, fight: 1, sprint: 2, lifts: 3, bw: 4, mobility: 5, cardio: 6, recovery: 7, event: 0 };
 const rankOf = (b) => (b.type === 'cardio' ? (b.kind === 'sprint' ? ORDER.sprint : ORDER.cardio) : ORDER[b.type] ?? 6);
-const LIFT_ORDER = { me: 0, de: 1, skill: 2, hyp: 3 };
+const LIFT_ORDER = { me: 0, de: 1, str: 1, skill: 2, hyp: 3 };
 export function orderSession(list) {
   return list.map((b, i) => ({ b, i })).sort((x, y) => rankOf(x.b) - rankOf(y.b) || x.i - y.i).map(({ b }) => (b.type === 'lifts'
     ? { ...b, list: b.list.map((x, i) => ({ x, i })).sort((p, q) => (LIFT_ORDER[p.x.type] ?? 3) - (LIFT_ORDER[q.x.type] ?? 3) || p.i - q.i).map(({ x }) => x) } : b));
@@ -160,7 +161,7 @@ export function tmInfo(st, ex, date = iso()) {
   return { tm, base: cal.value, from: cal.date, bumps, cuts };
 }
 
-const TYPE_TXT = { me: 'Efort maxim', de: 'Efort dinamic', skill: 'Tehnică (SKILL)', hyp: 'Hipertrofie' };
+const TYPE_TXT = { me: 'Efort maxim', de: 'Efort dinamic', skill: 'Tehnică (SKILL)', hyp: 'Hipertrofie', str: 'Forță' };
 
 /** Today's target for one lift slot. */
 export function liftTarget(st, slot, date = iso()) {
@@ -177,7 +178,7 @@ export function liftTarget(st, slot, date = iso()) {
   const hist = doneBefore(st, date).filter((s) => s.lifts?.[slot.id]?.sets?.some((x) => x.done && x.w !== '' && x.w != null)).reverse();
   const flat = (r) => Array(slot.sets).fill(r);
   const base = { type: slot.type, sets: slot.sets, rpe: slot.rpe };
-  if (!hist.length) return { ...base, reps: flat(slot.min), w: null, note: `Prima dată: alege o greutate pe care ai face-o de ~${slot.max + 2} ori. ${slot.type === 'hyp' ? '1–2 repetări în rezervă.' : 'Exploziv, cu control.'} De aici HYBRID crește singur.` };
+  if (!hist.length) return { ...base, reps: flat(slot.min), w: null, note: `Prima dată: alege o greutate pe care ai face-o de ~${slot.max + 2} ori. ${slot.type === 'hyp' || slot.type === 'str' ? '1–2 repetări în rezervă.' : 'Exploziv, cu control.'} De aici HYBRID crește singur.` };
   const last = hist[0].lifts[slot.id]; const sets = last.sets.filter((x) => x.done);
   const top = Math.max(...sets.map((x) => +x.w || 0)); const reps = sets.map((x) => +x.r || 0);
   const rpes = sets.map((x) => +x.rpe).filter(Boolean); const hard = rpes.length && Math.max(...rpes) > slot.rpe;
