@@ -58,10 +58,9 @@ export const HYP_MAX_SETS = 8;
 function withHypCap(W) {
   return mapBlocks(W, (b) => {
     if (b.type !== 'lifts') return b;
-    // calves are their own muscle group (Viada counts volume per group, p130): they keep their rep range and stay
-    // out of the session's count, so adding them never cuts the thighs' sets
-    // Hybrid365's days keep their own volume (the athlete's choice, 2026-12-15)
-    const capped = (x) => x.type === 'hyp' && !x.h365 && EX[x.id]?.grp !== 'calf';
+    // calves, biceps and triceps are their own muscle groups (Viada counts volume per group, p130): they keep their
+    // rep range and stay out of the session's count, so adding them never cuts the main groups' sets
+    const capped = (x) => x.type === 'hyp' && !['calf', 'bi', 'tri'].includes(EX[x.id]?.grp);
     const list = b.list.map((x) => (capped(x) ? { ...x, min: 8, max: 10, rpe: Math.min(x.rpe || 9, 9) } : x));
     let total = list.filter(capped).reduce((a, x) => a + x.sets, 0);
     for (let i = list.length - 1; total > HYP_MAX_SETS && i >= 0; i--) {

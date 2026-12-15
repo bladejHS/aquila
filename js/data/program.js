@@ -235,11 +235,15 @@ export function cardioLevels(ph) {
 }
 
 const S = (id, x) => ({ id, ...x });
-/** Triceps, biceps and shoulders, overhead presses included: the lifts that keep Hybrid365's volume. */
-export const armsOrShoulders = (id) => ['tri', 'bi', 'delt'].includes(EX[id]?.grp) || /^umeri\b/.test(EX[id]?.muscle ?? '');
 
 /** The week for a macrocycle position ph = { cycle, block, week, wib, deload }. */
 export function buildWeek(ph) {
+  const me = meScheme(ph.wib, ph.deload); const de = deScheme(ph.wib, ph.deload);
+  const hs = ph.deload || ph.block === 4 ? 2 : 3;
+  const hyp = (id, min, max, x = {}) => S(id, { type: 'hyp', sets: hs, min, max, rpe: 9, ...x });
+  // 2026-12-15, the athlete: "mai adaugă 2–3 seturi pe brațe". Biceps and triceps get one set more than the rest and
+  // stay outside the session cap, so they no longer lose sets to it: 4 a session instead of 2.
+  const arm = (id, min, max, x = {}) => hyp(id, min, max, { sets: hs + 1, ...x });
   const lv = cardioLevels(ph);
   const cardio = (kind, machine, x = {}) => (lv[kind] == null ? null : { type: 'cardio', key: `c-${kind}`, kind, machine, level: lv[kind], ...x });
   const fp = fightPlan(ph);
@@ -253,40 +257,44 @@ export function buildWeek(ph) {
   const drills = (kind, min) => ({ type: 'drills', key: `d-${kind}`, kind, min });
   const clean = (a) => a.filter(Boolean);
   const sprintLv = lv.sprint;
-  // Hybrid365's exercises with Viada's low-set dosing (the athlete, 2026-12-15): heavy lifts 3 sets without grind,
-  // hypertrophy 2 hard sets at 8–10 reps inside the session cap (p129–130). Triceps, biceps and shoulders keep
-  // Hybrid365's own sets and reps, outside the cap, by the athlete's choice. The deload week halves the sets.
-  const h = (id, sets, min, max, main = false) => {
-    const full = armsOrShoulders(id);
-    const n = full ? sets : main ? 3 : 2;
-    return S(id, { type: main ? 'str' : 'hyp', ...(full ? { h365: true } : {}), sets: ph.deload ? Math.max(2, Math.ceil(n / 2)) : n, min, max, rpe: main ? 8 : 9 });
-  };
-  const h365Lower = (calf) => [
-    h('hackSquat', 4, 4, 6, true), h('legPress', 4, 6, 8, true), h('rdl', 4, 6, 8, true), h('legExt', 3, 8, 10),
-    h('hipThrust', 3, 8, 10), h('hamCurl', 3, 10, 12), h(calf, 3, 12, 15),
-  ];
   return {
-    mon: { title: 'Speed · Lower Body', keystone: true, focus: 'Sprinturi și pliometrie proaspete, apoi Lower Body din Hybrid365: Hack Squat și RDL grele, apoi hipertrofie. Seara intervale anaerobe.',
-      am: [drills('speed', 10), cardio('sprint', 'air', { level: sprintLv }), lifts('Lower Body (Hybrid365)', h365Lower('calfSeat'), 90), bw('pullup', 'situp')],
+    mon: { title: 'Speed · Lower Strength', keystone: true, focus: 'Sprinturi și pliometrie proaspete, apoi forță maximă pe lanțul posterior. Seara intervale anaerobe.',
+      am: [drills('speed', 10), cardio('sprint', 'air', { level: sprintLv }), lifts('Forță · jos (șold)', [
+        S('trapDl', { ...me, tm: true }),
+        hyp('backExt', 8, 12, { ss: 'A' }), hyp('legPress', 8, 12, { ss: 'A' }),
+        hyp('hamCurl', 10, 12),
+        hyp('calfSeat', 15, 20),
+        S('slLegPress', { type: 'de', sets: ph.deload ? 2 : 4, min: 4, max: 6, rpe: 7 }),
+      ], 180), bw('pullup', 'situp')],
       pm: clean([cardio('ana', 'air')]) },
-    tue: { title: 'Upper Strength + Power · Kickboxing', focus: 'Upper Body din Hybrid365 dimineața: Decline Press, Weighted Pull Up și Push Press grele și explozive. Seara tehnică de kickboxing.',
-      am: [lifts('Upper Body · Strength + Power (Hybrid365)', [
-        h('declinePress', 5, 3, 5, true), h('wPull', 4, 4, 6, true), h('hammerPress', 4, 6, 8), h('pecDeck', 4, 12, 15), h('csRow', 4, 6, 8),
-        h('pushPress', 4, 3, 5, true), h('triPush', 3, 10, 12), h('bbCurl', 3, 8, 10), h('triRope', 3, 10, 12),
-      ], 90), bw('pushup')],
+    tue: { title: 'Upper Push · Kickboxing', focus: 'Împins greu și exploziv dimineața. Seara tehnică de kickboxing, apoi MLSS+ pe rower.',
+      am: [lifts('Forță · sus (împins)', [
+        S('pushPress', { ...me, tm: true }),
+        S('chestPress', { ...de, tm: true }),
+        hyp('inclineHammer', 8, 12),
+        arm('biCurl', 10, 12, { ss: 'A' }), arm('triPush', 10, 12, { ss: 'A' }),
+        hyp('cableLat', 12, 15),
+      ], 150), bw('pushup')],
       pm: clean([fight('tech')]) },
     wed: { title: 'Agility · Zone 2', focus: 'Zi ușoară înaintea sparring-ului: agilitate, abdomen și mobilitate dimineața, Zona 2 seara.',
       am: [drills('agility', 15), bw('squatBw', 'situp'), { type: 'mobility', key: 'mob', min: 10 }],
       pm: clean([cardio('z2', 'auto')]) },
-    thu: { title: 'Upper Body · Sparring', keystone: true, focus: 'Upper Body din Hybrid365 dimineața: tracțiuni cu lest, piept, spate, umeri, brațe și abdomen. Seara sparring, sesiunea-cheie a săptămânii.',
-      am: [lifts('Upper Body (Hybrid365)', [
-        h('wPull', 4, 5, 8, true), h('hammerPress', 4, 6, 8), h('pecDeck', 4, 12, 15), h('csRow', 4, 8, 10), h('seatedDb', 3, 8, 10),
-        h('facePull', 3, 12, 15), h('dbLat', 3, 12, 15), h('triRope', 3, 10, 12), h('altCurl', 3, 10, 12),
-        h('cableCrunch', 3, 12, 15),
-      ], 90), bw('pullup')],
+    thu: { title: 'Upper Pull · Sparring', keystone: true, focus: 'Spate și brațe dimineața. Seara sparring: sesiunea-cheie a săptămânii, o faci odihnit.',
+      am: [lifts('Forță · sus (tras)', [
+        S('machRow', { ...me, tm: true }),
+        hyp('nLatPull', 8, 12),
+        arm('inclineCurl', 10, 12, { ss: 'A' }), arm('triRope', 10, 12, { ss: 'A' }),
+        hyp('rearDelt', 12, 15),
+      ], 150), bw('pullup')],
       pm: clean([fight('spar')]) },
-    fri: { title: 'Lower Body · Threshold', focus: 'Lower Body din Hybrid365 dimineața. Seara intervale aproape de prag sau MLSS+, alternativ.',
-      am: [lifts('Lower Body (Hybrid365)', h365Lower('calfBb'), 90), bw('pushup', 'situp')],
+    fri: { title: 'Lower Strength · Threshold', focus: 'Forță maximă pe Hack Squat și hipertrofie dimineața. Seara intervale aproape de prag sau MLSS+, alternativ.',
+      am: [lifts('Forță · jos (genunchi)', [
+        S('hackSquat', { ...me, tm: true }),
+        hyp('hipThrust', 8, 12, { ss: 'A' }), hyp('legPress', 10, 12, { ss: 'A' }),
+        hyp('legExt', 10, 15),
+        hyp('calfBb', 8, 12),
+        S('bulgSplit', { type: 'skill', sets: ph.deload ? 2 : 3, min: 5, max: 8, rpe: 7 }),
+      ], 180), bw('pushup', 'situp')],
       pm: clean([ph.week % 2 ? cardio('nt', 'row') : cardio('mlss', 'air')]) },
     sat: { title: 'Long Run', focus: 'Alergare ușoară și lungă. Intri în alergare cu pași mici: alternezi alergarea cu mersul, iar porțiunile alergate cresc la 2 săptămâni fără dureri.',
       am: [bw('squatBw')],

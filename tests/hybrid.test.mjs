@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { blank, migrate } from '../js/engine/store.js';
-import { armsOrShoulders, buildWeek, buildSelection, EX, CARDIO, DAY_KEYS } from '../js/data/program.js';
+import { buildWeek, buildSelection, EX, CARDIO, DAY_KEYS } from '../js/data/program.js';
 import { phase, dayFor, blocksOf, liftTarget, tmInfo, tmFromSet, bwLevel, bwTarget, cardioTarget, ftpInfo, plyoLevel, rhrCheck, runStage, runInfo, budget, hrvCheck, deloadSuggest, weekPlan } from '../js/engine/engine.js';
 import { swapOptions } from '../js/data/program.js';
 import { coachReview } from '../js/engine/coach.js';
@@ -37,7 +37,7 @@ test('athlete restrictions: no barbell squat, no bench, no skull crushers, dumbb
   for (const w of [1, 4, 6, 14]) {
     const ids = allLifts(buildWeek(ph(w))).map((x) => x.id);
     for (const bad of ['bench', 'cgBench', 'backSquat', 'squat', 'triOh', 'skull']) assert.ok(!ids.includes(bad));
-    assert.ok(ids.includes('hackSquat') && ids.includes('wPull') && !ids.includes('tbarRow'));
+    assert.ok(ids.includes('hackSquat') && ids.includes('machRow') && !ids.includes('tbarRow'));
   }
   for (const [id, e] of Object.entries(EX)) assert.ok(['bb', 'db', 'mc', 'cb', 'bw'].includes(e.kind), id);
 });
@@ -168,7 +168,7 @@ import { buildFeed } from '../js/engine/feed.js';
 
 test('feed for NUTRIX: planned days in its kinds, partly done lifting counts in proportion', () => {
   const s = mk(); const mon = day(3); const now = parseIso(day(3, 1)).getTime() + 20 * 3600e3;
-  s.sessions.push({ id: 'm', day: 'mon', date: mon, lifts: { hackSquat: { sets: [{ done: true, rpe: 8 }, { done: true, rpe: 9 }, { done: false }] } }, cardio: { ana: { done: true, min: 30 } }, bw: {}, fight: {}, drills: {} });
+  s.sessions.push({ id: 'm', day: 'mon', date: mon, lifts: { trapDl: { sets: [{ done: true, rpe: 8 }, { done: true, rpe: 9 }, { done: false }] } }, cardio: { ana: { done: true, min: 30 } }, bw: {}, fight: {}, drills: {} });
   const f = buildFeed(s, now);
   assert.equal(Object.keys(f.days).length, 28);
   const monPlan = f.days[mon].sessions;
@@ -414,7 +414,7 @@ test('every session: at most 8 hypertrophy sets at 8–10 reps; speed and heavy 
     const D = weekPlan(s, day(w))[k];
     for (const part of [D.am, D.pm]) {
       for (const b of part.filter((x) => x.type === 'lifts')) {
-        const thigh = b.list.filter((x) => x.type === 'hyp' && !x.h365 && EX[x.id].grp !== 'calf');
+        const thigh = b.list.filter((x) => x.type === 'hyp' && !['calf', 'bi', 'tri'].includes(EX[x.id].grp));
         assert.ok(thigh.reduce((a, x) => a + x.sets, 0) <= HYP_MAX_SETS, `${k} hyp sets`);
         assert.ok(thigh.every((x) => x.min === 8 && x.max === 10));
         const firstHyp = b.list.findIndex((x) => x.type === 'hyp'); if (firstHyp >= 0) assert.ok(b.list.slice(firstHyp).every((x) => x.type === 'hyp'), `${k} order`);
@@ -439,7 +439,7 @@ test('maintenance: in the last weeks before a long race hypertrophy stays on one
   const W = weekPlan(s, day(11, 0));
   const daysWithHyp = DAY_KEYS.filter((k) => blocksOf(W[k]).some((b) => b.type === 'lifts' && b.list.some((x) => x.type === 'hyp')));
   assert.ok(daysWithHyp.length <= 2, daysWithHyp.join());
-  assert.ok(DAY_KEYS.some((k) => blocksOf(W[k]).some((b) => b.type === 'lifts' && b.list.some((x) => x.type === 'str'))));
+  assert.ok(DAY_KEYS.some((k) => blocksOf(W[k]).some((b) => b.type === 'lifts' && b.list.some((x) => x.type === 'me'))));
 });
 
 test('running intervals as the book prints them: sprints in metres, NT as 1200 m at 90%', () => {
@@ -491,34 +491,16 @@ test('calves, as in Viada (p336, p339): seated on Monday, standing on Friday, lo
   const s = mk();
   const W = weekPlan(s, day(6));
   const lift = (k, id) => blocksOf(W[k]).find((b) => b.type === 'lifts').list.find((x) => x.id === id);
-  assert.deepEqual([lift('mon', 'calfSeat').min, lift('mon', 'calfSeat').max], [12, 15]);
-  assert.deepEqual([lift('fri', 'calfBb').min, lift('fri', 'calfBb').max], [12, 15]);
+  assert.deepEqual([lift('mon', 'calfSeat').min, lift('mon', 'calfSeat').max], [15, 20]);
+  assert.deepEqual([lift('fri', 'calfBb').min, lift('fri', 'calfBb').max], [8, 12]);
   assert.deepEqual(swapOptions('calfBb', false).sort(), ['calfDb', 'calfSeat']);
 });
 
-test('Hybrid365 on the upper and lower days, with its own sets and reps', () => {
+test('arms: biceps and triceps get 4 sets a session, outside the cap, so the other groups keep theirs', () => {
   const W = weekPlan(mk(), day(6));
   const list = (k) => blocksOf(W[k]).find((b) => b.type === 'lifts').list;
-  const lower = ['hackSquat', 'legPress', 'rdl', 'legExt', 'hipThrust', 'hamCurl'];
-  for (const k of ['mon', 'fri']) assert.deepEqual(list(k).map((x) => x.id).filter((id) => lower.includes(id)), lower);
-  assert.deepEqual(list('tue').map((x) => x.id).sort(), ['bbCurl', 'csRow', 'declinePress', 'hammerPress', 'pecDeck', 'pushPress', 'triPush', 'triRope', 'wPull'].sort());
-  assert.deepEqual(list('thu').map((x) => x.id), ['wPull', 'hammerPress', 'pecDeck', 'csRow', 'seatedDb', 'facePull', 'dbLat', 'triRope', 'altCurl', 'cableCrunch']);
-  const pick = (k, id) => list(k).find((x) => x.id === id);
-  const lp = pick('fri', 'legPress');
-  assert.deepEqual([lp.type, lp.sets, lp.min, lp.max], ['str', 3, 6, 8]);
-  assert.equal(allLifts(buildWeek(ph(4))).find((x) => x.id === 'hackSquat').sets, 2);
-});
-
-test('Viada\'s low sets everywhere but triceps, biceps and shoulders, which keep Hybrid365\'s volume', () => {
-  const W = weekPlan(mk(), day(6));
-  const pick = (k, id) => blocksOf(W[k]).find((b) => b.type === 'lifts').list.find((x) => x.id === id);
-  const pec = pick('thu', 'pecDeck');
-  assert.deepEqual([pec.sets, pec.min, pec.max], [2, 8, 10]);
-  assert.equal(pick('mon', 'hackSquat').sets, 3);
-  assert.equal(pick('mon', 'legExt').sets, 2);
-  for (const [k, id, sets] of [['tue', 'triPush', 3], ['tue', 'bbCurl', 3], ['thu', 'dbLat', 3], ['thu', 'facePull', 3], ['thu', 'seatedDb', 3], ['tue', 'pushPress', 4]]) {
-    assert.equal(pick(k, id).sets, sets, id);
-    assert.ok(armsOrShoulders(id), id);
+  for (const [k, ids] of [['tue', ['biCurl', 'triPush']], ['thu', ['inclineCurl', 'triRope']]]) {
+    for (const id of ids) { const x = list(k).find((y) => y.id === id); assert.deepEqual([x.sets, x.min, x.max], [4, 10, 12], id); }
   }
-  assert.ok(!armsOrShoulders('pecDeck') && !armsOrShoulders('csRow'));
+  assert.equal(allLifts(buildWeek(ph(4))).find((x) => x.id === 'biCurl').sets, 3);
 });
