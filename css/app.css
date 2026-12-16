@@ -632,8 +632,8 @@ details[open] > summary .chev { transform: rotate(180deg); }
 /* ───── operator: the user's photos built into the page ─────
    The header cross-fades through four of them; settings cards are "plates" with a photo bleeding in from the
    right; one wide band of the team carries the day count. */
-.op-stack img { position: absolute; inset: 0; opacity: 0; animation: op-cycle 24s linear infinite; animation-delay: calc(var(--i) * 6s - .5s); }
-@keyframes op-cycle { 0% { opacity: 0; transform: scale(1.08); } 4% { opacity: 1; } 25% { opacity: 1; } 29% { opacity: 0; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
+.op-stack img { position: absolute; inset: 0; opacity: 0; animation: op-cycle 48s linear infinite; animation-delay: calc(var(--i) * 6s - .5s); }
+@keyframes op-cycle { 0% { opacity: 0; transform: scale(1.08); } 2% { opacity: 1; } 12.5% { opacity: 1; } 14.5% { opacity: 0; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
 .plate { overflow: hidden; }
 .plate-ph { position: absolute; top: 0; right: 0; width: 62%; height: 100%; object-fit: cover; opacity: .38; -webkit-mask-image: linear-gradient(90deg, transparent, #000 70%); mask-image: linear-gradient(90deg, transparent, #000 70%); pointer-events: none; }
 .plate > :not(.plate-ph) { position: relative; }

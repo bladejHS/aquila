@@ -220,8 +220,11 @@ function doneScreen(x, review = null) {
   haptic(30);
   el.querySelector('[data-fin]')?.addEventListener('click', () => { el.classList.add('off'); setTimeout(() => el.remove(), 420); });
 }
-const OPS = { strength: 'ops-cqb', endurance: 'ops-water', fight: 'ops-air', hero: 'ops-door', home: 'ops-helmet', session: 'ops-watch' };
-const opsPic = (k) => `<div class="ph-ph" aria-hidden="true"><img src="assets/img/${OPS[k]}.jpg" alt="" decoding="async"></div>`;
+// every header has a few photos of its mood and shows a different one each day (2026-12-16, the athlete's photos added)
+const OPS = { strength: ['ops-cqb', 'op-g15'], endurance: ['ops-water', 'op-g11', 'op-g13'], fight: ['ops-air', 'op-g14', 'op-g10'], hero: ['ops-door'], home: ['ops-helmet', 'op-g10', 'op-g14'], session: ['ops-watch', 'op-g12'] };
+// where the subject sits in the athlete's photos, so the header crop keeps it
+const OPS_AT = { 'op-g10': '64% 52%', 'op-g11': '30% 62%', 'op-g12': '50% 30%', 'op-g13': '70% 45%', 'op-g14': '60% 35%', 'op-g15': '50% 55%' };
+const opsPic = (k) => { const pool = OPS[k]; const n = daysBetween('2026-01-01', today()); const pic = pool[((n % pool.length) + pool.length) % pool.length]; return `<div class="ph-ph" aria-hidden="true"><img src="assets/img/${pic}.jpg" alt="" decoding="async"${OPS_AT[pic] ? ` style="object-position:${OPS_AT[pic]}"` : ''}></div>`; };
 function cineTab(kind, eyebrow, title, stats, extra = '') {
   const nums = stats.map(([label, v, unit, dec = 0]) => `<div><b data-count="${v}" data-dec="${dec}">${Number(v).toFixed(dec)}</b><em>${unit}</em><small>${label}</small></div>`).join('');
   return `${kind === 'operator' ? opStack() : opsPic(kind)}<header class="ph"><p class="ph-k">${eyebrow}</p><h1>${title}</h1></header>${stats.length ? `<section class="km">${nums}</section>` : ''}${extra}`;
@@ -1059,7 +1062,7 @@ function discSeg() {
 }
 
 /* ───────── PROFILE ───────── */
-const OP_STACK = [5, 1, 4, 6];
+const OP_STACK = [5, 10, 1, 13, 4, 15, 6, 12];
 const opStack = () => `<div class="ph-ph op-stack" aria-hidden="true">${OP_STACK.map((n, i) => `<img src="assets/img/op-g${n}.jpg" alt="" decoding="async" style="--i:${i}">`).join('')}</div>`;
 const plate = (n, html, cls = '') => `<section class="card plate ${cls}"><img class="plate-ph" src="assets/img/op-g${n}.jpg" alt="" loading="lazy" decoding="async">${html}</section>`;
 function viewProfile() {
