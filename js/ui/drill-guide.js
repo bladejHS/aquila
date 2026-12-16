@@ -88,6 +88,6 @@ export function guideHtml(k, name, n = null, open = false) {
     <p class="dg-need"><b>Ai nevoie de:</b> ${esc(G.need)}</p>
     ${map}
     ${frames ? `<h5 class="dg-h">Pozițiile, în ordine</h5><ol class="dg-frames">${frames}</ol>` : ''}
-    <h5 class="dg-h">Cum faci ${esc(name.toLowerCase())}</h5><ol class="dg-steps">${G.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
+    <h5 class="dg-h">Pașii · ${esc(name)}</h5><ol class="dg-steps">${G.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
     <h5 class="dg-h">Greșeli de evitat</h5><ul class="bul">${G.mistakes.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></details>`;
 }

@@ -4,11 +4,11 @@
 
 export const SUNDAY = {
   walk: {
-    title: 'Mers ușor / bicicletă ușoară',
-    moves: [{ name: 'Mers ușor', sec: 480, cue: 'Pas lejer sau bicicletă ușoară: sângele circulă și corpul se încălzește pentru mobilitate.' }],
+    title: 'Easy Walk / Easy Bike',
+    moves: [{ name: 'Easy Walk', sec: 480, cue: 'Pas lejer sau bicicletă ușoară: sângele circulă și corpul se încălzește pentru mobilitate.' }],
   },
   flow: {
-    title: 'Flow de mobilitate',
+    title: 'Mobility Flow',
     moves: [
       { name: 'Cat-Cow', sec: 60, cue: 'În patru labe: arcuiești și rotunjești spatele odată cu respirația.' },
       { name: 'Thoracic Rotations', sec: 90, sides: true, cue: 'În patru labe, cu mâna la ceafă: deschizi cotul spre tavan.' },
@@ -36,7 +36,7 @@ export const SUNDAY = {
     ],
   },
   roll: {
-    title: 'Foam roller / puncte trigger',
+    title: 'Foam Rolling / Trigger Points',
     moves: [
       { name: 'Foam Roll: Calves', sec: 60, cue: 'Gambele pe rolă, mâinile în spate; rulezi de la gleznă la genunchi.' },
       { name: 'Foam Roll: Quads', sec: 60, cue: 'Pe burtă, coapsele pe rolă; rulezi de deasupra genunchiului până la șold.' },
