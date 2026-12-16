@@ -504,3 +504,27 @@ test('arms: biceps and triceps get 4 sets a session, outside the cap, so the oth
   }
   assert.equal(allLifts(buildWeek(ph(4))).find((x) => x.id === 'biCurl').sets, 3);
 });
+
+import { drillPhases } from '../js/engine/engine.js';
+import { hasFigure, figureFor } from '../js/ui/figures.js';
+import { SUNDAY } from '../js/data/sunday.js';
+
+test('every drill has an animation and an inline timer plan', () => {
+  const s = mk();
+  for (const kind of ['agility', 'speed']) {
+    for (let w = 1; w <= 12; w++) {
+      for (const x of drillItems(s, kind, day(w, 2)).items) {
+        assert.ok(hasFigure(`drill:${x.k}`), `figura pentru ${x.k}`);
+        assert.ok(figureFor(`drill:${x.k}`, false).startsWith('<svg'), x.k);
+        const ph = drillPhases(x);
+        assert.equal(ph.filter((p) => p.cls === 'work').length, x.sets, x.k);
+        assert.equal(ph.length, x.sets * 2 - 1, x.k);
+        assert.ok(ph.every((p) => p.sec > 0), x.k);
+      }
+    }
+  }
+});
+
+test('the mobility flow is animated move by move', () => {
+  for (const m of SUNDAY.flow.moves) assert.ok(hasFigure(m.name), m.name);
+});

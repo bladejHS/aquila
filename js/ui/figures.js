@@ -6,7 +6,10 @@
 // Angles are in degrees: 0 = straight down, 90 = to the right, 180 = straight up, -90 = to the left.
 // Side-view figures face right; the far arm and leg are drawn fainter.
 
-import { POSES, ZONES, ZONE_NAMES,                                } from '../data/poses.js';
+import { POSES as SUNDAY_POSES, ZONES, ZONE_NAMES,                                } from '../data/poses.js';
+import { DRILL_POSES } from '../data/drill-poses.js';
+
+const POSES = { ...SUNDAY_POSES, ...DRILL_POSES };
 
 const TORSO = 24;
 const NECK = 6.5;
@@ -56,7 +59,7 @@ function joints(p) {
     arms: [line(neck, e0, w0), line(neck, e1, w1)],
     legs: [line(pelvis, k0, f0), line(pelvis, k1, f1)],
     stick: `M${f(w0[0])} ${f(w0[1])}L${f(w1[0])} ${f(w1[1])}`,
-    pts: { pelvis, neck, knee0: k0, knee1: k1, foot0: f0, foot1: f1, elbow0: e0, hand0: w0 },
+    pts: { pelvis, neck, knee0: k0, knee1: k1, foot0: f0, foot1: f1, elbow0: e0, hand0: w0, hand1: w1 },
     all: [pelvis, neck, ctrl, head, e0, w0, e1, w1, k0, f0, k1, f1],
   };
 }
@@ -91,9 +94,9 @@ function zonePt(z, j) {
   }
 }
 
-/** Ping-pong through the key poses, holding each one. Returns values and keyTimes. */
-function timeline(xs, hold, move) {
-  const seq = xs.length < 2 ? xs : [...xs, ...xs.slice(1, -1).reverse(), xs[0]];
+/** Ping-pong through the key poses, holding each one (a loop runs forward and starts over). Returns values and keyTimes. */
+function timeline(xs, hold, move, loop = false) {
+  const seq = xs.length < 2 ? xs : loop ? [...xs, xs[0]] : [...xs, ...xs.slice(1, -1).reverse(), xs[0]];
   const vals= [];
   const marks= [];
   let t = 0;
@@ -132,17 +135,20 @@ function body(j, fig, op = 1, a) {
 /** One frame (key pose `k`), or the whole loop when k is omitted. */
 export function figureSvg(fig, k, zone) {
   const frames = (k === undefined ? fig.k : [fig.k[k]]).map(joints);
-  const hold = fig.slow ? 1.4 : 0.7;
-  const move = fig.slow ? 1.5 : 0.9;
-  const { vals, times, dur } = timeline(frames, hold, move);
+  const hold = fig.fast ? 0.08 : fig.slow ? 1.4 : fig.loop ? 0.35 : 0.7;
+  const move = fig.fast ? 0.2 : fig.slow ? 1.5 : fig.loop ? 0.5 : 0.9;
+  const { vals, times, dur } = timeline(frames, hold, move, fig.loop);
   const first = vals[0];
   const A = (sel) => anim('d', vals.map(sel), times, dur);
   const parts= [];
   // the foam roller or the ball, on the same timeline as the body (2026-11-29)
-  const rolls = fig.roller ? timeline((k === undefined ? fig.k : [fig.k[k]]).map((p) => p.r ?? [0, 0]), hold, move).vals : [];
+  const rolls = fig.roller ? timeline((k === undefined ? fig.k : [fig.k[k]]).map((p) => p.r ?? [0, 0]), hold, move, fig.loop).vals : [];
   if (fig.floor !== false) parts.push(`<path d="M-60 ${FLOOR + 2.8}H160" stroke-width="1.6" opacity=".55"/>`);
   if (fig.wall !== undefined) parts.push(`<path d="M${fig.wall} -40V${FLOOR + 2.8}" stroke-width="2.4" opacity=".6"/>`);
   if (fig.bar !== undefined) parts.push(`<path d="M-60 ${fig.bar}H160" stroke-width="2.6" opacity=".75"/>`);
+  // the agility ladder lying on the floor, and tape lines to step over
+  if (fig.ladder) parts.push(`<path d="${[18, 30, 42, 54, 66, 78].map((x) => `M${x} ${FLOOR + 1}v3.6`).join('')}M14 ${FLOOR + 4.6}H82" stroke-width="1.3" opacity=".45"/>`);
+  for (const x of fig.marks ?? []) parts.push(`<path d="M${x} ${FLOOR - 0.5}v5" stroke-width="3" opacity=".7"/>`);
   // the target pose, faint: shows where the movement goes
   if (frames.length > 1) {
     const end = frames[frames.length - 1];
@@ -161,6 +167,10 @@ export function figureSvg(fig, k, zone) {
   parts.push(
     `<circle cx="${f(first.head[0])}" cy="${f(first.head[1])}" r="${HEAD}" fill="currentColor" stroke="none">${anim('cx', vals.map((s) => f(s.head[0])), times, dur)}${anim('cy', vals.map((s) => f(s.head[1])), times, dur)}</circle>`,
 );
+  if (fig.ball) {
+    const bs = vals.map((j) => mix(j.pts.hand0, j.pts.hand1));
+    parts.push(`<circle cx="${f(bs[0][0])}" cy="${f(bs[0][1] - 3)}" r="5.2" stroke-width="2.6">${anim('cx', bs.map((p) => f(p[0])), times, dur)}${anim('cy', bs.map((p) => f(p[1] - 3)), times, dur)}</circle>`);
+  }
   // zoom on the figure: the box around every pose, at the 100 × 84 aspect, never closer than 46 units wide
   const pts = [...(fig.k.map(joints)).flatMap((j) => j.all), ...fig.k.flatMap((p) => (p.r && fig.roller ? [p.r] : []))];
   let x0 = Math.min(...pts.map((p) => p[0])) - 8;

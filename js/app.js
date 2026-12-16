@@ -9,8 +9,9 @@ import {
   drillItems, rhrCheck, latestKg, heavy, sessionOf, weekSummary, dateOfDay,
   runInfo, runStage, RUN_STEPS, budget, BUCKET_NAMES, hrvCheck, deloadSuggest,
   paceChart, heatInfo, sweat, benchPlan, benchVerdict, BENCH,
-  programOf, maintenanceFactor, strengthDose, outputs, talkTestPhases, liftTitle, PLYO_CAT, EVENT_MIN, HYP_MAX_SETS,
+  programOf, maintenanceFactor, strengthDose, outputs, talkTestPhases, liftTitle, PLYO_CAT, EVENT_MIN, HYP_MAX_SETS, drillPhases,
 } from './engine/engine.js';
+import { itimer } from './ui/inline-timer.js';
 import { readiness, loadBalance, progression, GROUPS, hypReps } from './engine/readiness.js';
 import { viadaMax } from './engine/tools.js';
 import { runPhases, sound, unlockAudio, beep, buzz } from './ui/timer.js';
@@ -19,7 +20,7 @@ import { RACES, LEVEL_NAMES, raceById } from './data/races.js';
 import { newRun, bestTime, raceTime, CHALLENGES, CHALLENGE_DAYS, challengeDays, DOPA_RULES, MILESTONES, nofapDays, nextMilestone, dopaClean, dopaStreak, dopaBest, dayShort } from './engine/challenges.js';
 import { openRace } from './ui/race.js';
 import { SUNDAY, movePhases, breath478, wimHof } from './data/sunday.js';
-import { figureFor } from './ui/figures.js';
+import { figureFor, hasFigure, zoneLabel } from './ui/figures.js';
 import { haptic, setHaptics, fillRings, pendulum, expandFrom, ripple, parallax, calm, collapseUp } from './ui/fx.js';
 import { bodyFront, bodyBack } from './ui/anatomy.js';
 import { hybridChart, bindHybridChart } from './ui/hybrid-chart.js';
@@ -648,7 +649,8 @@ function cardioBody(b, D, s) {
       ? `<div class="row">${inp(`${p}.min`, r.min ?? t.min, 'Minute', 'min', 'numeric')}${inp(`${p}.hr`, r.hr, 'Puls mediu', 'bpm', 'numeric')}</div>${b.kind === 'z2' ? `<div class="row mt8">${inp(`${p}.vt1`, r.vt1, 'Pulsul la care încă vorbeai', 'bpm', 'numeric')}</div>` : ''}<label class="lbl">Cât de greu (RPE)</label>${rpeSeg(`${p}.rpe`, r.rpe, 1)}${pain}`
       : `<div class="row">${inp(`${p}.watts`, r.watts, 'Wattaj mediu pe interval', 'W', 'numeric')}</div><label class="lbl">Cât de greu (RPE)</label>${rpeSeg(`${p}.rpe`, r.rpe)}<label class="lbl">Toate intervalele, la fel de puternic?</label>${ynSeg(`${p}.all`, r.all)}${pain}`;
   return `${heroE}<p class="note">${esc(t.note)}</p>${t.test ? '' : `<p class="hint">${esc(t.how)}</p>`}
-    ${log}<div class="row mt12"><button class="btn" data-a="cardioTimer" data-v="${b.kind}">${I.play}Cronometru</button><button class="btn ${r.done ? '' : 'gold'} grow" data-a="cardioDone" data-v="${b.kind}">${r.done ? 'Bifat ✓' : 'Bifează'}</button></div>`;
+    ${itimer(`cardio:${D.date}:${b.kind}`, t.phases, { title: runT ? 'Testul de 12 minute' : t.test ? 'Test de prag' : t.structure })}
+    ${log}<div class="row mt12"><button class="btn ${r.done ? '' : 'gold'} grow" data-a="cardioDone" data-v="${b.kind}">${r.done ? 'Bifat ✓' : 'Bifează'}</button></div>`;
 }
 const comboText = (x) => (heavy(st) && x.alt ? x.alt : x.c);
 function fightBody(b, D, s) {
@@ -664,7 +666,7 @@ function fightBody(b, D, s) {
 function drillsBody(b, D, s) {
   const { p, items } = drillItems(st, b.kind, D.date); const r = s?.drills?.[b.kind] || {}; const got = r.items || {};
   return `<p class="note">${p.why.length ? `Rămâi la nivelul ${p.level + 1} (${esc(p.why.join(', '))}).` : p.level < 2 ? `Încă ${p.left} ${p.left === 1 ? 'săptămână' : 'săptămâni'} fără dureri la nivelul ăsta, apoi urci.` : 'Ultimul nivel: calitatea rămâne regula.'} Picioare proaspete, cel mult 3–4 exerciții, oprești la prima aterizare grea.</p>
-    ${items.map((x) => `<label class="item"><input type="checkbox" data-a="drillItem" data-k="${b.kind}" data-v="${x.k}" ${got[x.k] ? 'checked' : ''}><span><b>${esc(x.t)}</b><small><em class="cat">${esc(PLYO_CAT[x.cat] || '')}</em> ${esc(x.d)}</small></span></label>`).join('')}
+    ${items.map((x) => `<div class="drill">${hasFigure(`drill:${x.k}`) ? `<div class="dr-fig" aria-hidden="true">${figureFor(`drill:${x.k}`, false)}</div>` : ''}<label class="item"><input type="checkbox" data-a="drillItem" data-k="${b.kind}" data-v="${x.k}" ${got[x.k] ? 'checked' : ''}><span><b>${esc(x.t)}</b><small><em class="cat">${esc(PLYO_CAT[x.cat] || '')}</em> ${esc(x.d)}</small></span></label>${x.sets ? itimer(`drill:${D.date}:${b.kind}:${x.k}`, drillPhases(x), { title: `${x.sets} × ${x.work} s, pauză ${x.rest} s` }) : ''}</div>`).join('')}
     <label class="item warn"><input type="checkbox" data-a="drillPain" data-k="${b.kind}" ${r.pain ? 'checked' : ''}><span><b>Am simțit dureri</b><small>genunchi, tendoane: nivelul coboară automat 2 săptămâni</small></span></label>
     <button class="btn ${r.done ? '' : 'gold'} wide mt12" data-a="drillDone" data-v="${b.kind}">${r.done ? 'Bifat ✓' : 'Bifează'}</button>`;
 }
@@ -673,8 +675,14 @@ function eventBody(b, D, s) {
   return `<p class="note">Azi e ${esc(b.name)}. Nimic altceva: încălzire scurtă, apoi tot ce ai. NUTRIX are pentru azi alimentarea de concurs: 1,5 g carbohidrați pe kg pe oră și 800 ml cu 90 de minute înainte, 400 ml cu 30 de minute înainte, 750 ml pe oră.</p>
     <button class="btn ${done ? '' : 'gold'} wide mt12" data-a="eventDone">${done ? 'Bifat ✓' : 'Am terminat testul'}</button>`;
 }
+/** Stretching and mobility shown in the card: every move animated, and one timer that walks through them. */
+function movesHtml(id, moves, date) {
+  const phases = moves.flatMap(movePhases).map((p) => ({ ...p, cls: 'easy', fig: figureFor(p.name) }));
+  const list = moves.map((m) => `<li class="mv">${hasFigure(m.name) ? `<div class="mv-fig" aria-hidden="true">${figureFor(m.name)}</div>` : ''}<div><b>${esc(m.name)}</b><small>${m.sides ? `${Math.round(m.sec / 2)} s pe fiecare parte` : `${m.sec} s`}${zoneLabel(m.name) ? ` · o simți în ${esc(zoneLabel(m.name))}` : ''}</small><p>${esc(m.cue)}</p></div></li>`).join('');
+  return `${itimer(`mv:${date}:${id}`, phases, { title: 'Ghidat, mișcare cu mișcare' })}<ul class="mvs">${list}</ul>`;
+}
 function mobBody(b, D, s) {
-  return `<p class="hint">Flow ghidat: coloana toracică, șolduri, glezne. Ajută loviturile și schimbările de direcție.</p><div class="row"><button class="btn" data-a="recGo" data-v="flow">${I.play}Pornește flow-ul</button><button class="btn ${s?.mob?.done ? '' : 'gold'} grow" data-a="mobDone">${s?.mob?.done ? 'Bifat ✓' : 'Bifează'}</button></div>`;
+  return `<p class="hint">Flow ghidat: coloana toracică, șolduri, glezne. Ajută loviturile și schimbările de direcție. Urmărește omulețul: pata care pulsează arată unde trebuie să simți întinderea.</p>${movesHtml('flow', SUNDAY.flow.moves, D.date)}<div class="row mt12"><button class="btn ${s?.mob?.done ? '' : 'gold'} grow" data-a="mobDone">${s?.mob?.done ? 'Bifat ✓' : 'Bifează'}</button></div>`;
 }
 function recBody(b, D, s) {
   const items = s?.rec?.items || {};
@@ -683,7 +691,8 @@ function recBody(b, D, s) {
     const go = id === 'breath' ? `<button class="btn sm" data-a="breath" data-v="478">${I.play}4-7-8</button><button class="btn sm" data-a="breath" data-v="wh">${I.play}Wim Hof</button>`
       : R ? `<button class="btn sm" data-a="recGo" data-v="${id}">${I.play}${Math.round(R.moves.reduce((a, m) => a + m.sec, 0) / 60)} min</button>` : '';
     const title = id === 'breath' ? 'Respirație' : R?.title || id;
-    return `<div class="recrow"><label class="item"><input type="checkbox" data-a="recItem" data-v="${id}" ${on ? 'checked' : ''}><span><b>${esc(title)}</b></span></label><div class="row">${go}</div></div>`;
+    const how = R && R.moves.some((m) => hasFigure(m.name)) ? `<details class="mvd"><summary>Cum se face · ${R.moves.length} ${R.moves.length === 1 ? 'mișcare' : 'mișcări'}, animate</summary>${movesHtml(id, R.moves, D.date)}</details>` : '';
+    return `<div class="recrow"><label class="item"><input type="checkbox" data-a="recItem" data-v="${id}" ${on ? 'checked' : ''}><span><b>${esc(title)}</b></span></label><div class="row">${go}</div>${how}</div>`;
   }).join('') + '<p class="hint">Somn 8–9 ore, mese cu proteine. Odihna e parte din program.</p>';
 }
 
@@ -1307,7 +1316,6 @@ const A = {
   },
   restAdd: () => { if (ui.rest) { ui.rest.end += 30000; ui.rest.total += 30; saveLive(); restAlarm(); } },
   restSkip: () => { const el = document.getElementById('restCard'); clearInterval(restTimer); if (el) endRest(el, true); else ui.rest = null; saveLive(); alarm('rest', null); },
-  cardioTimer: (el) => { const b = blockOf('cardio', el.dataset.v); if (!b) return; const t = cardioTarget(st, b, logDate()); runPhases(t.test === 'run' ? 'Testul de 12 minute' : t.test ? 'Test de prag' : t.name, t.phases); },
   swapOpen: (el) => swapSheet(el.dataset.v),
   progSet: (el) => { const v = el.dataset.v; if (!PROGRAMS[v] || v === programOf(st)) return; confirmSheet(PROGRAMS[v].name, `${PROGRAMS[v].lead} Planul se schimbă de azi; ce ai notat rămâne.`, 'Schimbă programul', () => { st.settings.program = v; persist(); render(); toast(`Program: ${PROGRAMS[v].name}`); }); },
   talkGo: () => { const m = document.querySelector('[data-ttm]')?.value || 'bike'; runPhases('Testul vorbirii', talkTestPhases(m)); },

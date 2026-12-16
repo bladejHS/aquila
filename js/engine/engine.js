@@ -465,32 +465,41 @@ export function plyoLevel(st, date = iso()) {
    only footspeed and balance, still from different families where the family allows it. */
 export const PLYO_CAT = { bound: 'Sărituri și skipping', contact: 'Contact cu solul', feet: 'Viteza picioarelor', agil: 'Agilitate', power: 'Putere fără aterizare' };
 const FEET = [
-  { k: 'ladder', cat: 'feet', t: 'Scăriță: un pas în fiecare pătrat', d: '3 × 15 s, contact scurt, brațele lucrează.' },
-  { k: 'ickey', cat: 'feet', t: 'Ickey shuffle pe scăriță', d: '3 × 15 s: doi pași în pătrat, unul în afară, pe toată talpa.' },
-  { k: 'hopscotch', cat: 'feet', t: 'Șotron fără săritură', d: '3 × 15 s: pași rapizi deschis-închis pe scăriță, fără faza de zbor.' },
-  { k: 'lines', cat: 'feet', t: 'Pași rapizi peste linie', d: '3 × 15 s înainte-înapoi și lateral peste o linie.' },
+  { k: 'ladder', sets: 3, work: 15, rest: 45, cat: 'feet', t: 'Scăriță: un pas în fiecare pătrat', d: '3 × 15 s, contact scurt, brațele lucrează.' },
+  { k: 'ickey', sets: 3, work: 15, rest: 45, cat: 'feet', t: 'Ickey shuffle pe scăriță', d: '3 × 15 s: doi pași în pătrat, unul în afară, pe toată talpa.' },
+  { k: 'hopscotch', sets: 3, work: 15, rest: 45, cat: 'feet', t: 'Șotron fără săritură', d: '3 × 15 s: pași rapizi deschis-închis pe scăriță, fără faza de zbor.' },
+  { k: 'lines', sets: 3, work: 15, rest: 45, cat: 'feet', t: 'Pași rapizi peste linie', d: '3 × 15 s înainte-înapoi și lateral peste o linie.' },
 ];
 const CONTACT = [
-  { k: 'pogo', cat: 'contact', t: 'Pogo mic', d: '3 × 10 sărituri mici pe ambele picioare, glezne rigide, aterizare liniștită.' },
-  { k: 'skater', cat: 'contact', t: 'Skater mic lateral', d: '3 × 4 pe fiecare parte, aterizare ținută 1 s.' },
-  { k: 'slhop', cat: 'contact', t: 'Sărituri mici pe un picior', d: '3 × 5 pe fiecare picior, pe loc, contact scurt.' },
+  { k: 'pogo', sets: 3, work: 10, rest: 60, what: '10 sărituri mici', cat: 'contact', t: 'Pogo mic', d: '3 × 10 sărituri mici pe ambele picioare, glezne rigide, aterizare liniștită.' },
+  { k: 'skater', sets: 3, work: 20, rest: 60, what: '4 pe fiecare parte', cat: 'contact', t: 'Skater mic lateral', d: '3 × 4 pe fiecare parte, aterizare ținută 1 s.' },
+  { k: 'slhop', sets: 3, work: 20, rest: 60, what: '5 pe fiecare picior', cat: 'contact', t: 'Sărituri mici pe un picior', d: '3 × 5 pe fiecare picior, pe loc, contact scurt.' },
 ];
 const BOUND = [
-  { k: 'askip', cat: 'bound', t: 'A-skip', d: '3 × 20 m, genunchiul sus, talpa sub șold.' },
-  { k: 'bskip', cat: 'bound', t: 'Skipping în lungime', d: '3 × 20 m, împingi în spate și sus, aterizare pe toată talpa.' },
-  { k: 'broad', cat: 'bound', t: 'Săritură în lungime de pe loc', d: '4 × 2, pauză 60 s, aterizare stabilă ținută 2 s.' },
+  { k: 'askip', sets: 3, work: 15, rest: 60, what: '20 m', cat: 'bound', t: 'A-skip', d: '3 × 20 m, genunchiul sus, talpa sub șold.' },
+  { k: 'bskip', sets: 3, work: 15, rest: 60, what: '20 m', cat: 'bound', t: 'Skipping în lungime', d: '3 × 20 m, împingi în spate și sus, aterizare pe toată talpa.' },
+  { k: 'broad', sets: 4, work: 10, rest: 60, what: '2 sărituri, aterizare ținută 2 s', cat: 'bound', t: 'Săritură în lungime de pe loc', d: '4 × 2, pauză 60 s, aterizare stabilă ținută 2 s.' },
 ];
 const AGIL = [
-  { k: 'shuffle', cat: 'agil', t: 'Deplasări laterale reactive', d: '4 × 10 s în gardă, schimbi direcția la semnal.' },
-  { k: 'decel', cat: 'agil', t: 'Frânare și schimbare de direcție', d: '3 × 3 pe fiecare parte: frânezi controlat, la 45° și 90°.' },
-  { k: 'agil', cat: 'agil', t: 'Navetă 5-10-5', d: '4 × 1, maximal, pauză 90 s.' },
-  { k: 'mirror', cat: 'agil', t: 'Oglinda (cu partener sau la semnal)', d: '4 × 10 s: copiezi deplasarea partenerului în gardă.' },
+  { k: 'shuffle', sets: 4, work: 10, rest: 40, what: 'schimbi direcția la semnal', cat: 'agil', t: 'Deplasări laterale reactive', d: '4 × 10 s în gardă, schimbi direcția la semnal.' },
+  { k: 'decel', sets: 3, work: 20, rest: 60, what: '3 pe fiecare parte', cat: 'agil', t: 'Frânare și schimbare de direcție', d: '3 × 3 pe fiecare parte: frânezi controlat, la 45° și 90°.' },
+  { k: 'agil', sets: 4, work: 8, rest: 90, what: 'o navetă, maximal', cat: 'agil', t: 'Navetă 5-10-5', d: '4 × 1, maximal, pauză 90 s.' },
+  { k: 'mirror', sets: 4, work: 10, rest: 40, cat: 'agil', t: 'Oglinda (cu partener sau la semnal)', d: '4 × 10 s: copiezi deplasarea partenerului în gardă.' },
 ];
 const pick = (list, n) => list[((n % list.length) + list.length) % list.length];
+/** A drill as inline-timer phases: its work bouts with the rest between them. */
+export function drillPhases(x) {
+  const out = [];
+  for (let i = 1; i <= x.sets; i++) {
+    out.push({ label: `Seria ${i}/${x.sets}`, sec: x.work, cls: 'work', sub: x.what || 'Contact scurt, calitate maximă.' });
+    if (i < x.sets) out.push({ label: 'Pauză', sec: x.rest, cls: 'rest', sub: 'Respiri, pregătești seria următoare.' });
+  }
+  return out;
+}
 export function drillItems(st, kind, date = iso()) {
   const p = plyoLevel(st, date); const h = heavy(st); const wk = phase(st, date).idx;
-  const bal = { k: 'bal', cat: 'contact', t: 'Echilibru dinamic pe un picior', d: '2 × 20 s pe fiecare picior: atingi solul în față, lateral și în spate cu piciorul liber.' };
-  const mb = { k: 'mb', cat: 'power', t: 'Aruncări cu mingea medicinală', d: '3 × 3 aruncări înainte-sus din genuflexiune, maximal: puterea șoldului fără aterizare.' };
+  const bal = { k: 'bal', sets: 2, work: 40, rest: 20, what: '20 s pe fiecare picior', cat: 'contact', t: 'Echilibru dinamic pe un picior', d: '2 × 20 s pe fiecare picior: atingi solul în față, lateral și în spate cu piciorul liber.' };
+  const mb = { k: 'mb', sets: 3, work: 15, rest: 60, what: '3 aruncări', cat: 'power', t: 'Aruncări cu mingea medicinală', d: '3 × 3 aruncări înainte-sus din genuflexiune, maximal: puterea șoldului fără aterizare.' };
   const land = p.level > 0;
   if (kind === 'speed') return { p, items: [
     pick(FEET, wk),
@@ -500,7 +509,7 @@ export function drillItems(st, kind, date = iso()) {
   // mid-week agility: 3 drills from different families, a different set every week
   const ag = pick(AGIL, wk);
   return { p, items: [
-    h && ag.k === 'agil' ? { ...ag, d: '3 × 1 în ritm controlat, frânezi în 2 pași.' } : ag,
+    h && ag.k === 'agil' ? { ...ag, sets: 3, what: 'o navetă în ritm controlat', d: '3 × 1 în ritm controlat, frânezi în 2 pași.' } : ag,
     pick(FEET, wk + 1),
     land ? pick(p.level === 1 ? CONTACT : [...CONTACT, ...BOUND], wk) : { ...bal, k: 'bal2' },
   ] };
