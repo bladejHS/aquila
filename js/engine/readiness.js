@@ -1,7 +1,7 @@
 // Readiness is an estimate built from the logged work and the morning heart rate, not a measurement:
 // every logged set or session adds fatigue to the muscles it used, and that fatigue fades over its recovery time.
 import { iso, parseIso, addDays, mondayOf, clamp, fmtDate } from './util.js';
-import { rhrCheck, hrvCheck, tmInfo, ftpInfo } from './engine.js';
+import { rhrCheck, tmInfo, ftpInfo } from './engine.js';
 import { EX, TM_LIFTS } from '../data/program.js';
 
 export const GROUPS = { quads: 'Cvadricepși', hams: 'Femurali', glutes: 'Fesieri', calves: 'Gambe', back: 'Spate', chest: 'Piept', shoulders: 'Umeri', arms: 'Brațe', core: 'Abdomen' };
@@ -89,16 +89,11 @@ export function readiness(st, now = Date.now()) {
   const musc = Math.round(0.5 * Math.min(...rs) + 0.5 * (rs.reduce((a, b) => a + b, 0) / rs.length));
   const rhr = rhrCheck(st, iso(new Date(now)));
   const rhrPenalty = rhr.base && rhr.today ? Math.max(0, rhr.today - rhr.base) * 4 : 0;
-  // HRV is a soft signal: a low morning takes a little, never the whole day (Viada on wearables)
-  // and the book warns watches read a hard leg day as stress: no HRV penalty the morning after one
-  const yest = iso(addDays(new Date(now), -1));
-  const legsYesterday = st.sessions.some((s) => s.date === yest && Object.entries(s.lifts || {}).some(([id, e]) => EX[id]?.reg === 'lo' && (e.sets || []).filter((x) => x.done).length >= 3));
-  const hrvPenalty = hrvCheck(st, iso(new Date(now))).low && !legsYesterday ? 6 : 0;
   const cnsC = cs.filter((c) => c.g === 'cns');
-  const cns = clamp(scoreAt(cnsC, now) - rhrPenalty - hrvPenalty, 0, 100);
+  const cns = clamp(scoreAt(cnsC, now) - rhrPenalty, 0, 100);
   const overall = Math.round((cns + musc) / 2);
   const [, state, text] = STATES.find(([min]) => overall >= min);
-  return { cns, musc, overall, state, text, groups, rhrPenalty, hrvPenalty, rhrUsed: !!(rhr.base && rhr.today), logged: cs.length > 0, cnsSrc: cnsC.filter((c) => left(c, now) >= 1).map((c) => ({ src: c.src, left: Math.round(left(c, now)) })) };
+  return { cns, musc, overall, state, text, groups, rhrPenalty, rhrUsed: !!(rhr.base && rhr.today), logged: cs.length > 0, cnsSrc: cnsC.filter((c) => left(c, now) >= 1).map((c) => ({ src: c.src, left: Math.round(left(c, now)) })) };
 }
 
 /** Strength against endurance over the last 7 days, in minutes. */

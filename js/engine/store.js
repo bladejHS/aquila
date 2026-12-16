@@ -3,7 +3,7 @@ export const KEY = 'hybrid:v2';
 
 export const blank = () => ({
   v: 2,
-  profile: null, // { name, age, height, weight, hrMax, hrRest, start (Monday, iso), knee }
+  profile: null, // { name, age, height, weight, hrMax, hrRest, start (Monday, iso) }
   settings: { sound: true, vibrate: true },
   sessions: [], // { id, date, day, lifts, bw, cardio, fight, drills, rec, done, missed, easy }
   tests: [], // bodyweight maxes: { date, ex, value }

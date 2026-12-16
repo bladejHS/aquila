@@ -1,12 +1,8 @@
 // HYBRID: three of the book's programs (All Rounder by default, Selection, The Runner pivot), built from Alex Viada, "The Ultimate Hybrid Athlete" (2025).
 // Base: "The All Rounder" (p443–446); speed pivot from "The Speed Solution" (p447–450); rules from ch. 4–5.
-// Athlete restrictions: no barbell squats, no bench press, no skull crushers, no landings while knees hurt
-// or at 120 kg and above, dumbbells up to 30 kg, no sled. Running at any weight since 2026-12-14 (the athlete's
-// choice), entered as run/walk the way Viada asks a big athlete to start a new sport: small, then 10% a week.
-// Strength and plyometrics in the morning, fighting and cardio in the evening (the athlete's choice).
-
-export const LAND_MAX_KG = 120;
-export const DB_MAX_KG = 30;
+// 2026-12-16, the athlete: everything follows Viada's book; of their own rules only three stay: no barbell squats,
+// no bench press, no skull crushers (or overhead triceps extensions). Strength and plyometrics in the morning,
+// fighting and cardio in the evening.
 
 // kind: bb barbell, db dumbbells (kg per hand), mc machine, cb cable, bw bodyweight reps
 export const EX = {
@@ -158,7 +154,7 @@ export const dayKeyOf = (date) => DAY_KEYS[(date.getDay() + 6) % 7];
 
 export const MACRO = { weeks: 16, blockLen: 4 };
 export const BLOCKS = [
-  { n: 1, name: 'Fundație', focus: 'Pornești controlat: cardio la nivelul 1, forța pe valuri 85 → 92%, calibrezi TM-urile și pragurile. Volumul crește cu cel mult 5–10% pe săptămână (p223).' },
+  { n: 1, name: 'Fundație', focus: 'Pornești controlat: cardio la nivelurile din tabelul cărții, forța pe valuri 85 → 92%, calibrezi TM-urile și pragurile. Volumul crește cu cel mult 5–10% pe săptămână (p223).' },
   { n: 2, name: 'Dezvoltare', focus: 'Nivelurile standard din All Rounder: MLSS+ și prag la nivelul 2. Progresul vine din TM și prag, nu din mai mult volum.' },
   { n: 3, name: 'Dezvoltare II', focus: 'Aceeași structură, TM și praguri mai mari. Verifici nivelurile la flotări, tracțiuni, abdomene și genuflexiuni în săptămâna 12.' },
   { n: 4, name: 'Pivot viteză', focus: 'Din The Speed Solution: mai multe sprinturi, putere și pliometrie; anduranța scade la menținere; hipertrofia la 2 serii. Săptămâna 16: verificare completă.' },
@@ -228,9 +224,8 @@ export function fightPlan(ph) {
 /** Cardio levels for a phase (index into CARDIO[kind].levels); null = the session is skipped that week. */
 export function cardioLevels(ph) {
   // "hard hard, easy easy": the book's All Rounder keeps each session at one level all year and moves the
-  // thresholds instead (the FTP and the paces rise on their own). Only the very first block starts at level 1.
+  // thresholds instead (the FTP and the paces rise on their own)
   if (ph.deload) return { sprint: 0, ana: null, mlss: 0, nt: 0, z2: 0, lsd: 0 };
-  if (ph.block === 1 && ph.cycle === 1) return { sprint: 0, ana: 0, mlss: 0, nt: 0, z2: 0, lsd: 0 };
   return { sprint: 0, ana: 0, mlss: 1, nt: 1, z2: 0, lsd: 1 };
 }
 
@@ -241,9 +236,6 @@ export function buildWeek(ph) {
   const me = meScheme(ph.wib, ph.deload); const de = deScheme(ph.wib, ph.deload);
   const hs = ph.deload || ph.block === 4 ? 2 : 3;
   const hyp = (id, min, max, x = {}) => S(id, { type: 'hyp', sets: hs, min, max, rpe: 9, ...x });
-  // 2026-12-15, the athlete: "mai adaugă 2–3 seturi pe brațe". Biceps and triceps get one set more than the rest and
-  // stay outside the session cap, so they no longer lose sets to it: 4 a session instead of 2.
-  const arm = (id, min, max, x = {}) => hyp(id, min, max, { sets: hs + 1, ...x });
   const lv = cardioLevels(ph);
   const cardio = (kind, machine, x = {}) => (lv[kind] == null ? null : { type: 'cardio', key: `c-${kind}`, kind, machine, level: lv[kind], ...x });
   const fp = fightPlan(ph);
@@ -272,7 +264,7 @@ export function buildWeek(ph) {
         S('pushPress', { ...me, tm: true }),
         S('chestPress', { ...de, tm: true }),
         hyp('inclineHammer', 8, 12),
-        arm('biCurl', 10, 12, { ss: 'A' }), arm('triPush', 10, 12, { ss: 'A' }),
+        hyp('biCurl', 10, 12, { ss: 'A' }), hyp('triPush', 10, 12, { ss: 'A' }),
         hyp('cableLat', 12, 15),
       ], 150), bw('pushup')],
       pm: clean([fight('tech')]) },
@@ -283,7 +275,7 @@ export function buildWeek(ph) {
       am: [lifts('Forță · sus (tras)', [
         S('machRow', { ...me, tm: true }),
         hyp('nLatPull', 8, 12),
-        arm('inclineCurl', 10, 12, { ss: 'A' }), arm('triRope', 10, 12, { ss: 'A' }),
+        hyp('inclineCurl', 10, 12, { ss: 'A' }), hyp('triRope', 10, 12, { ss: 'A' }),
         hyp('rearDelt', 12, 15),
       ], 150), bw('pullup')],
       pm: clean([fight('spar')]) },
@@ -296,7 +288,7 @@ export function buildWeek(ph) {
         S('bulgSplit', { type: 'skill', sets: ph.deload ? 2 : 3, min: 5, max: 8, rpe: 7 }),
       ], 180), bw('pushup', 'situp')],
       pm: clean([ph.week % 2 ? cardio('nt', 'row') : cardio('mlss', 'air')]) },
-    sat: { title: 'Long Run', focus: 'Alergare ușoară și lungă. Intri în alergare cu pași mici: alternezi alergarea cu mersul, iar porțiunile alergate cresc la 2 săptămâni fără dureri.',
+    sat: { title: 'Long Run', focus: 'Alergare ușoară și lungă, continuă, la pas de conversație. În primul bloc pornești de la 30 de minute; apoi minutele din tabelul cărții.',
       am: [bw('squatBw')],
       pm: clean([cardio('lsd', 'auto')]) },
     sun: { title: 'Rest Day', rest: true, focus: 'Fără antrenament: somn, mâncare, mobilitate ușoară dacă vrei.',
@@ -350,7 +342,7 @@ export function buildSelection(ph) {
 }
 
 /* ───────── The Runner (ch. 10): the pivot program for a month before a running race. Lifting supports the
-   running: plyometrics (footspeed only at 120 kg and above) and dynamic balance first, then short strength. ───────── */
+   running: plyometrics and dynamic balance first, then short strength. ───────── */
 export function buildRunner(ph) {
   const skill = { type: 'skill', sets: 2, min: 4, max: 6, rpe: 7 };
   const hyp = (id, min, max, x = {}) => S(id, { type: 'hyp', sets: 2, min, max, rpe: 8, ...x });
@@ -391,16 +383,15 @@ export const RULES = [
   ['Forța', 'efort maxim (ME) pe valuri de 4 săptămâni 85 → 88 → 92% din TM, efort dinamic (DE) la 70–76% cu viteză maximă, niciodată până la grind. TM-ul crește la începutul blocului doar dacă ai făcut toate seriile la RPE-ul țintă (p165–166).'],
   ['Hipertrofia', '8–12 serii pe grupă pe săptămână, la 1–2 repetări în rezervă, pe aparate. Întâi repetări, apoi greutate (p129–130).'],
   ['Cardio', 'tot spectrul: sprinturi, intervale anaerobe, MLSS+, aproape de prag, Zona 2 și efort lung. Ce e greu să fie greu, ce e ușor să fie ușor (p445). Pragul pe fiecare aparat crește singur când intervalele devin ușoare.'],
-  ['Pliometria', 'întâi viteza picioarelor și echilibrul, apoi sărituri mici, apoi sărituri dinamice (p133–134). Peste 120 kg sau cu dureri la genunchi, fără aterizări.'],
+  ['Pliometria', 'întâi viteza picioarelor și echilibrul, apoi sărituri mici, apoi sărituri dinamice (p133–134). Urci un nivel după 4 săptămâni fără dureri; o durere te duce înapoi la viteza picioarelor.'],
   ['Potențarea', 'ce e exploziv se face primul, proaspăt; dacă vrei potențare după forță: 2–3 serii de 5–6 la ~80%, apoi 6–8 minute pauză înainte de sprint sau aruncări.'],
   ['Calitatea seriei', 'la efort maxim și dinamic, oprești exercițiul când viteza sau forma cad, chiar dacă mai erau serii. Oboseala nu e scopul la forță; la hipertrofie, da.'],
   ['Greutatea corporală', 'fiecare săptămână are un nivel la flotări, tracțiuni, abdomene și genuflexiuni. Seriile sunt la 55–70% din nivel, fără cedare. În săptămânile 4, 8, 12 și 16 verifici maximul, iar ritmul de creștere se ajustează după rezultat.'],
   ['Descărcarea', 'săptămânile 4, 8, 12, 16: SKILL în loc de ME, mai puține serii, cardio la nivelul 1 (p444).'],
   ['Volumul', 'nicio categorie nu crește cu mai mult de 5–10% pe săptămână (p223).'],
   ['Pulsul de dimineață', 'dacă e cu cel puțin 5 bpm peste media ta pe 7 zile două dimineți la rând, ziua grea devine Zona 2 ușoară.'],
-  ['Alergarea', 'un sport nou se începe mic: alternezi alergarea cu mersul, porțiunile alergate cresc la 2 săptămâni fără dureri, iar minutele alergate cresc cu cel mult 10% pe săptămână. Sprinturile se fac la deal.'],
+  ['Alergarea', 'un sport nou se începe de unde ești: minutele dintr-o categorie cresc cu mai puțin de 10% pe săptămână. Creșterile prea rapide sunt cea mai des întâlnită cauză de eșec a unui program hibrid.'],
   ['Bugetul săptămânii', 'Viada urmărește 5 găleți: minute sub VT1, minute aproape de prag, minute peste prag, serii de intensitate mare și repetări eficiente de hipertrofie. Niciuna nu crește cu peste 10% pe săptămână.'],
-  ['Peste 120 kg', 'fără aterizări: pliometria rămâne la viteza picioarelor și echilibru.'],
   ['Ordinea în sesiune', 'încălzire doar cât trebuie; tehnica și ce e exploziv primele; apoi ce ajută direct tehnica; abdomenul după exercițiul principal, înaintea izolărilor; cardio ușor ultimul. Când forma se strică, te oprești.'],
   ['Cardio după picioare', 'Zona 2 făcută după o zi grea de picioare poate fi cu ~⅓ mai scurtă: mușchiul obosit face aceeași adaptare cu mai puțin volum.'],
   ['Doza de forță', 'fiecare mișcare de cel puțin 2 ori pe săptămână: o zi grea (4–6 repetări peste 90%) și una de viteză (15–20 de repetări la 70–85%). Dacă tolerezi mai mult, adaugi serii de viteză și grele în raport de 3 la 1.'],
@@ -415,17 +406,9 @@ export const RULES = [
 /* What HYBRID adds on top of the book: thresholds and schedules the book leaves open. Shown apart, so nothing
    here passes for Viada's words. */
 export const ADDED = [
-  ['Treptele de alergare', '6 trepte de alergare alternată cu mers, o treaptă la 2 săptămâni fără dureri.'],
-  ['Sesiunea de referință', '3 × 10 min la 95% din prag; pragul ±3% după puls și RPE. Cartea dă doar ideea.'],
-  ['Căldura', 'cardio la 60/75/90% în primele 14 zile de căldură.'],
   ['Săptămâna ușoară', 'propusă la două semne de oboseală; pragurile sunt ale aplicației.'],
   ['Taperul', 'ultimele 7 zile dinaintea unui test devin descărcare.'],
-  ['HRV', 'media pe 4 dimineți, sub 90% scade pregătirea cu 6 puncte.'],
-  ['Calitatea seriei', 'antrenorul semnalează 2 repetări pierdute sau RPE +2 între prima și ultima serie grea.'],
-  ['Primul bloc', 'cardio la nivelul 1 în primele 4 săptămâni, apoi nivelurile din tabelul cărții.'],
-  ['Menținerea o dată pe săptămână', 'în ultimele ~6 săptămâni dinaintea cursei, hipertrofia rămâne doar în prima zi de sus și prima de jos.'],
-  ['Ritmul la greutatea țintă', 'estimat cu aceeași putere aerobă: viteza crește invers proporțional cu greutatea. Calculul e al aplicației.'],
-  ['Medley-ul', 'în ultimele 6 săptămâni dinaintea unei selecții, miercuri primește un circuit de cărat. Cartea spune doar „aproape de selecție”.'],  ['Menținerea automată', 'hipertrofia scade spre ⅓ în ultimele 12 săptămâni dinaintea unei curse sau selecții.'],
+  ['Medley-ul', 'în ultimele 6 săptămâni dinaintea unei selecții, miercuri primește un circuit de cărat. Cartea spune doar „aproape de selecție”.'],
 ];
 
-export const SOURCE = 'Alex Viada, „The Ultimate Hybrid Athlete” (2025): programele „The All Rounder” (p443–446), „Selection” și „The Runner”, pivotul „The Speed Solution” (p447–450), regulile din capitolele 4–5 și pretestele din capitolul 8. Adaptat pentru tine: Hack Squat în loc de genuflexiuni cu bara, aparat de piept în loc de împins cu bara, pushdown în loc de skull crushers, fără sanie, fără aterizări peste 120 kg; alergarea intră treptat, cu mers.';
+export const SOURCE = 'Alex Viada, „The Ultimate Hybrid Athlete” (2025): programele „The All Rounder” (p443–446), „Selection” și „The Runner”, pivotul „The Speed Solution” (p447–450), regulile din capitolele 4–5 și pretestele din capitolul 8. Adaptat pentru tine: Hack Squat în loc de genuflexiuni cu bara, aparat de piept în loc de împins cu bara, pushdown în loc de skull crushers, fără sanie.';

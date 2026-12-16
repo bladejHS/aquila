@@ -1,6 +1,6 @@
 // What NUTRIX reads from HYBRID through the cloud: the planned days around today, what was actually done, readiness and weight.
 // NUTRIX rates days with its own effort weights, so blocks carry NUTRIX's kinds: workout, run, rounds (with focus), routine.
-import { dayFor, sessionOf, cardioTarget, bwTarget, latestKg, phase, heatInfo, outputs, liftTitle } from './engine.js';
+import { dayFor, sessionOf, cardioTarget, bwTarget, latestKg, phase, outputs, liftTitle } from './engine.js';
 import { EX, MACHINES } from '../data/program.js';
 import { readiness } from './readiness.js';
 import { iso, addDays, parseIso, mondayOf } from './util.js';
@@ -94,7 +94,7 @@ export function buildFeed(st, now = Date.now()) {
     readiness: { date: today, cns: r.cns, musc: r.musc, overall: r.overall, state: r.state, logged: r.logged },
     weight: { kg: latestKg(st) || null, body: [...st.body].sort((a, b) => (a.date < b.date ? -1 : 1)).slice(-60) },
     event: st.event?.date ? { date: st.event.date, name: st.event.name || 'Test', type: st.event.type || 'other', min: +st.event.min || null } : null,
-    heat: (() => { const H = heatInfo(st, today); return H ? { start: st.heat.start, day: H.day, active: !H.done } : null; })(),
+    heat: null,
     ftp: outputs(st, today).rows.map((r) => ({ machine: r.m, name: r.name, w: r.w })),
     run: (() => { const R = outputs(st, today).run; return R ? { thrKmh: R.thr } : null; })(),
   };
