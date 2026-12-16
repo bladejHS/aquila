@@ -201,3 +201,9 @@ export function zoneLabel(name) {
 export function hasFigure(name) {
   return name in POSES;
 }
+
+/** One key position of a figure, still. */
+export function figureFrame(name, i) {
+  const fig = POSES[name];
+  return fig && fig.k[i] ? figureSvg(fig, i) : '';
+}

@@ -929,6 +929,51 @@ input[type="date"].sel { min-height: 44px; }
 .mvd[open] summary::before { content: '▾ '; }
 @media (prefers-reduced-motion: reduce) { .it-segs i.now { animation: none; } }
 
+/* "Cum se face" under each drill (2026-12-16): the floor seen from above with numbered footprints, the key
+   positions as stills, steps and mistakes. The footprint lit is the step being explained. */
+.dg { grid-column: 1 / -1; margin-top: 8px; border: 1px solid var(--line); border-radius: 16px; background: rgba(150, 156, 166, .045); }
+.dg summary { cursor: pointer; list-style: none; padding: 11px 14px; font-size: 14px; font-weight: 600; color: var(--tx); display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.dg summary::-webkit-details-marker { display: none; }
+.dg summary::before { content: ''; width: 7px; height: 7px; border-right: 1.6px solid var(--mut); border-bottom: 1.6px solid var(--mut); transform: rotate(-45deg); transition: transform .25s var(--ease); }
+.dg[open] summary::before { transform: rotate(45deg); }
+.dg > :not(summary) { margin-left: 14px; margin-right: 14px; }
+.dg > :last-child { margin-bottom: 14px; }
+.dg-need { font-size: 13px; color: var(--tx2); }
+.dg-need b { color: var(--tx); font-weight: 600; }
+.dg-map { margin-top: 10px; }
+.dg-box { border-radius: 12px; background: rgba(0, 0, 0, .35); border: 1px solid var(--line); padding: 6px; color: var(--tx); }
+.dg-svg { width: 100%; height: auto; display: block; }
+.dg-svg text { font-family: var(--font); }
+.dg-lad { fill: none; stroke: var(--mut); stroke-width: 1.4; }
+.dg-sq { fill: var(--mut); font-size: 9px; text-anchor: middle; }
+.dg-tape { stroke: var(--tan); stroke-width: 4; stroke-linecap: round; opacity: .7; }
+.dg-dash { fill: none; stroke: var(--mut); stroke-width: 1.2; stroke-dasharray: 3 4; }
+.dg-cone { fill: var(--tan); opacity: .8; }
+.dg-lbl { fill: var(--mut); font-size: 10px; }
+.dg-fs { fill: var(--tx); }
+.dg-fd { fill: none; stroke: var(--tx); stroke-width: 1.8; }
+.dg-ts { fill: var(--bg); font-size: 9px; font-weight: 700; text-anchor: middle; }
+.dg-td { fill: var(--tx); font-size: 9px; font-weight: 700; text-anchor: middle; }
+.dg-num { fill: var(--tan); font-size: 11px; font-weight: 700; text-anchor: middle; }
+.dg-run { stroke: var(--tx); stroke-width: 2.4; fill: none; }
+.dg-head, .dg-dot { fill: var(--tx); }
+.dg-was { opacity: .38; }
+.dg-now .dg-fd { stroke-width: 2.4; }
+.dg-cap { font-size: 13.5px; color: var(--tx); margin-top: 8px; min-height: 2.6em; line-height: 1.35; }
+.dg-ctl { display: flex; gap: 8px; margin-top: 8px; }
+.dg-ctl .btn { min-height: 44px; min-width: 52px; font-size: 18px; }
+.dg-ctl .grow { font-size: 13.5px; }
+.dg-map .hint { margin-top: 8px; }
+.dg-h { font-size: 12.5px; font-weight: 600; color: var(--mut); margin-top: 14px; margin-bottom: 6px; }
+.dg-frames { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.dg-frames li { display: grid; gap: 5px; align-content: start; }
+.dg-fr { aspect-ratio: 100 / 84; border-radius: 12px; background: rgba(150, 156, 166, .07); border: 1px solid var(--line); color: var(--tx); padding: 4px; }
+.dg-fr svg { width: 100%; height: 100%; display: block; }
+.dg-frames span { font-size: 12px; color: var(--tx2); line-height: 1.3; }
+.dg-frames span b { color: var(--tan); margin-right: 2px; }
+.dg-steps { padding-left: 20px; display: grid; gap: 6px; font-size: 13.5px; color: var(--tx2); line-height: 1.4; }
+.dg-steps li::marker { color: var(--tan); font-weight: 700; }
+
 /* Plan (2026-12-16, ex Log: "mai organizat, mai plăcut și mai spectaculos"): one switch for the day, the week and the
    program, with a light that slides to the open view; the view slides in from that side and its cards rise in turn.
    Everything plays once, when a view is opened, and Reduce Motion turns it off. */

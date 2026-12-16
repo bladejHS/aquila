@@ -481,3 +481,22 @@ test('every drill has an animation and an inline timer plan', () => {
 test('the mobility flow is animated move by move', () => {
   for (const m of SUNDAY.flow.moves) assert.ok(hasFigure(m.name), m.name);
 });
+
+import { DRILL_GUIDE } from '../js/data/drill-guide.js';
+import { DRILL_POSES } from '../js/data/drill-poses.js';
+import { guideHtml, guideMap, guideCaption } from '../js/ui/drill-guide.js';
+
+test('every drill has a step-by-step guide; its stills match the animation and its map steps have captions', () => {
+  const all = [...new Set(['speed', 'agility'].flatMap((k) => [2, 3, 4, 5, 6, 7, 8, 9].flatMap((w) => drillItems(mk(), k, day(w, 2)).items.map((x) => x.k))))];
+  for (const k of [...all, 'ladder', 'ickey', 'hopscotch', 'lines', 'pogo', 'skater', 'slhop', 'askip', 'bskip', 'broad', 'shuffle', 'decel', 'agil', 'mirror']) {
+    const G = DRILL_GUIDE[k]; assert.ok(G && G.steps.length >= 3 && G.mistakes.length >= 1 && G.need, k);
+    assert.equal(G.frames.length, DRILL_POSES[`drill:${k}`].k.length, k);
+    for (const it of G.map?.items ?? []) assert.ok(it.c, k);
+    assert.match(guideHtml(k, 'X'), /Cum se face/);
+  }
+  const N = DRILL_GUIDE.ickey.map.items.length;
+  assert.equal((guideMap('ickey', 3).match(/dg-now/g) || []).length, 1);
+  assert.equal((guideMap('ickey', 3).match(/dg-was/g) || []).length, 2);
+  assert.equal((guideMap('ickey').match(/<animate /g) || []).length, N);
+  assert.match(guideCaption('ickey', 3), /Pasul 3 din 9: Dreptul iese afară/);
+});

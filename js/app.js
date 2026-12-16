@@ -21,6 +21,7 @@ import { newRun, bestTime, raceTime, CHALLENGES, CHALLENGE_DAYS, challengeDays, 
 import { openRace } from './ui/race.js';
 import { SUNDAY, movePhases, breath478, wimHof } from './data/sunday.js';
 import { figureFor, hasFigure, zoneLabel } from './ui/figures.js';
+import { guideHtml, guideMap, guideCaption, guideSteps } from './ui/drill-guide.js';
 import { haptic, setHaptics, fillRings, pendulum, expandFrom, ripple, parallax, calm, collapseUp } from './ui/fx.js';
 import { bodyFront, bodyBack } from './ui/anatomy.js';
 import { hybridChart, bindHybridChart } from './ui/hybrid-chart.js';
@@ -33,7 +34,7 @@ import { sessionTonnage, tonnageBetween, weeklyTonnage, exerciseHistory, tracked
 try { localStorage.removeItem('hybrid:skin'); } catch { /* storage blocked */ }
 
 let st = load();
-const ui = { tab: 'cmd', date: null, open: new Set(), prog: 'pushup', chSeg: 'races', raceOpen: null, wkSeg: 'day', wkFrom: 'day', wkPlay: false, session: null, rest: null, flash: null, leaving: null, lastCur: null, played: false, hp: '1m', hpDraw: false, per: 7, hf: 'all', hOpen: null, slide: null };
+const ui = { tab: 'cmd', date: null, open: new Set(), prog: 'pushup', chSeg: 'races', raceOpen: null, wkSeg: 'day', wkFrom: 'day', wkPlay: false, session: null, rest: null, flash: null, leaving: null, lastCur: null, played: false, hp: '1m', hpDraw: false, per: 7, hf: 'all', hOpen: null, slide: null, dg: {}, dgOpen: new Set() };
 const main = document.getElementById('main');
 const sessEl = document.getElementById('session');
 const persist = () => { saveLive(); if (!save(st)) toast('Nu pot salva datele. Exportă un backup din Operator.'); setSyncInfo({ modified: Date.now() }); schedulePush(); };
@@ -662,7 +663,7 @@ function fightBody(b, D, s) {
 function drillsBody(b, D, s) {
   const { p, items } = drillItems(st, b.kind, D.date); const r = s?.drills?.[b.kind] || {}; const got = r.items || {};
   return `<p class="note">${p.why.length ? `Rămâi la nivelul ${p.level + 1} (${esc(p.why.join(', '))}).` : p.level < 2 ? `Încă ${p.left} ${p.left === 1 ? 'săptămână' : 'săptămâni'} fără dureri la nivelul ăsta, apoi urci.` : 'Ultimul nivel: calitatea rămâne regula.'} Picioare proaspete, cel mult 3–4 exerciții, oprești la prima aterizare grea.</p>
-    ${items.map((x) => `<div class="drill">${hasFigure(`drill:${x.k}`) ? `<div class="dr-fig" aria-hidden="true">${figureFor(`drill:${x.k}`, false)}</div>` : ''}<label class="item"><input type="checkbox" data-a="drillItem" data-k="${b.kind}" data-v="${x.k}" ${got[x.k] ? 'checked' : ''}><span><b>${esc(x.t)}</b><small><em class="cat">${esc(PLYO_CAT[x.cat] || '')}</em> ${esc(x.d)}</small></span></label>${x.sets ? itimer(`drill:${D.date}:${b.kind}:${x.k}`, drillPhases(x), { title: `${x.sets} × ${x.work} s, pauză ${x.rest} s` }) : ''}</div>`).join('')}
+    ${items.map((x) => `<div class="drill">${hasFigure(`drill:${x.k}`) ? `<div class="dr-fig" aria-hidden="true">${figureFor(`drill:${x.k}`, false)}</div>` : ''}<label class="item"><input type="checkbox" data-a="drillItem" data-k="${b.kind}" data-v="${x.k}" ${got[x.k] ? 'checked' : ''}><span><b>${esc(x.t)}</b><small><em class="cat">${esc(PLYO_CAT[x.cat] || '')}</em> ${esc(x.d)}</small></span></label>${guideHtml(x.k, x.t, ui.dg[x.k] ?? null, ui.dgOpen.has(x.k))}${x.sets ? itimer(`drill:${D.date}:${b.kind}:${x.k}`, drillPhases(x), { title: `${x.sets} × ${x.work} s, pauză ${x.rest} s` }) : ''}</div>`).join('')}
     <label class="item warn"><input type="checkbox" data-a="drillPain" data-k="${b.kind}" ${r.pain ? 'checked' : ''}><span><b>Am simțit dureri</b><small>genunchi, tendoane: nivelul coboară automat 2 săptămâni</small></span></label>
     <button class="btn ${r.done ? '' : 'gold'} wide mt12" data-a="drillDone" data-v="${b.kind}">${r.done ? 'Bifat ✓' : 'Bifează'}</button>`;
 }
@@ -1355,6 +1356,13 @@ const A = {
   },
   fightTimer: (el) => { const b = blockOf('fight', el.dataset.v); if (b) runPhases(b.label, fightPhases(b)); },
   fightDone: (el) => { if (!notFuture()) return; const s = ensureSess(); const e = s.fight[el.dataset.v] ||= {}; const b = blockOf('fight', el.dataset.v); e.done = !e.done; e.at = e.done ? Date.now() : undefined; e.min = +e.min || b?.min || 60; if (e.done) haptic(12); persist(); render(); },
+  dgStep: (el) => {
+    const k = el.dataset.v; const N = guideSteps(k); const d = +el.dataset.d; const cur = ui.dg[k] ?? null;
+    const next = d === 0 ? null : Math.min(N, Math.max(1, (cur ?? (d > 0 ? 0 : N + 1)) + d));
+    if (next == null) delete ui.dg[k]; else ui.dg[k] = next;
+    for (const box of document.querySelectorAll(`[data-dgmap="${k}"]`)) box.innerHTML = guideMap(k, next);
+    for (const cap of document.querySelectorAll(`[data-dgcap="${k}"]`)) cap.textContent = guideCaption(k, next);
+  },
   drillItem: (el) => { const s = ensureSess(); const e = s.drills[el.dataset.k] ||= {}; e.items ||= {}; e.items[el.dataset.v] = !e.items[el.dataset.v]; persist(); },
   drillPain: (el) => { const s = ensureSess(); const e = s.drills[el.dataset.k] ||= {}; e.pain = !e.pain; persist(); },
   drillDone: (el) => { if (!notFuture()) return; const s = ensureSess(); const e = s.drills[el.dataset.v] ||= {}; e.done = !e.done; e.at = e.done ? Date.now() : undefined; e.level = drillItems(st, el.dataset.v, s.date).p.level; if (e.done) haptic(12); persist(); render(); },
@@ -1458,6 +1466,11 @@ document.addEventListener('click', (e) => {
   if (el.tagName === 'INPUT' || el.tagName === 'SELECT') return;
   unlockAudio(); fn(el, e);
 });
+document.addEventListener('toggle', (e) => {
+  const el = e.target;
+  if (!(el instanceof HTMLDetailsElement) || !el.dataset.dg) return;
+  if (el.open) ui.dgOpen.add(el.dataset.dg); else ui.dgOpen.delete(el.dataset.dg);
+}, true);
 document.addEventListener('change', (e) => {
   const el = e.target;
   if (!(el instanceof HTMLInputElement) && !(el instanceof HTMLSelectElement)) return;
