@@ -431,7 +431,7 @@ function viewCommand() {
   const todayCard = D.rest
     ? `<p class="td-k">Azi, zi de odihnă</p><h2>Odihnă activă</h2><p class="td-m">${esc(D.focus)}</p><button class="btn inv" data-a="goWorkout">Refacerea ghidată</button>`
     : part
-      ? `<p class="td-k">${D.am.length && D.pm.length ? `Azi, ${PART[part].toLowerCase()}` : 'Azi'}</p><h2>${esc(D.title)}</h2>
+      ? `<p class="td-k">${D.am.length && D.pm.length ? `Azi, ${PART[part].toLowerCase()}` : 'Azi'}${D.keystone ? ' <em class="key-badge">zi-cheie</em>' : ''}</p><h2>${esc(D.title)}</h2>
         <p class="td-m"><span><b data-count="${partMin(D, part)}">${partMin(D, part)}</b> min</span><span>${intens(D[part])}</span><span>${phases} ${phases === 1 ? 'fază' : 'faze'}</span></p>
         <ol class="route">${D[part].map((b, i) => `<li class="${blockDone(b, s) ? 'ok' : ''}" style="--i:${i}"><i></i><span>${KIND[b.type]}</span></li>`).join('')}</ol>
         <button class="btn inv" data-a="startSess" data-v="${part}">${s?.started?.[part] ? 'Continuă antrenamentul' : 'Începe antrenamentul'}</button>`
@@ -719,7 +719,7 @@ function viewWorkout() {
   const ph = phase(st);
   if (!WK_SEGS.some(([k]) => k === ui.wkSeg)) ui.wkSeg = 'day';
   const idx = (k) => Math.max(0, WK_SEGS.findIndex(([x]) => x === k));
-  const play = ui.wkPlay; ui.wkPlay = false;
+  const play = ui.wkPlay; ui.wkPlay = false; skyPlay = play;
   const seg = `<nav class="tabs2 wk-seg${play ? ' go' : ''}" role="tablist" style="--n:${WK_SEGS.length};--x:${idx(ui.wkSeg)};--from:${idx(ui.wkFrom)}"><i class="t2-ind" aria-hidden="true"></i>${WK_SEGS.map(([k, l]) => `<button role="tab" data-a="wkSeg" data-v="${k}" aria-selected="${ui.wkSeg === k}">${l}</button>`).join('')}</nav>`;
   const wk = weekSummary(st);
   const bar = `<div class="cine-wk" aria-label="Săptămâna ${ph.week} din ${MACRO.weeks}">${Array.from({ length: MACRO.weeks }, (_, i) => `<i class="${i + 1 < ph.week ? 'on' : i + 1 === ph.week ? 'now' : ''}" style="--d:${i * 35}ms"></i>`).join('')}</div>`;
@@ -742,14 +742,16 @@ function dayPart() {
   const date = curDate(); const D = dayFor(st, date); const s = sessionOf(st, date);
   const mon = mondayOf(parseIso(today()));
   const strip = DAY_KEYS.map((k, i) => { const d = iso(addDays(mon, i)); const x = sessionOf(st, d);
-    return `<button data-a="pick" data-v="${d}" aria-pressed="${d === date}" class="${x?.done ? 'done' : ''} ${x?.missed ? 'miss' : ''} ${d === today() ? 'now' : ''}"><small>${DAY_NAMES[k].slice(0, 2)}</small><i>${x?.done ? I.check : parseIso(d).getDate()}</i></button>`; }).join('');
+    const key = dayFor(st, d).keystone;
+    return `<button data-a="pick" data-v="${d}" aria-pressed="${d === date}" class="${x?.done ? 'done' : ''} ${x?.missed ? 'miss' : ''} ${d === today() ? 'now' : ''} ${key ? 'key' : ''}"${key ? ' aria-label="zi-cheie"' : ''}><small>${DAY_NAMES[k].slice(0, 2)}</small><i>${x?.done ? I.check : parseIso(d).getDate()}</i></button>`; }).join('');
   const all = blocksOf(D); const doneN = all.filter((b) => blockDone(b, s)).length;
   const future = date > today();
   const sec = (label, icon, list) => (list.length ? `<h2 class="part">${icon}<span>${label}</span></h2>${list.map((b) => card(b, D, s)).join('')}` : '');
   return `<nav class="strip" aria-label="Zilele săptămânii">${strip}</nav>
   <div class="dslide ${ui.slide ? `s-${ui.slide}` : ''}">
   <section class="hero">
-    <p class="eyebrow">${D.name} ${fmtDate(date)}${D.keystone ? ' · sesiune-cheie' : ''}</p>
+    <p class="eyebrow">${D.name} ${fmtDate(date)}</p>
+    ${D.keystone ? '<p class="key-line"><em class="key-badge">zi-cheie</em><span>Cea mai importantă zi a săptămânii: o faci proaspăt sau o muți.</span></p>' : ''}
     <h2>${esc(D.title)}</h2><p>${esc(D.focus)}</p>
     ${D.replaced ? `<p class="note warn">Planul inițial era „${esc(D.replaced)}”. <button class="linkbtn" data-a="keepPlan">Fac totuși sesiunea</button></p>` : ''}
     ${all.length ? (() => { const mins = all.reduce((a, b) => a + blockMin(b, D), 0); const next = all.find((b) => !blockDone(b, s)); const f = doneN / all.length;
@@ -790,18 +792,53 @@ function planPart() {
 const LOAD = { event: 4, lifts: 3, fight: 2.5, drills: 1, bw: 1, mobility: 0.5, recovery: 0.3 };
 const blockLoad = (b) => (b.type === 'cardio' ? (['sprint', 'ana', 'mlss', 'nt'].includes(b.kind) ? 3 : 2) : b.type === 'fight' && b.kind === 'spar' ? 3.5 : LOAD[b.type] ?? 1);
 /** The week as a route: one node a day on a drawn line, the day's English name, its sessions as chips and a load bar. */
+/* 2026-12-18, the athlete: "evidențiază zilele-cheie și aranjează săptămâna diferit, cu o animație spectaculoasă, rară
+   și estetică". The week is a constellation: each day a star, higher and larger the harder the day, the key days the
+   brightest. The line draws through it once, each star lights as the line reaches it, a single shooting star closes the
+   sequence; the day cards open in the same rhythm. It plays only when the week is opened, never on a re-render. */
+let skyPlay = false;
+const SKY_W = 340; const SKY_H = 176;
+function skyDust() {
+  let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  return Array.from({ length: 46 }, () => [rnd() * SKY_W, rnd() * (SKY_H - 34), rnd() < 0.18 ? 0.9 : 0.5, rnd()]);
+}
+const SKY_DUST = skyDust();
 function weekRoute(W) {
   const t = today();
   const loads = W.map((D) => blocksOf(D).reduce((a, b) => a + blockLoad(b), 0)); const top = Math.max(...loads, 1);
+  const step = 1500 / 6;
+  const pts = W.map((D, i) => { const v = D.rest ? 0 : loads[i] / top; return { x: 24 + i * ((SKY_W - 48) / 6), y: D.rest ? SKY_H - 40 : SKY_H - 48 - v * 96, v, D, at: 260 + i * step }; });
+  const path = pts.map((q, i) => `${i ? 'L' : 'M'}${q.x.toFixed(1)} ${q.y.toFixed(1)}`).join(' ');
+  const spark = (q) => `M${q.x} ${q.y - 15}Q${q.x + 1.6} ${q.y - 1.6} ${q.x + 15} ${q.y}Q${q.x + 1.6} ${q.y + 1.6} ${q.x} ${q.y + 15}Q${q.x - 1.6} ${q.y + 1.6} ${q.x - 15} ${q.y}Q${q.x - 1.6} ${q.y - 1.6} ${q.x} ${q.y - 15}Z`;
+  const stars = pts.map((q, i) => { const { D } = q; const s = sessionOf(st, D.date); const cls = [D.keystone ? 'key' : '', D.rest ? 'rest' : '', D.date === t ? 'now' : '', s?.done ? 'done' : ''].join(' ');
+    const r = D.keystone ? 4.2 : D.rest ? 1.8 : 2.4 + q.v * 1.6;
+    return `<g class="sk-st ${cls}" style="--at:${q.at}ms;transform-origin:${q.x.toFixed(1)}px ${q.y.toFixed(1)}px">
+      ${D.keystone ? `<circle class="sk-halo" cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="13"/><path class="sk-spark" d="${spark({ x: +q.x.toFixed(1), y: +q.y.toFixed(1) })}"/>` : ''}
+      ${D.date === t ? `<circle class="sk-ring" cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="${(r + 5).toFixed(1)}"/>` : ''}
+      <circle class="sk-core" cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="${r.toFixed(1)}"/>
+      </g><text class="sk-lb ${cls}" style="--at:${q.at}ms" x="${q.x.toFixed(1)}" y="${SKY_H - 8}" text-anchor="middle">${esc(D.name.slice(0, 2))}</text>`; }).join('');
+  const dust = SKY_DUST.map(([x, y, r, k]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" style="--k:${k.toFixed(2)}"/>`).join('');
+  const sky = `<div class="sky${skyPlay ? ' go' : ''}"><svg viewBox="0 0 ${SKY_W} ${SKY_H}" role="img" aria-label="Harta săptămânii: ${W.filter((D) => D.keystone).map((D) => D.name).join(' și ') || 'fără'} ${W.filter((D) => D.keystone).length === 1 ? 'e zi-cheie' : 'sunt zile-cheie'}">
+    <defs><linearGradient id="skLine" x1="0" x2="1"><stop offset="0" stop-color="#8C8F94" stop-opacity=".2"/><stop offset=".5" stop-color="#E4E7EC" stop-opacity=".75"/><stop offset="1" stop-color="#8C8F94" stop-opacity=".25"/></linearGradient>
+      <radialGradient id="skGlow"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+    <g class="sk-dust">${dust}</g>
+    <path class="sk-line" d="${path}" pathLength="1"/>
+    ${stars}
+    <path class="sk-meteor" d="M${SKY_W - 40} 8 L${SKY_W - 150} 58" pathLength="1"/></svg>
+    <p class="sky-leg"><span class="lg-key">zi-cheie</span><span>cu cât mai sus, cu atât mai grea</span></p></div>`;
   const chip = (b, D) => { const [title] = blockTitle(b, D); return `<i class="rc rc-${b.type === 'cardio' && ['sprint', 'ana', 'mlss', 'nt'].includes(b.kind) ? 'hard' : b.type}">${BI[b.type] || ''}<span>${esc(title)}</span><em>${blockMin(b, D)}′</em></i>`; };
-  const rows = W.map((D, i) => { const s = sessionOf(st, D.date); const state = s?.done ? 'done' : D.date === t ? 'now' : D.date < t ? 'past' : '';
-    return `<li class="rt ${state} ${D.rest ? 'rest' : ''}" style="--d:${120 + i * 70}ms">
-      <button data-a="goDay" data-v="${D.date}"><span class="rt-n">${s?.done ? I.check : esc(D.name.slice(0, 2))}</span>
-        <div class="rt-b"><div class="rt-h"><b>${esc(D.title)}</b>${D.keystone ? '<em>KEY</em>' : ''}</div>
-          ${D.am.length ? `<div class="rt-p"><small>AM</small>${D.am.map((b) => chip(b, D)).join('')}</div>` : ''}
-          ${D.pm.length ? `<div class="rt-p"><small>PM</small>${D.pm.map((b) => chip(b, D)).join('')}</div>` : ''}
-          ${D.rest ? '' : `<div class="rt-l" aria-label="Încărcarea zilei"><s style="--v:${Math.round((loads[i] / top) * 100)}%"></s></div>`}</div></button></li>`; }).join('');
-  return `<section class="card wroute"><div class="ch"><h3 class="ct">Ziua cu ziua</h3><button class="linkbtn" data-a="glossary">Ce înseamnă?</button></div><ol class="rt-l-wrap">${rows}</ol></section>`;
+  const cards = W.map((D, i) => { const s = sessionOf(st, D.date); const state = s?.done ? 'done' : D.date === t ? 'now' : D.date < t ? 'past' : '';
+    const mins = blocksOf(D).reduce((a, b) => a + blockMin(b, D), 0);
+    return `<li class="wd ${state}${D.rest ? ' rest' : ''}${D.keystone ? ' key' : ''}" style="--at:${pts[i].at}ms">
+      <button data-a="goDay" data-v="${D.date}">
+        <div class="wd-h"><span class="wd-n">${s?.done ? I.check : esc(D.name.slice(0, 2))}</span><small>${esc(D.name)} ${parseIso(D.date).getDate()}</small>${D.keystone ? '<em class="key-badge">zi-cheie</em>' : ''}${D.date === t ? '<em class="wd-now">azi</em>' : ''}</div>
+        <b class="wd-t">${esc(D.title)}</b>
+        ${D.keystone ? '<p class="wd-why">Vii odihnit: somn de 8 ore și carbohidrați la cina de dinainte.</p>' : ''}
+        ${D.am.length ? `<div class="rt-p"><small>AM</small>${D.am.map((b) => chip(b, D)).join('')}</div>` : ''}
+        ${D.pm.length ? `<div class="rt-p"><small>PM</small>${D.pm.map((b) => chip(b, D)).join('')}</div>` : ''}
+        ${D.rest ? '' : `<div class="wd-f"><span>${mins} min</span><div class="rt-l" aria-label="Încărcarea zilei"><s style="--v:${Math.round((loads[i] / top) * 100)}%"></s></div></div>`}
+      </button></li>`; }).join('');
+  return `<section class="card wroute${skyPlay ? ' go' : ''}"><div class="ch"><h3 class="ct">Harta săptămânii</h3><button class="linkbtn" data-a="glossary">Ce înseamnă?</button></div>${sky}<ol class="wd-grid">${cards}</ol></section>`;
 }
 function glossaryHtml(q) {
   const n = q.trim().toLowerCase();
