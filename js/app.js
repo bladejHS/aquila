@@ -224,10 +224,12 @@ function doneScreen(x, review = null) {
 const OPS = { strength: ['ops-cqb', 'op-g15'], endurance: ['ops-water', 'op-g11', 'op-g13'], fight: ['ops-air', 'op-g14', 'op-g10'], hero: ['ops-door'], home: ['ops-helmet', 'op-g10', 'op-g14'], session: ['ops-watch', 'op-g12'] };
 // where the subject sits in the athlete's photos, so the header crop keeps it
 const OPS_AT = { 'op-g10': '64% 52%', 'op-g11': '30% 62%', 'op-g12': '50% 30%', 'op-g13': '70% 45%', 'op-g14': '60% 35%', 'op-g15': '50% 55%' };
+// 2026-12-18, the athlete's own night photo: the Operator tab opens on it, uncovered, every day
+const meHero = () => '<div class="ph-ph ph-me" aria-hidden="true"><img src="assets/img/op-g16.jpg" alt="" decoding="async"></div>';
 const opsPic = (k) => { const pool = OPS[k]; const n = daysBetween('2026-01-01', today()); const pic = pool[((n % pool.length) + pool.length) % pool.length]; return `<div class="ph-ph" aria-hidden="true"><img src="assets/img/${pic}.jpg" alt="" decoding="async"${OPS_AT[pic] ? ` style="object-position:${OPS_AT[pic]}"` : ''}></div>`; };
 function cineTab(kind, eyebrow, title, stats, extra = '') {
   const nums = stats.map(([label, v, unit, dec = 0]) => `<div><b data-count="${v}" data-dec="${dec}">${Number(v).toFixed(dec)}</b><em>${unit}</em><small>${label}</small></div>`).join('');
-  return `${kind === 'operator' ? opStack() : opsPic(kind)}<header class="ph"><p class="ph-k">${eyebrow}</p><h1>${title}</h1></header>${stats.length ? `<section class="km">${nums}</section>` : ''}${extra}`;
+  return `${kind === 'operator' ? meHero() : opsPic(kind)}<header class="ph${kind === 'operator' ? ' ph-tall' : ''}"><p class="ph-k">${eyebrow}</p><h1>${title}</h1></header>${stats.length ? `<section class="km">${nums}</section>` : ''}${extra}`;
 }
 function countUp(root) {
   root.querySelectorAll('[data-count]').forEach((el, i) => {
@@ -422,7 +424,7 @@ function viewCommand() {
   const r = rhrCheck(st); const p = st.profile;
   const part = D.rest ? null : ['am', 'pm'].find((k) => D[k].length && !partDone(D, s, k));
   const now = parseIso(today()); const dname = DAY_NAMES[DAY_KEYS[(now.getDay() + 6) % 7]];
-  const top = `${opsPic('home')}<header class="h-top"><div class="h-id"><span class="wm">HYBRID</span><p class="h-q">${esc(quoteFor(today()))}</p></div><div class="h-btns"><button class="h-me" data-a="tools" aria-label="Unelte">${I.timer}</button><button class="h-me" data-a="tab" data-v="me" aria-label="Operator">${esc((p.name || 'O').trim().charAt(0).toUpperCase())}</button></div></header>
+  const top = `${opStack()}<header class="h-top"><div class="h-id"><span class="wm">HYBRID</span><p class="h-q">${esc(quoteFor(today()))}</p></div><div class="h-btns"><button class="h-me" data-a="tools" aria-label="Unelte">${I.timer}</button><button class="h-me" data-a="tab" data-v="me" aria-label="Operator">${esc((p.name || 'O').trim().charAt(0).toUpperCase())}</button></div></header>
     <section class="h-hi"><p>${dname}, ${fmtDate(today())}</p></section>`;
   const phases = part ? D[part].length : 0;
   const intens = (list) => (list.some((b) => b.type === 'fight' || b.type === 'drills') ? 'intensitate mare' : list.some((b) => b.type === 'lifts') ? 'forță' : list.some((b) => b.type === 'cardio') ? 'anduranță' : 'ușor');
