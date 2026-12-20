@@ -1,8 +1,8 @@
-// The coach's verdict after a session, on the rules of the 2026 evidence review the plan is built from: no failure on
-// compound lifts, velocity loss around 20%, Zone 2 below LT1, hard intervals that hold their quality, explosive work
-// first, the sessions of a day 6 h apart. Training only: food, sleep and recovery habits are NUTRIX's.
+// The coach's verdict after a session, built only on Alex Viada's rules from "The Ultimate Hybrid Athlete":
+// minimum effective dose, fatigue masks fitness, 1–2 RIR for hybrids, the braking and promotion rules,
+// keystone sessions protected, Zone 2 that stays conversational, fuel between two sessions.
 import { CARDIO } from '../data/program.js';
-import { dayFor, sessionOf } from './engine.js';
+import { dayFor, sessionOf, latestKg } from './engine.js';
 import { iso, addDays, parseIso } from './util.js';
 import { partTiming, avg, tonnageBetween } from './track.js';
 
@@ -22,11 +22,11 @@ function liftFindings(blocks, s) {
         const top = Math.max(...rpes);
         if (top >= 10) out.fail.push(slot.id);
         else if (top >= target + 2) out.over.push(slot.id);
-        else if ((slot.type === 'str' || slot.type === 'top') && rpes.every((v) => v <= target - 1)) out.easy.push(slot.id);
+        else if (slot.type === 'me' && rpes.every((v) => v <= target - 1)) out.easy.push(slot.id);
       }
       const times = sets.map((x) => x.at).filter(Boolean).sort((a, c) => a - c);
       const gaps = times.slice(1).map((t, i) => (t - times[i]) / 1000).filter((g) => g >= 5 && g <= 900);
-      if (gaps.length) (slot.type === 'str' || slot.type === 'top' ? out.strengthGaps : out.hypGaps).push(avg(gaps));
+      if (gaps.length) (slot.type === 'me' || slot.type === 'de' ? out.strengthGaps : out.hypGaps).push(avg(gaps));
     }
   }
   return out;
@@ -37,13 +37,13 @@ function cardioFindings(blocks, s) {
   for (const b of blocks.filter((q) => q.type === 'cardio')) {
     const e = s.cardio?.[b.kind]; if (!e?.done || e.test) continue;
     const C = CARDIO[b.kind] || {};
-    if (b.kind === 'z2' && +e.rpe >= 5) out.push({ k: 'z2hard', name: C.name, rpe: +e.rpe });
+    if (['z2', 'lsd'].includes(b.kind) && +e.rpe >= 5) out.push({ k: 'z2hard', name: C.name, rpe: +e.rpe });
     else if (e.all === false) out.push({ k: 'faded', name: C.name });
     else if (C.rpe && +e.rpe >= C.rpe + 2) out.push({ k: 'over', name: C.name, rpe: +e.rpe });
   }
   for (const b of blocks.filter((q) => q.type === 'fight')) {
     const e = s.fight?.[b.kind]; if (!e?.done) continue;
-    const cap = b.kind === 'spar' || b.kind === 'hard' ? 9 : 7.5;
+    const cap = b.kind === 'spar' ? 8.5 : 7.5;
     if (+e.rpe > cap + 0.5) out.push({ k: 'fight', rpe: +e.rpe, cap });
   }
   return out;
@@ -69,19 +69,19 @@ export function coachReview(st, date, part, { names = {}, minOf = () => 0 } = {}
 
   if (L.fail.length) {
     brake = true;
-    points.push({ k: 'warn', t: `${L.fail.map(name).join(', ')}: ai ajuns la RPE 10. Eșecul pe exercițiile compuse costă refacere fără să aducă forță în plus: oprește seria la ~20% pierdere de viteză, cu 2–4 repetări în rezervă.` });
+    points.push({ k: 'warn', t: `${L.fail.map(name).join(', ')}: ai ajuns la RPE 10. Pentru un hibrid, eșecul costă prea mult: recuperarea lui fură din alergare și din lupte. Oprește seria cu 1–2 repetări în rezervă.` });
   }
   if (L.over.length) {
     brake = true;
-    points.push({ k: 'warn', t: `${L.over.map(name).join(', ')}: RPE cu 2 puncte peste țintă. Data viitoare tai 1–2 serii, nu forțezi: oboseala în plus îți fură din sparring.` });
+    points.push({ k: 'warn', t: `${L.over.map(name).join(', ')}: RPE cu 2 puncte peste țintă. Regula de frânare: data viitoare tai 1–2 serii, nu forțezi. Oboseala ascunde forma, nu o construiește.` });
   }
   if (C.some((x) => x.k === 'z2hard')) {
     const x = C.find((q) => q.k === 'z2hard');
-    points.push({ k: 'warn', t: `${x.name} la RPE ${x.rpe}: nu mai era Zona 2. Sub LT1 trebuie să poți vorbi în propoziții întregi; efortul ușor e cel care nu interferează cu forța.` });
+    points.push({ k: 'warn', t: `${x.name} la RPE ${x.rpe}: nu mai era Zona 2. Testul vorbirii: trebuie să poți spune o propoziție întreagă. Mai încet azi înseamnă mai rapid peste 3 luni.` });
   }
   if (C.some((x) => x.k === 'faded')) {
     const x = C.find((q) => q.k === 'faded');
-    points.push({ k: 'warn', t: `${x.name}: intervalele au căzut spre final. Calitatea e stimulul: data viitoare pornești primul interval mai calm, ca toate să fie la fel.` });
+    points.push({ k: 'warn', t: `${x.name}: intervalele au căzut spre final. Calitatea e stimulul: data viitoare HYBRID coboară un nivel, ca toate să fie la fel de puternice.` });
   }
   if (C.some((x) => x.k === 'over')) {
     const x = C.find((q) => q.k === 'over');
@@ -89,23 +89,23 @@ export function coachReview(st, date, part, { names = {}, minOf = () => 0 } = {}
   }
   if (C.some((x) => x.k === 'fight')) {
     const x = C.find((q) => q.k === 'fight');
-    points.push({ k: 'warn', t: `Kickboxing la RPE ${x.rpe}, peste ${x.cap}. Fără circuite de epuizare la final: oboseala în plus nu face parte din plan.` });
+    points.push({ k: 'warn', t: `Kickboxing la RPE ${x.rpe}, peste ${x.cap}. Fără circuite de epuizare la final: ele sabotează forța de mâine.` });
   }
 
-  const explosive = ['alactic'].map((k) => s.cardio?.[k]).concat(Object.values(s.drills || {})).filter((e) => e?.done && e.at);
+  const explosive = ['sprint'].map((k) => s.cardio?.[k]).concat(Object.values(s.drills || {})).filter((e) => e?.done && e.at);
   if (L.firstAt && explosive.some((e) => e.at > L.firstAt)) {
-    points.push({ k: 'tip', t: 'Ai făcut forța înaintea exploziei. Sprinturile, săriturile și izometriile merg primele, proaspete: forța rapidă se antrenează doar fără oboseală.' });
+    points.push({ k: 'tip', t: 'Ai făcut forța înaintea exploziei. Ce e exploziv merge primul, proaspăt; dacă vrei potențare: 2–3 serii de 5–6 la ~80%, apoi 6–8 minute pauză înainte de sprinturi sau sărituri.' });
   }
   if (L.easy.length && !brake) {
-    points.push({ k: 'good', t: `${L.easy.map(name).join(', ')}: un punct de RPE sub țintă. HYBRID recalculează maximul estimat din seriile tale, așa că greutatea urcă singură data viitoare.` });
+    points.push({ k: 'good', t: `${L.easy.map(name).join(', ')}: un punct de RPE sub țintă. Dacă se repetă 3–4 săptămâni la aceeași greutate, regula de promovare urcă TM-ul cu 2,5–5 kg.` });
   }
   const sGap = avg(L.strengthGaps);
-  if (sGap && sGap < 120) points.push({ k: 'tip', t: `Între seriile grele ai stat ${fmt(sGap)} în medie. Forța cere pauze de 2–3 minute: fiecare serie grea trebuie să fie rapidă, nu obosită.` });
+  if (sGap && sGap < 120) points.push({ k: 'tip', t: `Între seriile grele ai stat ${fmt(sGap)} în medie. Forța cere pauze lungi, 3–4 minute: fiecare serie grea trebuie să fie de calitate, nu obosită.` });
   const hGap = avg(L.hypGaps);
-  if (hGap && hGap > 240) points.push({ k: 'tip', t: `La hipertrofie pauzele au fost de ${fmt(hGap)}. Două minute sunt de ajuns.` });
+  if (hGap && hGap > 240) points.push({ k: 'tip', t: `La hipertrofie pauzele au fost de ${fmt(hGap)}. Două minute sunt de ajuns; restul timpului e mai bine dormit.` });
 
   if (T && T.plan && T.real > T.plan * 1.3 && pct >= 90) {
-    points.push({ k: 'tip', t: `${T.real} minute față de ${T.plan} planificate. Volumul în plus costă refacere și aduce prea puțin. Taie ce nu are scop.` });
+    points.push({ k: 'tip', t: `${T.real} minute față de ${T.plan} planificate. Doza minimă eficientă plus unu: volumul în plus costă recuperare și aduce prea puțin. Taie ce nu are scop.` });
   }
   if (pct < 70) {
     verdict = 'Parțial';
@@ -116,17 +116,18 @@ export function coachReview(st, date, part, { names = {}, minOf = () => 0 } = {}
   if (wk && wk.prev > 0 && wk.now > wk.prev * 1.1) points.push({ k: 'tip', t: `Tonajul săptămânii e cu ${Math.round((wk.now / wk.prev - 1) * 100)}% peste săptămâna trecută. Crește volumul cu cel mult 5–10% pe săptămână.` });
 
   const N = nextDay(st, date);
+  const kg = latestKg(st) || 100;
   let next;
   if (part === 'am' && D.pm.length) {
-    next = 'Ai și sesiunea de seară. Lasă cel puțin 6 ore între ele: interferența scade când sesiunile sunt separate.';
+    next = `Ai și sesiunea de seară. Lasă 6 ore între ele, mănâncă 30–50 g carbohidrați rapizi cu electroliți și ${Math.round(kg * 0.4)} g proteine.`;
   } else if (N.D.keystone) {
-    next = `Mâine e sesiune-cheie (${N.D.title}). Dimineață notează refacerea (0–10): dacă e scăzută, HYBRID transformă sparringul în tehnică.`;
+    next = `Mâine e sesiune-cheie (${N.D.title}). Somn de 8 ore și carbohidrați la cină: o faci proaspăt sau deloc.`;
   } else if (N.D.rest) {
     next = 'Mâine e zi de odihnă: zero antrenament structurat, doar mers și mobilitate ușoară. Adaptarea se întâmplă acum.';
   } else if (has(N.D, 'lifts')) {
-    next = 'Mâine ai forță: seriile se opresc când viteza scade, nu la eșec.';
+    next = `Mâine ai forță. Proteine ${Math.round(kg * 2.2)} g azi, împărțite în 4 mese.`;
   } else {
-    next = 'Notează efortul sesiunii (RPE) și minutele: din ele HYBRID vede încărcarea săptămânii.';
+    next = `Proteine ${Math.round(kg * 2.2)} g azi și apă: 1,2–1,5 L pentru fiecare kilogram pierdut prin transpirație.`;
   }
 
   if (brake) verdict = 'Frânează';

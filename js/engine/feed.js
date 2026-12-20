@@ -1,9 +1,11 @@
 // What NUTRIX reads from HYBRID through the cloud: the planned days around today, what was actually done, readiness and weight.
 // NUTRIX rates days with its own effort weights, so blocks carry NUTRIX's kinds: workout, run, rounds (with focus), routine.
-import { dayFor, sessionOf, cardioTarget, bwTarget, latestKg, phase, liftTitle } from './engine.js';
-import { EX, MACHINES, HARD_CARDIO } from '../data/program.js';
+import { dayFor, sessionOf, cardioTarget, bwTarget, latestKg, phase, outputs, liftTitle } from './engine.js';
+import { EX, MACHINES } from '../data/program.js';
 import { readiness } from './readiness.js';
 import { iso, addDays, parseIso, mondayOf } from './util.js';
+
+const HARD_CARDIO = new Set(['sprint', 'ana', 'mlss', 'nt']);
 
 function minutes(st, b, date) {
   if (b.type === 'lifts') return Math.round(b.list.reduce((a, x) => a + x.sets * ((x.type === 'hyp' ? 75 : b.rest) + 35), 0) / 60);
@@ -24,10 +26,10 @@ export function toSession(st, b, D, part) {
   if (b.type === 'bw') return { ...base, id: id('bw'), name: 'Bodyweight', kind: 'workout' };
   if (b.type === 'cardio') {
     const t = cardioTarget(st, b, D.date);
-    const suffix = HARD_CARDIO.has(b.kind) ? '-thr' : '';
-    return { ...base, id: id(`c-${b.kind}${suffix}`), name: `${t.name} · ${t.machineName}`, kind: 'run' };
+    const suffix = HARD_CARDIO.has(b.kind) || t.test ? '-thr' : b.kind === 'lsd' ? '-long' : '';
+    return { ...base, id: id(`c-${b.kind}${suffix}`), name: t.test ? `Test de prag · ${t.machineName}` : `${t.name} · ${t.machineName}`, kind: 'run' };
   }
-  if (b.type === 'fight') return { ...base, id: id(`f-${b.kind}`), name: b.label, kind: 'rounds', focus: b.kind === 'spar' || b.kind === 'hard' ? 'power' : 'combo' };
+  if (b.type === 'fight') return { ...base, id: id(`f-${b.kind}`), name: b.label, kind: 'rounds', focus: b.kind === 'spar' ? 'power' : 'combo' };
   if (b.type === 'drills') return { ...base, id: id(`d-${b.kind}`), name: b.kind === 'speed' ? 'Speed & Plyometrics' : 'Agility & Plyometrics', kind: 'rounds', focus: 'legs' };
   if (b.type === 'mobility') return { ...base, id: id('mob'), name: 'Mobility', kind: 'routine' };
   return { ...base, id: id('rec'), name: 'Easy Recovery', kind: 'routine' };
@@ -50,7 +52,6 @@ export function doneShare(b, s) {
 function rpeOf(b, s) {
   if (b.type === 'lifts') { const r = b.list.flatMap((x) => s.lifts?.[x.id]?.sets || []).filter((y) => y.done && +y.rpe).map((y) => +y.rpe); return r.length ? Math.round(r.reduce((a, c) => a + c, 0) / r.length) : undefined; }
   if (b.type === 'cardio') return +s.cardio?.[b.kind]?.rpe || undefined;
-  if (b.type === 'fight') return +s.fight?.[b.kind]?.rpe || undefined;
   return undefined;
 }
 
@@ -88,13 +89,13 @@ export function buildFeed(st, now = Date.now()) {
   const ph = phase(st, today);
   return {
     v: 1, today, start: st.profile?.start || null,
-    phase: { week: ph.week, mode: ph.mode, deload: ph.taper },
+    phase: { week: ph.week, cycle: ph.cycle, block: ph.block, deload: ph.deload },
     days, log,
     readiness: { date: today, cns: r.cns, musc: r.musc, overall: r.overall, state: r.state, logged: r.logged },
     weight: { kg: latestKg(st) || null, body: [...st.body].sort((a, b) => (a.date < b.date ? -1 : 1)).slice(-60) },
     event: st.event?.date ? { date: st.event.date, name: st.event.name || 'Test', type: st.event.type || 'other', min: +st.event.min || null } : null,
     heat: null,
-    ftp: [],
-    run: null,
+    ftp: outputs(st, today).rows.map((r) => ({ machine: r.m, name: r.name, w: r.w })),
+    run: (() => { const R = outputs(st, today).run; return R ? { thrKmh: R.thr } : null; })(),
   };
 }

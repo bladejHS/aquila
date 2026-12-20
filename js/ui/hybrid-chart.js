@@ -27,7 +27,7 @@ const line = (pts, key, g) => pts.map((p, i) => (p[key] == null ? null : [g.x(i)
 const lastOf = (pts, key) => [...pts].reverse().find((p) => p[key] != null)?.[key] ?? null;
 
 export function hybridChart(pts) {
-  if (pts.length < 2) return `<p class="empty">Graficul apare după ce ai maxime estimate sau wați la 4×4 în cel puțin două săptămâni. Se completează singur din sesiuni.</p>`;
+  if (pts.length < 2) return `<p class="empty">Graficul apare după ce ai TM-uri sau praguri în cel puțin două săptămâni. Se completează singur din sesiuni.</p>`;
   const g = geometry(pts);
   const s = line(pts, 's', g); const e = line(pts, 'e', g);
   const sd = smooth(s); const ed = smooth(e);
@@ -36,7 +36,7 @@ export function hybridChart(pts) {
   const ls = lastOf(pts, 's'); const le = lastOf(pts, 'e');
   const last = pts.length - 1;
   return `<div class="hc" data-n="${pts.length}">
-    <div class="hc-k s"><b>FORȚĂ</b><span>(MAXIM <em data-hc="s" data-v="${ls ?? 0}">${ls == null ? '—' : sign(ls)}</em>)</span></div>
+    <div class="hc-k s"><b>FORȚĂ</b><span>(TM <em data-hc="s" data-v="${ls ?? 0}">${ls == null ? '—' : sign(ls)}</em>)</span></div>
     <svg class="hc-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Progresia forței și a anduranței">
       <defs><linearGradient id="hcS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C2C5CA" stop-opacity=".16"/><stop offset="1" stop-color="#C2C5CA" stop-opacity="0"/></linearGradient>
       <linearGradient id="hcE" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8C8F94" stop-opacity=".12"/><stop offset="1" stop-color="#8C8F94" stop-opacity="0"/></linearGradient></defs>
@@ -46,7 +46,7 @@ export function hybridChart(pts) {
       ${ls != null ? `<circle class="hc-ds" r="4" cx="${g.x(last)}" cy="${g.y(pts[last].s ?? ls)}"/>` : ''}${le != null ? `<circle class="hc-de" r="4" cx="${g.x(last)}" cy="${g.y(pts[last].e ?? le)}"/>` : ''}
       <rect class="hc-hit" x="0" y="0" width="${W}" height="${H}" fill="transparent"/>
     </svg>
-    <div class="hc-k e"><b>ANDURANȚĂ</b><span>(4×4 <em data-hc="e" data-v="${le ?? 0}">${le == null ? '—' : sign(le)}</em>)</span></div>
+    <div class="hc-k e"><b>ANDURANȚĂ</b><span>(PRAG <em data-hc="e" data-v="${le ?? 0}">${le == null ? '—' : sign(le)}</em>)</span></div>
     <p class="hc-w">${fmtDate(pts[last].date)}</p></div>`;
 }
 
