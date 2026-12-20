@@ -1,7 +1,7 @@
 {
   "name": "HYBRID — antrenor hibrid",
   "short_name": "HYBRID",
-  "description": "Programul hibrid al lui Alex Viada, cu ținte calculate automat.",
+  "description": "Programul sportivului hibrid de luptă, pe dovezile din 2026, cu pregătirea probelor.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

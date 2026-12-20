@@ -1100,3 +1100,18 @@ input[type="date"].sel { min-height: 44px; }
 .wd:not(.key) .rc { background: none; border: 0; padding: 0; border-radius: 0; align-items: flex-start; line-height: 1.3; }
 .wd:not(.key) .rc svg { margin-top: 1px; }
 .wd:not(.key) .rc span { flex: 1; min-width: 0; }
+
+/* 2026-12-20: recovery score, the tests and the phase road */
+.prs-s button { min-height: 34px; font-size: 13px; padding: 0; }
+.pbl li { grid-template-columns: 92px 1fr 64px; row-gap: 6px; }
+.pbl b em { font-style: normal; color: var(--mut); font-size: 13px; }
+.pbl small { grid-column: 1 / -1; font-size: 12.5px; line-height: 1.4; color: var(--mut); }
+.pbl li.pb-done small, .pbl li.pb-ok small { color: var(--tx2); }
+.pbl li.pb-far s { opacity: .55; }
+.phases { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 16px; }
+.phases li { padding: 10px 8px 9px; border-radius: 10px; background: var(--sf2); border: 1px solid var(--line); display: grid; gap: 3px; }
+.phases li b { font-size: 13px; font-weight: 500; color: var(--tx2); }
+.phases li small { font-size: 11px; color: var(--mut); }
+.phases li.past { opacity: .55; }
+.phases li.now { background: var(--gold-grad); border-color: transparent; }
+.phases li.now b, .phases li.now small { color: #0A0B0C; }
