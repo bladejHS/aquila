@@ -246,6 +246,9 @@ export function hrInfo(st) {
 }
 /** Running pain in the last 7 days: the book's answer to an injury is another modality, not rest from all cardio. */
 const runPainRecent = (st, date) => st.sessions.some((s) => s.date < date && daysBetween(s.date, date) <= 7 && Object.values(s.cardio || {}).some((e) => e?.machine === 'run' && e.pain));
+/** The longest easy run done in the 14 days before: the next one may be at most 10% longer (too-fast increases are what breaks shins and knees at this weight). */
+const longestRecentRun = (st, date) => Math.max(0, ...st.sessions.filter((s) => s.date < date && daysBetween(s.date, date) <= 14)
+  .flatMap((s) => Object.entries(s.cardio || {}).filter(([k, e]) => ['z2', 'lsd'].includes(k) && e?.done && e.machine === 'run' && +e.min > 0).map(([, e]) => +e.min)));
 const machineFor = (st, block, date = iso()) => {
   if (block.machine === 'auto') return runPainRecent(st, date) ? 'bike' : 'run';
   // the book prints its sprints on foot, in metres; the AirBike only while running hurts
@@ -371,10 +374,13 @@ export function cardioTarget(st, block, date = iso()) {
     // 2026-12-16, the athlete: "începem cu 30 min pe zona 2" — the long run of the first block starts at 30 minutes too
     const ph = phase(st, date);
     const book = C.levels[Math.min(level, C.levels.length - 1)].min;
-    const full = Math.round((block.kind === 'lsd' && ph.cycle === 1 && ph.block === 1 ? 30 : book) * (legCut ? 2 / 3 : 1)); const hrz = hr.z2;
+    const planned = Math.round((block.kind === 'lsd' && ph.cycle === 1 && ph.block === 1 ? 30 : book) * (legCut ? 2 / 3 : 1)); const hrz = hr.z2;
+    const prev = longestRecentRun(st, date); const cap = prev ? Math.max(20, Math.round(prev * 1.1)) : planned;
+    const full = Math.min(planned, cap);
+    const capNote = full < planned ? `Planul cerea ${planned} min; cea mai lungă alergare din ultimele 2 săptămâni a fost de ${prev} min, așa că azi crești cu cel mult 10%. ` : '';
     const pace = runInfo(st, date);
     return { ...base, min: full, structure: `${full} min`, hr: hrz, phases: [{ label: C.name, sec: full * 60, cls: 'easy', sub: `Puls ${hrz[0]}–${hrz[1]} bpm` }],
-      note: `${note}${legNote ? `${legNote.trim()} ` : ''}${full} min de alergare continuă, la pas de conversație, puls ${hrz[0]}–${hrz[1]} bpm.${pace ? ` Ritm ușor: ${paceChart(st, date)[1].pace}–${paceChart(st, date)[0].pace} min/km (75–80% din pragul de ${pace.thrPace}); pulsul are ultimul cuvânt.` : ''} Te oprești dacă pulsul urcă cu 10% la același ritm.` };
+      note: `${note}${capNote}${legNote ? `${legNote.trim()} ` : ''}${full} min de alergare continuă, la pas de conversație, puls ${hrz[0]}–${hrz[1]} bpm.${pace ? ` Ritm ușor: ${paceChart(st, date)[1].pace}–${paceChart(st, date)[0].pace} min/km (75–80% din pragul de ${pace.thrPace}); pulsul are ultimul cuvânt.` : ''} Te oprești dacă pulsul urcă cu 10% la același ritm.` };
   }
   if (block.kind === 'sprint' && machine === 'run') return runSprint(base, level, block.starts, note);
   if (block.kind === 'sprint') {

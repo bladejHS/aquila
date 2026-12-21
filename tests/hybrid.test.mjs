@@ -500,3 +500,12 @@ test('every drill has a step-by-step guide; its stills match the animation and i
   assert.equal((guideMap('ickey').match(/<animate /g) || []).length, N);
   assert.match(guideCaption('ickey', 3), /Pasul 3 din 9: Dreptul iese afară/);
 });
+
+test('easy runs grow at most 10% over the longest run of the last two weeks', () => {
+  const s = mk(134); const lsd = { type: 'cardio', kind: 'lsd', machine: 'run', level: 1 };
+  assert.equal(cardioTarget(s, lsd, day(6, 5)).min, 60);
+  s.sessions.push({ id: 'r', date: day(6, 2), cardio: { z2: { done: true, machine: 'run', min: 40 } } });
+  const t = cardioTarget(s, lsd, day(6, 5)); assert.equal(t.min, 44); assert.match(t.note, /cel mult 10%/);
+  s.sessions.push({ id: 'b', date: day(6, 3), cardio: { z2: { done: true, machine: 'bike', min: 90 } } });
+  assert.equal(cardioTarget(s, lsd, day(6, 5)).min, 44);
+});
