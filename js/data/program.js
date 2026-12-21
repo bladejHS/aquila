@@ -128,6 +128,7 @@ export const CARDIO = {
   lsd: { name: 'Long Slow Distance', short: 'LSD', levels: [{ min: 45 }, { min: 60 }, { min: 90 }],
     how: 'Lung și ușor. Exersezi să estimezi ritmul și distanța. Ziua cu impact pe sol a săptămânii.' },
 };
+// the rower and the AirBike are only at the gym (mornings); evening cardio is done at home, on the stationary bike
 export const MACHINES = {
   air: { name: 'AirBike', power: true },
   row: { name: 'Rower', power: true },
@@ -258,8 +259,8 @@ export function buildWeek(ph) {
         hyp('calfSeat', 15, 20),
         S('slLegPress', { type: 'de', sets: ph.deload ? 2 : 4, min: 4, max: 6, rpe: 7 }),
       ], 180), bw('pullup', 'situp')],
-      pm: clean([cardio('ana', 'air')]) },
-    tue: { title: 'Upper Push · Kickboxing', focus: 'Împins greu și exploziv dimineața. Seara tehnică de kickboxing, apoi MLSS+ pe rower.',
+      pm: clean([cardio('ana', 'bike')]) },
+    tue: { title: 'Upper Push · Kickboxing', focus: 'Împins greu și exploziv dimineața. Seara tehnică de kickboxing.',
       am: [lifts('Forță · sus (împins)', [
         S('pushPress', { ...me, tm: true }),
         S('chestPress', { ...de, tm: true }),
@@ -287,7 +288,7 @@ export function buildWeek(ph) {
         hyp('calfBb', 8, 12),
         S('bulgSplit', { type: 'skill', sets: ph.deload ? 2 : 3, min: 5, max: 8, rpe: 7 }),
       ], 180), bw('pushup', 'situp')],
-      pm: clean([ph.week % 2 ? cardio('nt', 'row') : cardio('mlss', 'air')]) },
+      pm: clean([ph.week % 2 ? cardio('nt', 'bike') : cardio('mlss', 'bike')]) },
     sat: { title: 'Long Run', focus: 'Alergare ușoară și lungă, continuă, la pas de conversație. În primul bloc pornești de la 30 de minute; apoi minutele din tabelul cărții.',
       am: [bw('squatBw')],
       pm: clean([cardio('lsd', 'auto')]) },
@@ -323,7 +324,7 @@ export function buildSelection(ph) {
       pm: [cardio('z2', 'walk', { level: 0 })] },
     wed: { title: 'Accessory · Plyometrics', focus: 'Sesiune scurtă: șold tehnic, efort dinamic, abdomen și agilitate. Seara prag.',
       am: [drills('agility', 12), lifts('Accesorii', [S('kbSwing', { type: 'de', sets: 4, min: 8, max: 10, rpe: 7 }), S('rdl', { type: 'skill', sets: 3, min: 5, max: 8, rpe: 7 })], 120), bw('situp')],
-      pm: [ph.deload ? cardio('mlss', 'row', { level: 0 }) : cardio('nt', 'row')] },
+      pm: [ph.deload ? cardio('mlss', 'bike', { level: 0 }) : cardio('nt', 'bike')] },
     thu: { title: 'Kickboxing Technique', focus: 'Ziua fără forță din Selection. Tehnică de luptă seara, fără epuizare.',
       am: [{ type: 'mobility', key: 'mob', min: 15 }],
       pm: [{ type: 'fight', key: 'f-tech', kind: 'tech', label: 'Kickboxing · Technique', rounds: 5, work: 180, rest: 60, rpe: '7', min: 50, theme: fightPlan(ph).theme, goal: fightPlan(ph).goal, combos: fightPlan(ph).combos,
@@ -357,7 +358,7 @@ export function buildRunner(ph) {
       pm: [cardio('z2', 'auto')] },
     wed: { title: 'Upper Body · Double Threshold', keystone: true, focus: 'Două sesiuni scurte de prag (~30 min fiecare), dimineața și seara: calitate, nu volum.',
       am: [drills('agility', 8), cardio('nt', 'auto', { level: 0 }), lifts('Sus și abdomen', [hyp('seatedDb', 8, 10, { ss: 'A' }), hyp('krocRow', 8, 10, { ss: 'A' }), hyp('chestPress', 8, 12, { ss: 'B' }), hyp('nLatPull', 8, 12, { ss: 'B' })], 90), { type: 'bw', key: 'bw', ids: ['situp'] }],
-      pm: [cardio('nt', 'row', { level: 0 })] },
+      pm: [cardio('nt', 'bike', { level: 0 })] },
     thu: { title: 'Zone 2 · Technique', focus: 'Alergare ușoară; seara kickboxing tehnic, scurt.',
       am: [cardio('z2', 'auto')], pm: [{ type: 'fight', key: 'f-tech', kind: 'tech', label: 'Kickboxing · Technique', rounds: 4, work: 180, rest: 60, rpe: '6', min: 40, theme: fightPlan(ph).theme, goal: fightPlan(ph).goal, combos: fightPlan(ph).combos.slice(0, 3), how: ['Doar tehnică, fără sparring în luna de alergare'] }] },
     fri: { title: 'Full Body', focus: 'Pliometrie, picioare tehnic în superset, apoi brațe și umeri.',
