@@ -1,5 +1,5 @@
 // HYBRID service worker: the app shell works offline; fonts are cached on first use.
-const V = 'hybrid-v106';
+const V = 'hybrid-v107';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/data/program.js', 'js/data/races.js', 'js/data/sunday.js', 'js/data/poses.js',
   'js/engine/util.js', 'js/engine/store.js', 'js/engine/engine.js', 'js/engine/challenges.js', 'js/engine/readiness.js', 'js/engine/feed.js', 'js/engine/cloud.js', 'js/engine/track.js', 'js/engine/coach.js', 'js/engine/tools.js', 'js/data/quotes.js', 'js/data/sports.js', 'js/data/glossary.js', 'js/ui/fx.js', 'js/ui/anatomy.js', 'js/ui/hybrid-chart.js', 'js/ui/timer.js', 'js/ui/charts.js', 'js/ui/race.js', 'js/ui/figures.js', 'js/ui/inline-timer.js', 'js/data/drill-poses.js', 'js/data/drill-guide.js', 'js/ui/drill-guide.js',
   'assets/icon.svg', 'assets/mark.svg', 'assets/topo.svg', 'assets/img/bw-run.jpg', 'assets/img/bw-curl.jpg', 'assets/img/bw-gym.jpg', 'assets/img/bw-hand.jpg', 'assets/img/bw-box.jpg', 'assets/img/op-aurora.jpg', 'assets/img/op-ridge.jpg', 'assets/img/op-snow.jpg', 'assets/icons/icon-192.png', 'assets/icons/icon-512.png', 'assets/icons/apple-touch-icon.png', 'manifest.webmanifest'];

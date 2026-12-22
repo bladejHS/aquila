@@ -7,7 +7,7 @@ const scale = (vals) => {
   const pad = (hi - lo) * 0.12; return [lo - pad, hi + pad];
 };
 
-export function lineChart(pts, { color = '#E8E4DC', unit = '', step = false } = {}) {
+export function lineChart(pts, { color = '#FF8A3D', unit = '', step = false } = {}) {
   if (pts.length < 2) return `<p class="empty">${pts.length ? `Un singur punct: ${Math.round(pts[0].y * 10) / 10}${unit}. Mai notează o sesiune și apare graficul.` : 'Încă nu există date. Notează sesiuni și graficul apare aici.'}</p>`;
   const ys = pts.map((p) => p.y); const [lo, hi] = scale(ys);
   const x = (i) => P.l + (i / (pts.length - 1)) * (W - P.l - P.r);
@@ -33,7 +33,7 @@ export function lineChart(pts, { color = '#E8E4DC', unit = '', step = false } = 
   </svg>`;
 }
 
-export function barChart(pts, { color = '#E8E4DC', unit = '' } = {}) {
+export function barChart(pts, { color = '#FF8A3D', unit = '' } = {}) {
   if (!pts.some((p) => p.y > 0)) return '<p class="empty">Încă nu există date pentru perioada asta.</p>';
   const hi = Math.max(...pts.map((p) => p.y)) * 1.15;
   const bw = (W - P.l - 8) / pts.length;
@@ -50,7 +50,7 @@ export function barChart(pts, { color = '#E8E4DC', unit = '' } = {}) {
 }
 
 export function ring(score, zone) {
-  const r = 26, c = 2 * Math.PI * r, col = { green: '#E8E4DC', amber: '#B8B4AC', red: '#6E6B66' }[zone];
+  const r = 26, c = 2 * Math.PI * r, col = { green: '#5AA9FF', amber: '#FF9A3D', red: '#FF3D4A' }[zone];
   return `<svg class="ring" viewBox="0 0 64 64" aria-label="Readiness ${score} din 100"><circle cx="32" cy="32" r="${r}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="6"/>
     <circle class="rp" cx="32" cy="32" r="${r}" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="round" style="stroke-dasharray:${c};stroke-dashoffset:${c * (1 - score / 100)};--c:${c}" transform="rotate(-90 32 32)"/>
     <text x="32" y="39" text-anchor="middle">${score}</text></svg>`;
