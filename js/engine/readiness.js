@@ -16,16 +16,23 @@ const LIFT_MUSCLES = {
 };
 // the movement key's alternatives load the muscles of their pattern
 const GRP_MUSCLES = { carry: { back: 0.5, core: 0.8, glutes: 0.4 }, hinge: { hams: 1, glutes: 1, back: 0.6 }, knee: { quads: 1, glutes: 0.6 }, pushU: { chest: 0.7, shoulders: 0.8, arms: 0.5 }, pullU: { back: 1, arms: 0.5 }, tri: { arms: 1 }, bi: { arms: 1 }, delt: { shoulders: 1 }, quad: { quads: 1 }, ham: { hams: 0.7, glutes: 0.8 }, calf: { calves: 1 }, core: { core: 1 } };
-const musclesOf = (id) => LIFT_MUSCLES[id] || GRP_MUSCLES[EX[id]?.grp] || {};
+const musclesOf = (id) => LIFT_MUSCLES[id] || (EX[id]?.jump ? { quads: 0.6, calves: 1 } : null) || GRP_MUSCLES[EX[id]?.grp] || {};
 // points per set and recovery hours by strength type
-const LIFT_LOAD = { me: [9, 72], skill: [6, 48], de: [6, 48], hyp: [7, 48], str: [8, 60] };
+const LIFT_LOAD = { me: [9, 72], skill: [6, 48], de: [6, 48], hyp: [7, 48], str: [8, 60], pow: [3, 24], try: [4, 36] };
 const BW_LOAD = [3, 24];
 const CARDIO_LOAD = {
   sprint: [{ quads: 15, glutes: 10 }, 24], ana: [{ quads: 25, glutes: 12, shoulders: 6, back: 6 }, 36], mlss: [{ quads: 16, back: 8 }, 30],
   nt: [{ quads: 20, glutes: 8 }, 36], z2: [{ quads: 8 }, 12], lsd: [{ quads: 12, calves: 16 }, 24],
+  pace: [{ quads: 14, hams: 14, calves: 16 }, 36], vo2: [{ quads: 22, glutes: 8 }, 30], erg: [{ quads: 12, back: 12, arms: 6 }, 30],
 };
-const FIGHT_LOAD = { tech: [{ shoulders: 15, core: 10, calves: 8 }, 24], spar: [{ shoulders: 25, core: 15, quads: 10, calves: 10 }, 36] };
-const CNS_LOAD = { me: [25, 48], sprint: [15, 48], ana: [22, 48], spar: [25, 48], nt: [12, 36], mlss: [10, 36] };
+// the contest program's checklists: rope and couplets, the chain of events, the circuit, tests
+const STEP_LOAD = {
+  posts: [{ back: 16, arms: 14, chest: 8 }, 36, 'Funie, tracțiuni și posturi'], posts2: [{ back: 12, arms: 10, chest: 8 }, 36, 'Flotări și tracțiuni'], chain: [{ chest: 14, core: 16, quads: 12, arms: 10 }, 36, 'Lanțul probelor'],
+  circ: [{ back: 14, chest: 14, arms: 14, core: 12, quads: 16 }, 48, 'Circuitul zilei 2'], max: [{ back: 14, arms: 12, chest: 10 }, 36, 'Teste de maxim'], meet: [{ quads: 25, hams: 20, calves: 20, chest: 20, core: 20, back: 12 }, 60, 'Concurs'],
+  first: [{ quads: 10, hams: 12, calves: 10 }, 30, 'Sprint și săritură'], care: [{ quads: 6, chest: 5, core: 5 }, 18, 'Genunchi și trunchi'], air: [{ quads: 10, shoulders: 6 }, 24, 'AirBike'],
+};
+const FIGHT_LOAD = { tech: [{ shoulders: 15, core: 10, calves: 8 }, 24], bag: [{ shoulders: 16, core: 8, arms: 6 }, 24], spar: [{ shoulders: 25, core: 15, quads: 10, calves: 10 }, 36] };
+const CNS_LOAD = { me: [25, 48], str: [8, 48], pace: [15, 36], vo2: [14, 36], erg: [8, 30], circ: [20, 48], meet: [35, 72], max: [18, 48], sprint: [15, 48], ana: [22, 48], spar: [25, 48], nt: [12, 36], mlss: [10, 36] };
 const AM = 8; const PM = 19;
 const HOUR = 3600e3;
 
@@ -47,6 +54,7 @@ export function contributions(st, now = Date.now()) {
       const [pts, h] = LIFT_LOAD[e.plan?.type] || LIFT_LOAD.hyp;
       for (const [g, w] of Object.entries(musclesOf(id))) add(g, n * pts * w, h, at(s.date, AM), `${EX[id]?.name || id} · ${n} ${n === 1 ? 'serie' : 'serii'} · ${day}`);
       if (e.plan?.type === 'me') add('cns', CNS_LOAD.me[0], CNS_LOAD.me[1], at(s.date, AM), `${EX[id]?.name || id}, efort maxim · ${day}`);
+      if (e.plan?.type === 'str' && EX[id]?.tier === 'p') add('cns', CNS_LOAD.str[0], CNS_LOAD.str[1], at(s.date, AM), `${EX[id].name}, serii grele · ${day}`);
     }
     if (liftSets) add('cns', liftSets * 0.6, 36, at(s.date, AM), `${liftSets} serii de forță · ${day}`);
     for (const [id, e] of Object.entries(s.bw || {})) {
@@ -55,17 +63,22 @@ export function contributions(st, now = Date.now()) {
     }
     for (const [k, e] of Object.entries(s.cardio || {})) {
       if (!e.done) continue;
-      const kind = e.test ? 'nt' : k; const L = CARDIO_LOAD[kind]; if (!L) continue;
-      const t = at(s.date, k === 'sprint' ? AM : PM); const name = e.test ? 'Test de prag' : { sprint: 'Sprinturi', ana: 'Intervale anaerobe', mlss: 'MLSS+', nt: 'Intervale la prag', z2: 'Zona 2', lsd: 'Efort lung' }[k];
+      const kind = e.test && !['pace', 'erg'].includes(k) ? 'nt' : k; const L = CARDIO_LOAD[kind]; if (!L) continue;
+      const t = at(s.date, ['sprint', 'pace', 'erg'].includes(k) ? AM : PM); const name = kind === 'nt' && e.test ? 'Test de prag' : { sprint: 'Sprinturi', ana: 'Intervale anaerobe', mlss: 'MLSS+', nt: 'Intervale la prag', z2: 'Zona 2', lsd: 'Efort lung', pace: 'Alergare în ritmul probei', vo2: 'Intervale pe bicicletă', erg: 'Rower' }[k];
       for (const [g, v] of Object.entries(L[0])) add(g, v, L[1], t, `${name} · ${day}`);
-      if (e.machine === 'row') add('back', 10, L[1], t, `${name} pe rower · ${day}`);
+      if (e.machine === 'row' && k !== 'erg') add('back', 10, L[1], t, `${name} pe rower · ${day}`);
       if (CNS_LOAD[kind]) add('cns', CNS_LOAD[kind][0], CNS_LOAD[kind][1], t, `${name} · ${day}`);
     }
     for (const [k, e] of Object.entries(s.fight || {})) {
       if (!e.done || !FIGHT_LOAD[k]) continue;
-      const t = at(s.date, PM); const name = k === 'spar' ? 'Sparring' : 'Kickboxing tehnică';
+      const t = at(s.date, PM); const name = { spar: 'Sparring', bag: 'Sac' }[k] || 'Kickboxing tehnică';
       for (const [g, v] of Object.entries(FIGHT_LOAD[k][0])) add(g, v, FIGHT_LOAD[k][1], t, `${name} · ${day}`);
       if (k === 'spar') add('cns', CNS_LOAD.spar[0], CNS_LOAD.spar[1], t, `${name} · ${day}`);
+    }
+    for (const [k, e] of Object.entries(s.steps || {})) {
+      const L = STEP_LOAD[k]; if (!e.done || !L) continue;
+      for (const [g, v] of Object.entries(L[0])) add(g, v, L[1], at(s.date, AM), `${L[2]} · ${day}`);
+      if (CNS_LOAD[k]) add('cns', CNS_LOAD[k][0], CNS_LOAD[k][1], at(s.date, AM), `${L[2]} · ${day}`);
     }
     for (const e of Object.values(s.drills || {})) if (e.done) { add('quads', 8, 24, at(s.date, AM), `Pliometrie · ${day}`); add('calves', 12, 24, at(s.date, AM), `Pliometrie · ${day}`); }
   }
@@ -105,6 +118,7 @@ export function loadBalance(st, date = iso()) {
     for (const e of Object.values(s.lifts || {})) str += (e.sets || []).filter((x) => x.done).length * 2.5;
     for (const e of Object.values(s.bw || {})) str += (e.sets || []).filter((x) => x.done).length;
     for (const e of Object.values(s.drills || {})) if (e.done) str += 12;
+    for (const [k, e] of Object.entries(s.steps || {})) if (e.done) { if (k === 'circ' || k === 'meet' || k === 'air') end += +e.min || 0; else str += +e.min || 0; }
     for (const e of Object.values(s.cardio || {})) if (e.done) end += +e.min || 0;
     for (const e of Object.values(s.fight || {})) if (e.done) end += +e.min || 0;
   }
@@ -140,7 +154,7 @@ export function hypReps(st, date = iso()) {
   for (const s of st.sessions) {
     if (s.date < mon || s.date > date) continue;
     for (const [id, e] of Object.entries(s.lifts || {})) {
-      if (e.plan?.type !== 'hyp') continue;
+      if (e.plan?.type !== 'hyp' && e.plan?.type !== 'str') continue;
       const n = (e.sets || []).filter((x) => x.done && !x.skip).length; if (!n) continue;
       for (const [g, w] of Object.entries(musclesOf(id))) if (g in out) out[g] += n * 4 * w;
     }

@@ -86,6 +86,37 @@ export const EX = {
   farmer: { grp: 'carry', tier: 's', reg: 'lo', name: 'Farmer Carry', kind: 'db', inc: 2, muscle: 'prindere, trunchi, trapez', unit: '× 20 m', cue: 'Ganterele lângă corp, umerii jos, pași scurți și rapizi. O repetare = 20 m.' },
   suitcase: { grp: 'carry', tier: 's', reg: 'lo', name: 'Suitcase Carry', kind: 'db', inc: 2, muscle: 'oblici, prindere', unit: '× 20 m', cue: 'O gantera într-o mână, trunchiul drept, nu te apleci spre ea. Schimbi mâna la fiecare 20 m.' },
   sandbag: { grp: 'carry', tier: 's', reg: 'lo', name: 'Sandbag Bear Hug Carry', kind: 'bb', inc: 5, muscle: 'trunchi, picioare, spate', unit: '× 20 m', cue: 'Sacul strâns la piept (bear hug), coatele închise, pași scurți. O repetare = 20 m.' },
+  // The contest program's own lifts (js/data/m2.js). `only`: never offered as a swap in the movement key. `m` says what a
+  // set's first number means when it is not a load: help (kg of assistance), cm, s; rep and sec have no first number.
+  pullHelp: { only: 1, grp: 'pullU', tier: 'p', reg: 'up', name: 'Pull-ups, cu ajutor', kind: 'cb', m: 'help', inc: 2.5, muscle: 'spate, biceps', cue: 'Din atârnat, brațele întinse, bărbia peste bară. Ajutorul vine de la aparat sau de la o bandă; 0 înseamnă fără ajutor.' },
+  dipHelp: { only: 1, grp: 'pushU', tier: 'p', reg: 'up', name: 'Dips, cu ajutor', kind: 'cb', m: 'help', inc: 2.5, muscle: 'piept, triceps', cue: 'Cobori până când brațul e paralel cu podeaua. Umărul te doare în față? Scurtezi cursa. 0 înseamnă fără ajutor.' },
+  wDip: { only: 1, grp: 'pushU', tier: 'p', reg: 'up', name: 'Weighted Dips', kind: 'cb', inc: 2.5, muscle: 'piept, triceps', cue: 'Greutatea = lestul de la brâu; fără lest, dips simple. Brațul paralel cu podeaua jos, brațele întinse sus.' },
+  pushSet: { only: 1, grp: 'pushU', reg: 'up', name: 'Push-ups, ca la probă', kind: 'bw', m: 'rep', muscle: 'piept, triceps', cue: 'Cotul la 90° jos, brațele întinse complet sus. Filmezi o serie pe săptămână: o jumătate de flotare nu se numără.' },
+  bench50: { only: 1, grp: 'pushU', reg: 'up', name: 'Bench Press, 50 kg', kind: 'bb', fix: 50, inc: 0, muscle: 'piept', cue: 'Apare doar fiindcă e probă. Ritm egal, bara atinge ușor pieptul, tălpile înfipte. Pauza se face sus, cu brațele întinse.' },
+  towel90: { only: 1, grp: 'pullU', reg: 'up', name: 'Ținut la 90° pe prosoape', kind: 'bw', m: 'sec', muscle: 'priză, spate', cue: 'Câte un prosop peste bară în fiecare mână, coatele la 90°. Nu ții? Sprijini vârfurile pe sol. E priza de pe funie.' },
+  hang: { only: 1, grp: 'pullU', reg: 'up', name: 'Dead Hang', kind: 'bw', m: 'sec', muscle: 'priză', cue: 'Bara adânc în palmă, umerii activi, picioarele liniștite, respirații scurte. Bara e joasă? Genunchii îndoiți.' },
+  nordic: { only: 1, grp: 'ham', reg: 'lo', name: 'Nordic, asistat cu bandă', kind: 'bw', m: 'rep', muscle: 'femurali', cue: 'Gleznele prinse sub o bară grea, banda fixată sus și trecută pe sub brațe. Frânezi căderea cât poți, revii cu ajutorul mâinilor.' },
+  calfStand: { only: 1, grp: 'calf', reg: 'lo', name: 'Standing Calf Raise', kind: 'mc', inc: 5, muscle: 'gambe', cue: 'O secundă sus, trei la coborâre, călcâiul sub nivelul treptei.' },
+  inclineDb: { only: 1, grp: 'pushU', tier: 's', reg: 'up', name: 'Incline Dumbbell Press', kind: 'db', inc: 2, muscle: 'piept sus', cue: 'Bancă la 30°, coborâre în 3 secunde.' },
+  hlr: { only: 1, grp: 'core', reg: 'up', name: 'Hanging Leg Raise', kind: 'bw', m: 'rep', muscle: 'abdomen', cue: 'Bazinul se ridică la final, fără balans.' },
+  copen: { only: 1, grp: 'quad', reg: 'lo', name: 'Copenhagen Plank', kind: 'bw', m: 'sec', muscle: 'adductori', cue: 'Sprijin pe genunchi, apoi pe gleznă când devine ușor.' },
+  neckIso: { only: 1, reg: 'up', name: 'Gât în 4 direcții', kind: 'bw', m: 'sec', muscle: 'gât', cue: 'Izometric, cu mâna sau banda, fără smucituri.' },
+  snap: { only: 1, jump: 1, reg: 'lo', name: 'Snap-down, fără desprindere', kind: 'bw', m: 'rep', muscle: 'aterizare', cue: 'De pe vârfuri cobori brusc în poziția de aterizare și îngheți. Tălpile întregi, genunchii pe direcția vârfurilor.' },
+  slj80: { only: 1, jump: 1, reg: 'lo', name: 'Standing Long Jump, controlat', kind: 'bw', m: 'cm', muscle: 'putere', cue: 'Brațele pornesc primele. Sari înainte, nu în sus, și ții aterizarea două secunde.' },
+  slj: { only: 1, jump: 1, test: 'jump', reg: 'lo', name: 'Standing Long Jump, maxim', kind: 'bw', m: 'cm', muscle: 'putere', cue: 'Vârfurile la linie, brațele de sus în jos și iar în sus. Călcâiele departe în față, corpul cade înainte. Notezi distanța în cm.' },
+  boxJump: { only: 1, jump: 1, reg: 'lo', name: 'Box Jump 30–40 cm', kind: 'bw', m: 'rep', muscle: 'putere', cue: 'Sus aterizezi fără zgomot, jos cobori cu pasul.' },
+  backToss: { only: 1, reg: 'lo', name: 'Medicine Ball Back Toss', kind: 'bw', m: 'rep', muscle: 'putere, șold', cue: 'O minge de 4–5 kg, aruncată peste cap, cât mai departe în spate. Aceeași extensie ca la săritură, fără aterizare.' },
+  cmj: { only: 1, jump: 1, reg: 'lo', name: 'Countermovement Jump', kind: 'bw', m: 'rep', muscle: 'putere', cue: 'Atingi tavanul, aterizezi fără zgomot.' },
+  latBound: { only: 1, jump: 1, reg: 'lo', name: 'Lateral Bound, ții aterizarea', kind: 'bw', m: 'rep', muscle: 'putere, echilibru', cue: 'Două secunde pe un picior, genunchiul peste vârf.' },
+  mbRot: { only: 1, grp: 'core', reg: 'up', name: 'Medicine Ball Rotational Toss', kind: 'bw', m: 'rep', muscle: 'oblici, putere', cue: 'Spargi peretele cu o minge de 4–5 kg. Șoldul din spate pornește primul.' },
+  mbChest: { only: 1, reg: 'up', name: 'Medicine Ball Chest Pass', kind: 'bw', m: 'rep', muscle: 'putere', cue: 'Arunci prin perete, nu în el.' },
+  landPunch: { only: 1, grp: 'pushU', reg: 'up', name: 'Landmine Punch', kind: 'bb', inc: 2.5, muscle: 'putere, umeri', cue: 'Trimiți capătul barei prin țintă, cu piciorul din spate.' },
+  brake: { only: 1, jump: 1, reg: 'lo', name: 'Accelerare 10 m, oprire în 3 pași', kind: 'bw', m: 'rep', muscle: 'frânare', cue: 'Oprești cu șoldul jos, nu cu genunchiul întins.' },
+  shuffle: { only: 1, reg: 'lo', name: 'Lateral Shuffle 4–5 m, stop în gardă', kind: 'bw', m: 'rep', muscle: 'agilitate', cue: 'Te oprești dintr-un pas, șoldul jos.' },
+  proAg: { only: 1, jump: 1, reg: 'lo', name: '5-10-5', kind: 'bw', m: 's', muscle: 'agilitate', cue: '5 m la dreapta, 10 m la stânga, 5 m înapoi. Atingi linia cu mâna, șoldul jos la fiecare întoarcere. Notezi timpul.' },
+  reactCut: { only: 1, jump: 1, reg: 'lo', name: 'Reacție cu 2–3 variante', kind: 'bw', m: 'sec', muscle: 'agilitate', cue: 'Partenerul arată direcția în ultima clipă, tu pleci.' },
+  mirrorG: { only: 1, reg: 'lo', name: 'Oglinda, cu partener', kind: 'bw', m: 'sec', muscle: 'agilitate', cue: 'Ții distanța de un jab în timp ce el se mișcă liber.' },
+  pivotOut: { only: 1, reg: 'lo', name: 'Intrare oprită, apoi pivot', kind: 'bw', m: 'sec', muscle: 'agilitate', cue: 'El intră, tu îl oprești cu jab sau teep și ieși în unghi.' },
 };
 
 /* The movement key (Viada, ch. 9): the four tiers and the patterns a lift can be swapped within. */
@@ -93,8 +124,8 @@ export const TIER = { p: 'Primar', s: 'Secundar', b: 'Sprijinit', f: 'Izolat' };
 export const GRP = { carry: 'Cărat', hinge: 'Șold (hinge)', knee: 'Genunchi (împins jos)', pushU: 'Împins sus', pullU: 'Tras sus', tri: 'Triceps', bi: 'Biceps', delt: 'Umeri', quad: 'Cvadricepși', ham: 'Femurali, fesieri', calf: 'Gambe', core: 'Abdomen' };
 /** What a slot may become: the same pattern; a heavy slot (training max) only to a primary or braced lift. */
 export function swapOptions(id, heavy) {
-  const g = EX[id]?.grp; if (!g) return [];
-  return Object.keys(EX).filter((k) => k !== id && EX[k].grp === g && (!heavy || EX[k].tier === 'p' || EX[k].tier === 'b'));
+  const g = EX[id]?.grp; if (!g || EX[id].only) return [];
+  return Object.keys(EX).filter((k) => k !== id && !EX[k].only && EX[k].grp === g && (!heavy || EX[k].tier === 'p' || EX[k].tier === 'b'));
 }
 
 /* Strength types (Viada, p331–334): ME maximal effort, DE dynamic effort, SKILL, HYP hypertrophy.
@@ -127,6 +158,10 @@ export const CARDIO = {
     how: 'Poți vorbi în propoziții. Te oprești dacă pulsul urcă cu 10% la același wattaj (5% dacă mâine e sesiune-cheie).' },
   lsd: { name: 'Long Slow Distance', short: 'LSD', levels: [{ min: 45 }, { min: 60 }, { min: 90 }],
     how: 'Lung și ușor. Exersezi să estimezi ritmul și distanța. Ziua cu impact pe sol a săptămânii.' },
+  // the contest program's sessions: their dose comes from js/data/m2.js, not from levels
+  pace: { name: 'Ritmul probei', short: 'Ritm', rpe: 8, how: 'Ritmul e fix, crește doar distanța. Te oprești la prima repetare care iese cu 2 s mai lentă.' },
+  vo2: { name: 'Intervale pe bicicletă', short: 'VO2', rpe: 9, how: 'Primul interval trebuie să pară prea ușor. La cel puțin 3 ore după sală.' },
+  erg: { name: 'Rower', short: 'Rower', rpe: 8, how: 'Picioarele împing primele, brațele trag ultimele. Același ritm de la prima repetare la ultima.' },
 };
 // the rower and the AirBike are only at the gym (mornings); evening cardio is done at home, on the stationary bike
 export const MACHINES = {
@@ -372,6 +407,8 @@ export const PROGRAMS = {
   selection: { name: 'Selection', short: 'Selection', lead: 'Pentru selecții militare: cărat, sprinturi din poziții diferite, alergare lungă cu estimarea ritmului, circuite de cărat aproape de selecție.', build: buildSelection },
   runner: { name: 'The Runner (pivot)', short: 'The Runner', lead: 'O lună înaintea unei curse de alergare: alergarea pe primul loc, forța doar o susține.', build: buildRunner },
 };
+/* The contest program is not one of the book's weeks: js/engine/m2.js builds its days from the contest date. */
+export const M2_PROGRAM = { name: 'Programul de 2 metri', short: '2 metri', lead: 'Concursul de probe fizice întâi, apoi restul anului: forță, viteză, luptă. Se așază pe turele tale și pornește de la ultimele tale teste.' };
 export const buildProgram = (ph, id) => (PROGRAMS[id] || PROGRAMS.allround).build(ph);
 
 /** The easy day that replaces a hard one when the morning heart rate is up two days running. */

@@ -5,7 +5,7 @@ export const blank = () => ({
   v: 2,
   profile: null, // { name, age, height, weight, hrMax, hrRest, start (Monday, iso) }
   settings: { sound: true, vibrate: true },
-  sessions: [], // { id, date, day, lifts, bw, cardio, fight, drills, rec, done, missed, easy }
+  sessions: [], // { id, date, day, lifts, bw, cardio, fight, drills, steps, rec, done, missed, easy }
   tests: [], // bodyweight maxes: { date, ex, value }
   tm: [], // training max: { date, ex, value }
   ftp: [], // machine threshold in watts: { date, machine, value }
@@ -14,6 +14,8 @@ export const blank = () => ({
   rhr: [], // morning heart rate: { date, bpm }
   hrv: [], // morning heart rate variability from a watch, optional: { date, ms }
   runTests: [], // the 12-minute run test: { date, km }
+  progs: [], // program changes: { from: date, id, prev }; the days before a change keep their own plan
+  m2: null, // the contest program: { date, gates: [{ from, g }], shifts: { monday: 'LLLLLLL' }, am: { date: { sleep, knee } } }
   swaps: {}, // movement key: { programmed lift id: chosen alternative id }
   deloads: [], // Mondays of the light weeks the athlete accepted early
   event: null, // a test or selection: { date, name }; the week before it is a taper
@@ -37,7 +39,8 @@ export function migrate(s) {
     profile: obj(o.profile),
     settings: { ...b.settings, ...(obj(o.settings) || {}) },
     sessions, tests: arr(o.tests), tm: arr(o.tm), ftp: arr(o.ftp), vt1: arr(o.vt1), body: arr(o.body), rhr: arr(o.rhr),
-    hrv: arr(o.hrv), runTests: arr(o.runTests), swaps: obj(o.swaps) || {}, deloads: arr(o.deloads).filter((x) => typeof x === 'string'),
+    hrv: arr(o.hrv), runTests: arr(o.runTests), swaps: obj(o.swaps) || {},
+    progs: arr(o.progs).filter((x) => obj(x) && typeof x.from === 'string' && typeof x.id === 'string'), m2: obj(o.m2), deloads: arr(o.deloads).filter((x) => typeof x === 'string'),
     event: obj(o.event) && typeof o.event.date === 'string' ? o.event : null,
     heat: obj(o.heat) && typeof o.heat.start === 'string' ? o.heat : null, bench: arr(o.bench),
     chal: obj(o.chal) || {}, chalManual: obj(o.chalManual) || {},

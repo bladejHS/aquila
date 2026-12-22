@@ -119,7 +119,7 @@ export function coachReview(st, date, part, { names = {}, minOf = () => 0 } = {}
   const kg = latestKg(st) || 100;
   let next;
   if (part === 'am' && D.pm.length) {
-    next = `Ai și sesiunea de seară. Lasă 6 ore între ele, mănâncă 30–50 g carbohidrați rapizi cu electroliți și ${Math.round(kg * 0.4)} g proteine.`;
+    next = D.m2 ? `Seara ai bicicleta. Lasă cel puțin 3 ore după sală și mănâncă 30–50 g carbohidrați și ${Math.round(kg * 0.3)} g proteine.` : `Ai și sesiunea de seară. Lasă 6 ore între ele, mănâncă 30–50 g carbohidrați rapizi cu electroliți și ${Math.round(kg * 0.4)} g proteine.`;
   } else if (N.D.keystone) {
     next = `Mâine e sesiune-cheie (${N.D.title}). Somn de 8 ore și carbohidrați la cină: o faci proaspăt sau deloc.`;
   } else if (N.D.rest) {
@@ -149,6 +149,7 @@ function isDone(b, s) {
   if (b.type === 'cardio') return !!s.cardio?.[b.kind]?.done;
   if (b.type === 'fight') return !!s.fight?.[b.kind]?.done;
   if (b.type === 'drills') return !!s.drills?.[b.kind]?.done;
+  if (b.type === 'steps') return !!s.steps?.[b.kind]?.done;
   if (b.type === 'mob') return !!s.mob?.done;
   return true;
 }

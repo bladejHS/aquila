@@ -5,6 +5,8 @@ import { buildWeek, buildSelection, EX, CARDIO, DAY_KEYS } from '../js/data/prog
 import { phase, dayFor, blocksOf, liftTarget, tmInfo, tmFromSet, bwLevel, bwTarget, cardioTarget, ftpInfo, plyoLevel, rhrCheck, runInfo, budget, deloadSuggest, weekPlan } from '../js/engine/engine.js';
 import { swapOptions } from '../js/data/program.js';
 import { coachReview } from '../js/engine/coach.js';
+import * as M2 from '../js/engine/m2.js';
+import { programOf, chosenProgram } from '../js/engine/engine.js';
 import { iso, addDays, mondayOf, parseIso } from '../js/engine/util.js';
 
 const MON = iso(mondayOf(new Date(2027, 0, 4)));
@@ -268,7 +270,10 @@ test('movement key: swaps stay in the pattern, heavy slots only to primary or br
   assert.ok(swapOptions('trapDl', true).includes('dl'));
   assert.ok(!swapOptions('trapDl', true).includes('rdl'));
   assert.ok(swapOptions('trapDl', false).includes('rdl'));
-  for (const k of Object.keys(EX)) assert.ok(!/bench|skull|front squat|back squat|box squat/i.test(EX[k].name), k);
+  // the one exception is a contest event: the 50 kg bench, fixed and never offered as a swap
+  assert.ok(EX.bench50.only && EX.bench50.fix === 50);
+  for (const k of Object.keys(EX)) if (k !== 'bench50') assert.ok(!/bench|skull|front squat|back squat|box squat/i.test(EX[k].name), k);
+  for (const k of Object.keys(EX)) for (const o of swapOptions(k, false)) assert.ok(!EX[o].only, `${k} -> ${o}`);
   const s = mk(); s.settings.program = 'selection'; s.swaps.trapDl = 'sumoDl';
   const W = weekPlan(s, day(2)); const ids = blocksOf(W.mon).filter((b) => b.type === 'lifts').flatMap((b) => b.list);
   const sumo = ids.find((x) => x.id === 'sumoDl'); assert.ok(sumo && sumo.orig === 'trapDl' && sumo.tm);
@@ -508,4 +513,70 @@ test('easy runs grow at most 10% over the longest run of the last two weeks', ()
   const t = cardioTarget(s, lsd, day(6, 5)); assert.equal(t.min, 44); assert.match(t.note, /cel mult 10%/);
   s.sessions.push({ id: 'b', date: day(6, 3), cardio: { z2: { done: true, machine: 'bike', min: 90 } } });
   assert.equal(cardioTarget(s, lsd, day(6, 5)).min, 44);
+});
+
+/* ───────── the contest program ───────── */
+const m2st = (over = {}) => { const s = mk(130); s.progs = [{ from: '2026-12-22', id: 'm2', prev: 'allround' }]; s.m2 = { date: null, gates: [], shifts: {}, am: {}, ...over }; return s; };
+const plus = (d, n) => iso(addDays(parseIso(d), n));
+const dayWith = (s, from, sn) => { for (let i = 0; i < 7; i++) { const D = dayFor(s, plus(from, i)); if (D.sn === sn) return D; } return null; };
+
+test('contest program: starts on its test week, earlier days keep the old program, going back keeps its days', () => {
+  const s = m2st();
+  assert.equal(programOf(s, '2026-12-27'), 'allround'); assert.equal(programOf(s, '2026-12-28'), 'm2'); assert.equal(chosenProgram(s), 'm2');
+  assert.ok(!dayFor(s, '2026-12-27').m2 && dayFor(s, '2026-12-28').m2);
+  s.progs.push({ from: '2027-02-01', id: 'runner', prev: 'm2' });
+  assert.equal(programOf(s, '2027-01-20'), 'm2'); assert.equal(programOf(s, '2027-02-01'), 'runner');
+  const back = migrate(JSON.parse(JSON.stringify(s))); assert.deepEqual(back.progs, s.progs); assert.deepEqual(back.m2, s.m2);
+});
+
+test('contest program: every day of two years builds, on any shifts and with any knee gate', () => {
+  for (const sh of [null, '1231231', '33LL11L', '3L12L3L']) for (const g of [0, 1, 3]) {
+    const s = m2st({ gates: [{ from: '2026-12-28', g }] }); if (sh) for (let w = 0; w < 104; w++) s.m2.shifts[M2.mondayOfWeek(w)] = sh;
+    for (let i = 0; i < 728; i += 1) { const d = plus('2026-12-28', i); const D = dayFor(s, d); assert.ok(D.title && (D.am.length || D.pm.length), d); const keys = blocksOf(D).map((b) => b.key); assert.equal(new Set(keys).size, keys.length, d);
+      for (const b of blocksOf(D)) { if (b.type === 'lifts') for (const x of b.list) { const t = liftTarget(s, x, d); assert.ok(t.sets > 0 && t.reps.every((r) => r > 0) && !/undefined|NaN|\{/.test(t.note), `${d} ${x.id}`); } if (b.type === 'cardio') assert.ok(cardioTarget(s, b, d).phases.every((p) => p.sec > 0), d); } }
+  }
+});
+
+test('contest program: a closed knee gate leaves no jumps, a pain above 4 closes everything for a week', () => {
+  const jumps = (D) => blocksOf(D).filter((b) => b.type === 'lifts').flatMap((b) => b.list).filter((x) => ['slj', 'slj80', 'boxJump', 'cmj', 'latBound', 'proAg'].includes(x.id));
+  const closed = m2st({ gates: [{ from: '2026-12-28', g: 1 }] }); const open = m2st({ gates: [{ from: '2026-12-28', g: 3 }] }); let n = 0;
+  for (let i = 0; i < 364; i++) { const d = plus('2027-01-04', i); assert.equal(jumps(dayFor(closed, d)).length, 0, d); n += jumps(dayFor(open, d)).length; }
+  assert.ok(n > 30);
+  open.m2.am['2027-03-01'] = { knee: 6 };
+  assert.equal(M2.gateOn(open, '2027-03-07'), 0); assert.equal(M2.gateOn(open, '2027-03-08'), 2);
+  for (let i = 0; i < 7; i++) assert.ok(!blocksOf(dayFor(open, plus('2027-03-01', i))).some((b) => b.kind === 'sprint' || b.kind === 'pace'));
+  open.m2.gates.push({ from: '2027-03-10', g: 3 }); assert.equal(M2.gateOn(open, '2027-03-10'), 3);
+});
+
+test('contest program: the morning numbers cut or stop the day', () => {
+  const s = m2st(); const d = '2027-01-12'; for (let i = 1; i <= 5; i++) s.rhr.push({ date: plus(d, -i), bpm: 56 });
+  s.rhr.push({ date: d, bpm: 62 }); assert.equal(M2.morning(s, d).v, 'cut'); s.rhr.at(-1).bpm = 65; assert.equal(M2.morning(s, d).v, 'stop'); assert.ok(dayFor(s, d).easy && dayFor(s, d).replaced);
+  s.sessions.push({ id: 'k', date: d, day: 'tue', keepPlan: true }); assert.ok(!dayFor(s, d).easy);
+  s.sessions = []; s.rhr.at(-1).bpm = 56; const full = dayFor(s, d).am[0].list; s.m2.am[d] = { sleep: 5 }; const cut = dayFor(s, d).am[0].list;
+  assert.ok(cut.reduce((a, x) => a + x.sets, 0) < full.reduce((a, x) => a + x.sets, 0) && cut.length === full.length);
+});
+
+test('contest program: official marks and typed times', () => {
+  assert.equal(M2.mark('m', 200), 10); assert.equal(M2.mark('m', 250), 5); assert.equal(M2.mark('j', 210), 5); assert.equal(M2.mark('p', 60), 5); assert.equal(M2.mark('h', 88), 10); assert.equal(M2.mark('c', 480), 5);
+  assert.equal(M2.toSec('4:45'), 285); assert.equal(M2.toSec('4,45'), 285); assert.equal(M2.toSec('445'), 285); assert.equal(M2.toSec('4:75'), null);
+  assert.equal(M2.readResult('j', '2,15'), 215); assert.equal(M2.readResult('m', 'x'), null); assert.equal(M2.splitSec('24,5'), 24.5); assert.equal(M2.splitSec('1:14'), 74);
+});
+
+test('contest program: loads grow from the log and stay believable over the whole year', () => {
+  const s = m2st(); const seen = {};
+  s.tests.push({ date: '2026-12-31', ex: 'pullup', value: 3 }, { date: '2026-12-31', ex: 'dip', value: 4 });
+  for (let i = 0; i < 364; i++) {
+    const d = plus('2026-12-28', i); const D = dayFor(s, d); const L = {};
+    for (const b of blocksOf(D).filter((q) => q.type === 'lifts')) for (const x of b.list) {
+      const t = liftTarget(s, x, d); const w = t.w ?? (EX[x.id].m ? '' : EX[x.id].kind === 'db' ? 16 : 60);
+      L[x.id] = { plan: { type: t.type, sets: t.sets, reps: t.reps[0], rpe: t.rpe, w: t.w, min: x.min, max: x.max, m: EX[x.id].m || null }, sets: t.reps.map((r) => ({ w, r, rpe: '', done: true })) };
+      if (w !== '' && !EX[x.id].fix) (seen[x.id] ||= []).push(w);
+    }
+    s.sessions.push({ id: d, date: d, day: D.key, lifts: L, done: true });
+  }
+  assert.ok(seen.pullHelp.at(-1) <= seen.pullHelp[0]);
+  for (const [id, w] of Object.entries(seen)) { if (EX[id].m) continue; assert.ok(Math.max(...w) <= 60 * 2.6 && (EX[id].kind !== 'db' || Math.max(...w) <= 30) && Math.min(...w) >= (EX[id].kind === 'db' ? 14 : 40), `${id} ${Math.min(...w)}-${Math.max(...w)}`); for (let i = 1; i < w.length; i++) assert.ok(w[i] <= w[i - 1] * 1.3, `${id} ${w[i - 1]} -> ${w[i]}`); }
+  if (process.env.SHOW) console.log(Object.fromEntries(Object.entries(seen).map(([k, v]) => [k, v.join(' ')])));
+  const feed = buildFeed(s, new Date(2027, 1, 10, 12).getTime()); assert.equal(feed.event.date, '2027-04-15'); assert.ok(Object.values(feed.days).every((x) => x.sessions.every((q) => q.id && q.min > 0)));
+  assert.equal(sessionTonnage({ lifts: { pullHelp: { plan: { m: 'help' }, sets: [{ w: 10, r: 3, done: true }] } } }).kg, 0);
 });

@@ -1,6 +1,7 @@
 // HYBRID engine: turns the program and the athlete's log into today's targets.
 import { EX, BW, BW_WAVE, CARDIO, MACHINES, MACRO, BLOCKS, TM_STEP, DAY_KEYS, DAY_NAMES, EASY_DAY, buildProgram, dayKeyOf } from '../data/program.js';
 import { iso, parseIso, addDays, mondayOf, daysBetween, roundTo, clamp, brzycki, e1rm, zones, hrMaxFromAge } from './util.js';
+import { M2_FROM, m2Phase, m2Day, m2LiftTarget, m2Cardio } from './m2.js';
 
 const byDate = (a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
 const monIso = (date) => iso(mondayOf(parseIso(date)));
@@ -12,6 +13,7 @@ const doneBefore = (st, date) => st.sessions.filter((s) => s.done && s.date < da
 
 /* ───────── macrocycle: 16 weeks, 4 blocks of 4, the 4th week of each block is a deload ───────── */
 export function phase(st, date = iso()) {
+  if (programOf(st, date) === 'm2') return m2Phase(st, date);
   const start = st.profile?.start || monIso(iso());
   const idx = Math.max(0, weeksBetween(start, date));
   const week = (idx % MACRO.weeks) + 1;
@@ -60,7 +62,7 @@ export function orderSession(list) {
 const withOrder = (W) => Object.fromEntries(Object.entries(W).map(([k, D]) => [k, { ...D, am: orderSession(D.am), pm: orderSession(D.pm) }]));
 /** Near a selection (6 weeks): Wednesday gets a carry medley, as the book asks for odd objects close to selection. */
 function withMedley(W, st, date) {
-  const ev = st.event; if (programOf(st) !== 'selection' || ev?.type !== 'selection' || !ev.date || date >= ev.date || daysBetween(date, ev.date) > 42 || !W.wed) return W;
+  const ev = st.event; if (programOf(st, date) !== 'selection' || ev?.type !== 'selection' || !ev.date || date >= ev.date || daysBetween(date, ev.date) > 42 || !W.wed) return W;
   const medley = { type: 'lifts', key: 'medley', label: 'Medley', rest: 120, list: [
     { id: 'sandbag', type: 'de', sets: 4, min: 2, max: 2, rpe: 8, ss: 'M' }, { id: 'farmer', type: 'de', sets: 4, min: 2, max: 2, rpe: 8, ss: 'M' }, { id: 'suitcase', type: 'de', sets: 4, min: 2, max: 2, rpe: 8, ss: 'M' }] };
   return { ...W, wed: { ...W.wed, am: [...W.wed.am, medley] } };
@@ -72,8 +74,17 @@ export function liftTitle(b) {
   const str = b.list.some((x) => x.type !== 'hyp'); const hyp = b.list.some((x) => x.type === 'hyp');
   return `${region} ${str && hyp ? 'Strength & Hypertrophy' : hyp ? 'Hypertrophy' : 'Strength'}`;
 }
-export const programOf = (st) => st.settings?.program || 'allround';
-export const weekPlan = (st, date = iso()) => withSwaps(withOrder(withHypCap(withMedley(buildProgram(phase(st, date), programOf(st)), st, date))), st.swaps);
+/** The program picked last, whether or not its first week has come. */
+export const chosenProgram = (st) => (st.progs || []).at(-1)?.id || st.settings?.program || 'allround';
+/** The program a date belongs to. Every change is dated, so the days trained before it keep their own plan; the contest
+ *  program starts on its test week and leaves the days before it to the program it follows. */
+export function programOf(st, date = iso()) {
+  const log = st.progs || []; let i = -1;
+  for (let k = 0; k < log.length; k++) if (log[k].from <= date) i = k;
+  const id = i >= 0 ? (log[i].id === 'm2' && date < M2_FROM ? log[i].prev : log[i].id) : log.length ? log[0].prev : st.settings?.program;
+  return id && (id !== 'm2' || date >= M2_FROM) ? id : 'allround';
+}
+export const weekPlan = (st, date = iso()) => withSwaps(withOrder(withHypCap(withMedley(buildProgram(phase(st, date), programOf(st, date)), st, date))), st.swaps);
 export const dateOfDay = (date, key) => iso(addDays(mondayOf(parseIso(date)), DAY_KEYS.indexOf(key)));
 
 /* ───────── morning heart rate: ≥ +5 bpm over the 7-day mean on two mornings running ───────── */
@@ -91,6 +102,9 @@ export const EVENT_MIN = { selection: 240, endurance: 120, other: 60 };
 /** The plan for a date: the program's day, or the easy day when the morning heart rate says so. */
 export function dayFor(st, date = iso()) {
   const key = dayKeyOf(parseIso(date));
+  if (programOf(st, date) === 'm2') {
+    return withSwaps({ d: m2Day(st, date, { easy: !!sessionOf(st, date)?.keepPlan }) }, st.swaps).d;
+  }
   const ev = st.event;
   if (ev?.date === date) return { title: 'Test Day', keystone: true, key, name: DAY_NAMES[key], date, focus: `${ev.name}: ziua pentru care te-ai pregătit. Fără alt antrenament azi.`,
     am: [{ type: 'event', key: 'evt', name: ev.name, min: +ev.min || EVENT_MIN[ev.type] || 90, evType: ev.type }], pm: [] };
@@ -142,6 +156,7 @@ const TYPE_TXT = { me: 'Efort maxim', de: 'Efort dinamic', skill: 'Tehnică (SKI
 /** Today's target for one lift slot. */
 export function liftTarget(st, slot, date = iso()) {
   const ex = EX[slot.id];
+  if (slot.m2) return m2LiftTarget(st, slot, date, tmInfo(st, slot.id, date).tm);
   if (slot.tm) {
     const info = tmInfo(st, slot.id, date);
     if (!info.tm) return { calib: true, type: slot.type, sets: 1, reps: [5], w: null, rpe: 8,
@@ -327,6 +342,7 @@ function runIntervals(st, base, block, L, note, date) {
 
 /** Today's cardio target for a block of the day. */
 export function cardioTarget(st, block, date = iso()) {
+  if (block.m2) return m2Cardio(st, block, date, { hr: hrInfo(st), pain: runPainRecent(st, date), longest: longestRecentRun(st, date) });
   const C = CARDIO[block.kind]; const machine = machineFor(st, block, date); const M = MACHINES[machine];
   let level = block.level; let note = '';
   const last = doneBefore(st, date).reverse().find((s) => s.cardio?.[block.kind]?.done && !s.cardio[block.kind].test)?.cardio[block.kind];
@@ -482,7 +498,7 @@ export function weekSummary(st, date = iso()) {
 export const dayDone = (s) => !!s?.done;
 
 /* ───────── the week's budget: Viada's five buckets, none rising more than 10% a week ───────── */
-const HI = new Set(['me', 'de', 'skill']);
+const HI = new Set(['me', 'de', 'skill', 'str']);
 export function buckets(st, from, to) {
   const b = { sub: 0, near: 0, over: 0, sets: 0, hypUp: 0, hypLo: 0 };
   for (const s of st.sessions) {
@@ -492,13 +508,15 @@ export function buckets(st, from, to) {
       const min = +e.min || 0; const L = CARDIO[k]?.levels?.[e.level ?? 0];
       if (e.test) b.near += 20;
       else if (k === 'z2' || k === 'lsd') b.sub += min;
-      else if (k === 'nt' || k === 'mlss') b.near += min;
+      else if (k === 'nt' || k === 'mlss' || k === 'erg') b.near += min;
+      else if (k === 'pace' || k === 'vo2') b.over += Math.round(min * 0.4);
       else if (k === 'ana') { b.over += Math.round(((L?.n || 5) * 45) / 60); b.sets += L?.n || 5; }
       else if (k === 'sprint') b.sets += L?.n || 6;
     }
     for (const [k, e] of Object.entries(s.fight || {})) { if (!e.done) continue; const min = +e.min || 0; if (k === 'spar') b.over += Math.round(min * 0.6); else b.near += Math.round(min * 0.6); }
     for (const [id, e] of Object.entries(s.lifts || {})) {
       const n = (e.sets || []).filter((x) => x.done && !x.skip).length; if (!n) continue;
+      if (e.plan?.type === 'pow' || e.plan?.type === 'try') continue;
       if (HI.has(e.plan?.type)) b.sets += n;
       else if (EX[id]?.reg === 'lo') b.hypLo += n * 4; else b.hypUp += n * 4;
     }

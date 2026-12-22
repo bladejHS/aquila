@@ -5,10 +5,13 @@ import { iso, parseIso, addDays, mondayOf } from './util.js';
 
 const num = (v) => (v === '' || v == null || Number.isNaN(+v) ? 0 : +v);
 export const setKg = (x) => num(x.w) * num(x.r);
+// a set whose first number is assistance, a distance or a time carries no tonnage; a held set has no repetitions
+const liftKg = (e, x) => (e.plan?.m ? 0 : setKg(x));
+const liftReps = (e, x) => (e.plan?.m === 'sec' ? 0 : num(x.r));
 
 export function sessionTonnage(s) {
   let kg = 0; let sets = 0; let reps = 0;
-  for (const e of Object.values(s?.lifts || {})) for (const x of e.sets || []) if (x.done) { kg += setKg(x); sets++; reps += num(x.r); }
+  for (const e of Object.values(s?.lifts || {})) for (const x of e.sets || []) if (x.done) { kg += liftKg(e, x); sets++; reps += liftReps(e, x); }
   for (const e of Object.values(s?.bw || {})) for (const x of e.sets || []) if (x.done) { sets++; reps += num(x.r); }
   return { kg: Math.round(kg), sets, reps };
 }
@@ -17,7 +20,7 @@ export function tonnageBetween(sessions, from, to) {
   const byEx = {}; let kg = 0;
   for (const s of sessions) {
     if (s.date < from || s.date > to) continue;
-    for (const [id, e] of Object.entries(s.lifts || {})) for (const x of e.sets || []) if (x.done) { const v = setKg(x); kg += v; byEx[id] = (byEx[id] || 0) + v; }
+    for (const [id, e] of Object.entries(s.lifts || {})) for (const x of e.sets || []) if (x.done) { const v = liftKg(e, x); if (!v) continue; kg += v; byEx[id] = (byEx[id] || 0) + v; }
   }
   return { kg: Math.round(kg), byEx: Object.fromEntries(Object.entries(byEx).map(([k, v]) => [k, Math.round(v)]).sort((a, b) => b[1] - a[1])) };
 }
@@ -36,8 +39,10 @@ export function exerciseHistory(sessions, id) {
   for (const s of [...sessions].sort((a, b) => (a.date < b.date ? -1 : 1))) {
     const e = s.lifts?.[id] || s.bw?.[id]; if (!e) continue;
     const done = (e.sets || []).filter((x) => x.done); if (!done.length) continue;
-    const top = done.reduce((a, x) => (num(x.w) > num(a.w) || (num(x.w) === num(a.w) && num(x.r) > num(a.r)) ? x : a), done[0]);
-    out.push({ date: s.date, sets: done.length, reps: done.reduce((a, x) => a + num(x.r), 0), kg: Math.round(done.reduce((a, x) => a + setKg(x), 0)), topW: num(top.w), topR: num(top.r), bw: !s.lifts?.[id] });
+    // less help and a shorter time are the better sets
+    const low = e.plan?.m === 'help' || e.plan?.m === 's'; const better = (x, a) => (low ? num(x.w) < num(a.w) : num(x.w) > num(a.w)) || (num(x.w) === num(a.w) && num(x.r) > num(a.r));
+    const top = done.reduce((a, x) => (better(x, a) ? x : a), done[0]);
+    out.push({ m: e.plan?.m || null, best: Math.max(...done.map((x) => num(x.r))), date: s.date, sets: done.length, reps: done.reduce((a, x) => a + num(x.r), 0), kg: Math.round(done.reduce((a, x) => a + liftKg(e, x), 0)), topW: num(top.w), topR: num(top.r), bw: !s.lifts?.[id] });
   }
   return out;
 }
@@ -55,6 +60,7 @@ export function blockEnd(b, s) {
   if (b.type === 'lifts') for (const x of b.list) for (const y of s.lifts?.[x.id]?.sets || []) if (y.done && y.at) ats.push(y.at);
   if (b.type === 'bw') for (const id of b.ids) for (const y of s.bw?.[id]?.sets || []) if (y.done && y.at) ats.push(y.at);
   if (['cardio', 'fight', 'drills'].includes(b.type)) { const e = s[b.type]?.[b.kind]; if (e?.done && e.at) ats.push(e.at); }
+  if (b.type === 'steps' && s.steps?.[b.kind]?.done && s.steps[b.kind].at) ats.push(s.steps[b.kind].at);
   if (b.type === 'mobility' && s.mob?.done && s.mob.at) ats.push(s.mob.at);
   return ats.length ? Math.max(...ats) : null;
 }
