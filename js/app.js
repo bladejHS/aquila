@@ -83,7 +83,7 @@ const curDate = () => ui.date || today();
 const logDate = () => ui.session?.date || curDate();
 const numOr = (v) => (v === '' || v == null ? '' : Number(String(v).replace(',', '.')));
 const pagePos = { cmd: 0, wk: 1, an: 2, chal: 3, me: 4 };
-const BG = '#000000';
+const BG = '#060B1A';
 const mmss = (sec) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 
 /* ───────── icons ───────── */
@@ -220,16 +220,9 @@ function doneScreen(x, review = null) {
   haptic(30);
   el.querySelector('[data-fin]')?.addEventListener('click', () => { el.classList.add('off'); setTimeout(() => el.remove(), 420); });
 }
-// every header has a few photos of its mood and shows a different one each day (2026-12-16, the athlete's photos added)
-const OPS = { strength: ['ops-cqb', 'op-g15'], endurance: ['ops-water', 'op-g11', 'op-g13'], fight: ['ops-air', 'op-g14', 'op-g10'], hero: ['ops-door'], home: ['ops-helmet', 'op-g10', 'op-g14'], session: ['ops-watch', 'op-g12'] };
-// where the subject sits in the athlete's photos, so the header crop keeps it
-const OPS_AT = { 'op-g10': '64% 52%', 'op-g11': '30% 62%', 'op-g12': '50% 30%', 'op-g13': '70% 45%', 'op-g14': '60% 35%', 'op-g15': '50% 55%' };
-// 2026-12-18, the athlete's own night photo: the Operator tab opens on it, uncovered, every day
-const meHero = () => '<div class="ph-ph ph-me" aria-hidden="true"><img src="assets/img/op-g16.jpg" alt="" decoding="async"></div>';
-const opsPic = (k) => { const pool = OPS[k]; const n = daysBetween('2026-01-01', today()); const pic = pool[((n % pool.length) + pool.length) % pool.length]; return `<div class="ph-ph" aria-hidden="true"><img src="assets/img/${pic}.jpg" alt="" decoding="async"${OPS_AT[pic] ? ` style="object-position:${OPS_AT[pic]}"` : ''}></div>`; };
 function cineTab(kind, eyebrow, title, stats, extra = '') {
   const nums = stats.map(([label, v, unit, dec = 0]) => `<div><b data-count="${v}" data-dec="${dec}">${Number(v).toFixed(dec)}</b><em>${unit}</em><small>${label}</small></div>`).join('');
-  return `${kind === 'operator' ? meHero() : opsPic(kind)}<header class="ph${kind === 'operator' ? ' ph-tall' : ''}"><p class="ph-k">${eyebrow}</p><h1>${title}</h1></header>${stats.length ? `<section class="km">${nums}</section>` : ''}${extra}`;
+  return `<header class="ph${kind === 'operator' ? ' ph-tall' : ''}"><p class="ph-k">${eyebrow}</p><h1>${title}</h1></header>${stats.length ? `<section class="km">${nums}</section>` : ''}${extra}`;
 }
 function countUp(root) {
   root.querySelectorAll('[data-count]').forEach((el, i) => {
@@ -252,6 +245,7 @@ function nav() {
 }
 let lastTab = null;
 function render() {
+  document.documentElement.dataset.tab = st.profile ? ui.tab : 'start';
   nav();
   if (!st.profile) { main.innerHTML = onboarding(); renderSession(); return; }
   const v = { cmd: viewCommand, wk: viewWorkout, an: viewAnalytics, chal: viewChallenges, me: viewProfile }[ui.tab];
@@ -365,7 +359,7 @@ function cloudCard() {
 function ringSvg(cns, mus) {
   const arc = (r, v, cls) => { const len = 2 * Math.PI * r; return `<circle class="trk" cx="100" cy="100" r="${r}"/><circle class="arc ${cls}" cx="100" cy="100" r="${r}" stroke-dasharray="${len.toFixed(1)}" style="stroke-dashoffset:${len.toFixed(1)}" data-len="${len.toFixed(1)}" data-to="${(len * (1 - v / 100)).toFixed(1)}"/>`; };
   const ticks = [0, 90, 180, 270].map((a) => { const r1 = 94, r2 = 103; const c = Math.cos(a * Math.PI / 180), s = Math.sin(a * Math.PI / 180); return `<line class="tick" x1="${100 + c * r1}" y1="${100 + s * r1}" x2="${100 + c * r2}" y2="${100 + s * r2}"/>`; }).join('');
-  return `<svg class="rg" viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="rgA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF4D57"/><stop offset="1" stop-color="#A80D16"/></linearGradient><linearGradient id="rgB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C2C5CA"/><stop offset="1" stop-color="#95989D"/></linearGradient></defs>
+  return `<svg class="rg" viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="rgA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F7CDB9"/><stop offset="1" stop-color="#C98F93"/></linearGradient><linearGradient id="rgB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#D5E4F7"/><stop offset="1" stop-color="#8FB4DC"/></linearGradient></defs>
     <circle class="hud" cx="100" cy="100" r="98" stroke-dasharray="54 24"/><circle class="hud2" cx="100" cy="100" r="58"/>${ticks}
     ${arc(88, cns, 'a1')}${arc(74, mus, 'a2')}</svg>`;
 }
@@ -394,7 +388,7 @@ function progressCard() {
   const any = pts.some((v) => v > 0);
   const vs = { '1w': 'față de săpt. trecută', '1m': 'față de luna trecută', '3m': 'față de cele 3 luni dinainte', '1y': 'față de anul trecut' }[ui.hp];
   return `<section class="card hp ${draw ? 'draw' : ''}"><div class="hc-h"><span class="hc-t"><i class="hc-ic">${I.an}</i>Progresul tău</span><button class="hc-l" data-a="tab" data-v="an">Vezi tot</button></div>
-    <div class="hp-b"><svg class="hp-g" viewBox="-6 -6 ${W + 12} ${H + 12}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="hpF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C2C5CA" stop-opacity=".16"/><stop offset="1" stop-color="#C2C5CA" stop-opacity="0"/></linearGradient></defs>
+    <div class="hp-b"><svg class="hp-g" viewBox="-6 -6 ${W + 12} ${H + 12}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="hpF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D5E4F7" stop-opacity=".16"/><stop offset="1" stop-color="#D5E4F7" stop-opacity="0"/></linearGradient></defs>
       ${any ? `<path class="hp-a" d="${line} L${W} ${H} L0 ${H} Z" fill="url(#hpF)"/><path class="hp-l" d="${line}" pathLength="1"/>${xy.map(([x, y], i) => `<circle class="hp-p" cx="${x}" cy="${y}" r="3.6" style="--i:${i}"/>`).join('')}` : `<path class="hp-0" d="M0 ${H - 6} L${W} ${H - 6}"/>`}</svg>
       <div class="hp-v">${delta == null ? `<b>${pts.reduce((a, b) => a + b, 0)}</b><small>minute de antrenament</small>` : `<b><span data-count="${delta}">${delta}</span>%</b><small>${vs}</small>`}</div></div>
     <nav class="hp-s">${Object.entries(HP).map(([k, [l]]) => `<button data-a="hp" data-v="${k}" aria-pressed="${ui.hp === k}">${l}</button>`).join('')}</nav></section>`;
@@ -424,7 +418,7 @@ function viewCommand() {
   const r = rhrCheck(st); const p = st.profile;
   const part = D.rest ? null : ['am', 'pm'].find((k) => D[k].length && !partDone(D, s, k));
   const now = parseIso(today()); const dname = DAY_NAMES[DAY_KEYS[(now.getDay() + 6) % 7]];
-  const top = `${opStack()}<header class="h-top"><div class="h-id"><span class="wm">HYBRID</span><p class="h-q">${esc(quoteFor(today()))}</p></div><div class="h-btns"><button class="h-me" data-a="tools" aria-label="Unelte">${I.timer}</button><button class="h-me" data-a="tab" data-v="me" aria-label="Operator">${esc((p.name || 'O').trim().charAt(0).toUpperCase())}</button></div></header>
+  const top = `<header class="h-top"><div class="h-id"><span class="wm">HYBRID</span><p class="h-q">${esc(quoteFor(today()))}</p></div><div class="h-btns"><button class="h-me" data-a="tools" aria-label="Unelte">${I.timer}</button><button class="h-me" data-a="tab" data-v="me" aria-label="Operator">${esc((p.name || 'O').trim().charAt(0).toUpperCase())}</button></div></header>
     <section class="h-hi"><p>${dname}, ${fmtDate(today())}</p></section>`;
   const phases = part ? D[part].length : 0;
   const intens = (list) => (list.some((b) => b.type === 'fight' || b.type === 'drills') ? 'intensitate mare' : list.some((b) => b.type === 'lifts') ? 'forță' : list.some((b) => b.type === 'cardio') ? 'anduranță' : 'ușor');
@@ -539,7 +533,7 @@ function renderSession() {
   const nb = cur >= 0 ? list[cur + 1] : null;
   const next = nb ? `<section class="sblk next"><p class="sb-k">Urmează</p><p class="mut">${esc(blockTitle(nb, D)[0])}, ${blockMin(nb, D)} min</p></section>` : '';
   sessEl.hidden = false; document.body.classList.add('in-session');
-  sessEl.innerHTML = `${opsPic('session')}<div class="s-wrap"><header class="s-top"><button class="iconbtn" data-a="closeSess" aria-label="Închide">${I.x}</button><div><p>Antrenamentul ${n}, ${PART[part].toLowerCase()}</p><h1>${esc(D.title)}</h1></div><button class="iconbtn s-tools" data-a="tools" aria-label="Unelte">${I.timer}</button></header>
+  sessEl.innerHTML = `<div class="s-wrap"><header class="s-top"><button class="iconbtn" data-a="closeSess" aria-label="Închide">${I.x}</button><div><p>Antrenamentul ${n}, ${PART[part].toLowerCase()}</p><h1>${esc(D.title)}</h1></div><button class="iconbtn s-tools" data-a="tools" aria-label="Unelte">${I.timer}</button></header>
     <div class="s-clock"><b id="elapsed">${mmss((Date.now() - started) / 1000)}</b><span>din ${partMin(D, part)} min planificate</span></div>
     <div class="s-live"><div><b>${ton.kg.toLocaleString('ro-RO')}</b><small>kg tonaj</small></div><div><b>${ton.sets}<em>/${totalSets}</em></b><small>serii</small></div><div><b>${ton.reps}</b><small>repetări</small></div></div>
     <ol class="s-rail">${rail}</ol>
@@ -819,7 +813,7 @@ function weekRoute(W) {
       </g><text class="sk-lb ${cls}" style="--at:${q.at}ms" x="${q.x.toFixed(1)}" y="${SKY_H - 8}" text-anchor="middle">${esc(D.name.slice(0, 2))}</text>`; }).join('');
   const dust = SKY_DUST.map(([x, y, r, k]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" style="--k:${k.toFixed(2)}"/>`).join('');
   const sky = `<div class="sky${skyPlay ? ' go' : ''}"><svg viewBox="0 0 ${SKY_W} ${SKY_H}" role="img" aria-label="Harta săptămânii: ${W.filter((D) => D.keystone).map((D) => D.name).join(' și ') || 'fără'} ${W.filter((D) => D.keystone).length === 1 ? 'e zi-cheie' : 'sunt zile-cheie'}">
-    <defs><linearGradient id="skLine" x1="0" x2="1"><stop offset="0" stop-color="#8C8F94" stop-opacity=".2"/><stop offset=".5" stop-color="#E4E7EC" stop-opacity=".75"/><stop offset="1" stop-color="#8C8F94" stop-opacity=".25"/></linearGradient>
+    <defs><linearGradient id="skLine" x1="0" x2="1"><stop offset="0" stop-color="#8FB4DC" stop-opacity=".2"/><stop offset=".5" stop-color="#F4E2DA" stop-opacity=".75"/><stop offset="1" stop-color="#8FB4DC" stop-opacity=".25"/></linearGradient>
       <radialGradient id="skGlow"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
     <g class="sk-dust">${dust}</g>
     <path class="sk-line" d="${path}" pathLength="1"/>
@@ -921,10 +915,10 @@ function viewAnalytics() {
         <ul class="heat-l">${low.map(([g, x]) => `<li><button data-a="muscleRow" data-v="${g}"><span>${GROUPS[g]}:</span><b>${x.r}% pregătit</b></button></li>`).join('')}<li><button data-a="cnsInfo"><span>SNC:</span><b>${R.cns}% pregătit</b></button></li></ul></div>
         <p class="hint">Atinge o grupă musculară pentru detalii. Estimare din seriile și sesiunile notate.</p></section>`
     + `<section class="card"><h3 class="ct">Date operator</h3>${cur.length ? `<div class="carousel">${cur.map(([t, v, u, sub]) => `<div class="cr"><div class="cr-in"><small>${esc(t)}</small><b>${v}<em> ${u}</em></b><span>${esc(sub)}</span></div></div>`).join('')}</div>` : '<p class="empty">Apar după primele calibrări: TM, praguri și niveluri.</p>'}</section>`
-    + `<section class="card"><div class="ch"><h3 class="ct">Greutatea</h3><small>${latestKg(st) ? `${latestKg(st)} kg` : ''}</small></div>${lineChart(kg, { color: '#C2C5CA', unit: ' kg' })}
+    + `<section class="card"><div class="ch"><h3 class="ct">Greutatea</h3><small>${latestKg(st) ? `${latestKg(st)} kg` : ''}</small></div>${lineChart(kg, { color: '#D5E4F7', unit: ' kg' })}
       <div class="row mt8"><label class="in grow"><input id="kgIn" inputmode="decimal" placeholder="Greutatea de azi"><em>kg</em></label><button class="btn gold" data-a="saveKg">Salvează</button></div></section>`
     + `<section class="card"><div class="ch"><h3 class="ct">Greutatea corpului</h3><select class="sel" data-a="progSel">${BW_IDS.map((id) => `<option value="${id}" ${id === ui.prog ? 'selected' : ''}>${EX[id].name}</option>`).join('')}</select></div>
-      ${lineChart(pts, { color: '#84878C', unit: ' rep', step: true })}
+      ${lineChart(pts, { color: '#8792AE', unit: ' rep', step: true })}
       <p class="hint">${L.level ? `Nivelul săptămânii: ${L.level}, săptămâna viitoare ${L.next}. Ritmul tău: ${Math.round(L.rate * 1000) / 10}% pe săptămână, ajustat la fiecare verificare.` : 'Fă testul de maxim ca să apară nivelurile.'}</p></section>`
     + `<section class="card"><div class="ch"><h3 class="ct">Bugetul săptămânii</h3><small>acum · săpt. trecută</small></div>
       <ul class="levels">${Object.keys(BUCKET_NAMES).map((k) => `<li class="${B.over.includes(k) ? 'warn' : ''}"><span>${BUCKET_NAMES[k]}</span><b>${B.cur[k]}</b><small>${B.prev[k]}${B.over.includes(k) ? ` · +${Math.round((B.cur[k] / B.prev[k] - 1) * 100)}%` : ''}</small></li>`).join('')}</ul>
@@ -962,7 +956,7 @@ function exHistSheet(id) {
   const pts = H.slice(-16).map((h) => ({ x: fmtDate(h.date), y: bw ? h.reps : h.topW }));
   const rows = H.slice().reverse().slice(0, 12).map((h) => `<li><span>${fmtDate(h.date)}</span><b>${bw ? `${h.reps} rep` : `${h.topW} kg × ${h.topR}`}</b><small>${h.sets} serii${bw ? '' : `, ${h.kg.toLocaleString('ro-RO')} kg tonaj`}</small></li>`).join('');
   sheet(`<h2>${esc(EX[id]?.name || id)}</h2><p class="mut mt8">${H.length ? `${H.length} ${H.length === 1 ? 'sesiune' : 'sesiuni'}, ${bw ? 'repetări pe sesiune' : 'cea mai grea serie din fiecare sesiune'}.` : 'Încă nu ai serii bifate la exercițiul ăsta.'}</p>
-    ${H.length > 1 ? lineChart(pts, { color: '#C2C5CA', unit: bw ? ' rep' : ' kg' }) : ''}${rows ? `<ul class="levels xh mt12">${rows}</ul>` : ''}`);
+    ${H.length > 1 ? lineChart(pts, { color: '#D5E4F7', unit: bw ? ' rep' : ' kg' }) : ''}${rows ? `<ul class="levels xh mt12">${rows}</ul>` : ''}`);
 }
 function tonnageCard() {
   const W = weeklyTonnage(st.sessions, today(), 8); const max = Math.max(1, ...W.map((w) => w.kg));
@@ -988,7 +982,7 @@ function exerciseCard() {
   if (!ids.length) return '';
   const id = ids.includes(ui.exPick) ? ui.exPick : ids[0]; const H = exerciseHistory(st.sessions, id); const bw = H.some((h) => h.bw); const last = H.at(-1); const first = H[0];
   return `<section class="card"><div class="ch"><h3 class="ct">Istoric pe exercițiu</h3><select class="sel" data-a="exPick">${ids.map((q) => `<option value="${q}" ${q === id ? 'selected' : ''}>${esc(EX[q].name)}</option>`).join('')}</select></div>
-    ${H.length > 1 ? lineChart(H.slice(-16).map((h) => ({ x: fmtDate(h.date), y: bw ? h.reps : h.topW })), { color: '#C2C5CA', unit: bw ? ' rep' : ' kg' }) : ''}
+    ${H.length > 1 ? lineChart(H.slice(-16).map((h) => ({ x: fmtDate(h.date), y: bw ? h.reps : h.topW })), { color: '#D5E4F7', unit: bw ? ' rep' : ' kg' }) : ''}
     <ul class="levels"><li><span>Ultima dată, ${fmtDate(last.date)}</span><b>${bw ? `${last.reps} rep` : `${last.topW} kg × ${last.topR}`}</b></li>${H.length > 1 ? `<li><span>Prima dată, ${fmtDate(first.date)}</span><b>${bw ? `${first.reps} rep` : `${first.topW} kg × ${first.topR}`}</b></li>` : ''}<li><span>Sesiuni</span><b>${H.length}</b></li></ul>
     <button class="btn wide mt12" data-a="exHist" data-v="${id}">Toate sesiunile</button></section>`;
 }
@@ -1101,9 +1095,7 @@ function discSeg() {
 }
 
 /* ───────── PROFILE ───────── */
-const OP_STACK = [5, 10, 1, 13, 4, 15, 6, 12];
-const opStack = () => `<div class="ph-ph op-stack" aria-hidden="true">${OP_STACK.map((n, i) => `<img src="assets/img/op-g${n}.jpg" alt="" decoding="async" style="--i:${i}">`).join('')}</div>`;
-const plate = (n, html, cls = '') => `<section class="card plate ${cls}"><img class="plate-ph" src="assets/img/op-g${n}.jpg" alt="" loading="lazy" decoding="async">${html}</section>`;
+const plate = (n, html, cls = '') => `<section class="card plate ${cls}" style="--pn:${n}">${html}</section>`;
 function viewProfile() {
   const p = st.profile; const s = st.settings; const ph = phase(st);
   const tog = (k, l) => `<label class="tog"><input type="checkbox" data-a="setTog" data-v="${k}" ${s[k] ? 'checked' : ''}><span>${l}</span></label>`;
@@ -1111,7 +1103,7 @@ function viewProfile() {
   return cineTab('operator', `Operator, ciclul ${ph.cycle}, săptămâna ${ph.week}`, esc(p.name || 'Sportiv'), [['ani', p.age, ''], ['înălțime', p.height || 0, 'cm'], ['greutate', latestKg(st), 'kg', 1]])
     + plate(2, `<ul class="levels"><li><span>Vârsta</span><b>${p.age} ani</b></li><li><span>Înălțimea</span><b>${p.height ? `${p.height} cm` : '—'}</b></li><li><span>Greutatea</span><b>${latestKg(st)} kg</b></li><li><span>Programul</span><b>ciclul ${ph.cycle}, săpt. ${ph.week}</b><small>început pe ${fmtDate(p.start)}</small></li></ul>
       <button class="btn gold wide mt12" data-a="myData">Datele mele: maxime, 5RM, praguri</button>`, 'prof')
-    + `<section class="band"><img src="assets/img/op-g9.jpg" alt="" loading="lazy" decoding="async"><div><small>În program de</small><b data-count="${day}">${day}</b><span>${day === 1 ? 'zi' : 'zile'}</span></div></section>`
+    + `<section class="band"><img src="assets/img/summit.jpg" alt="" loading="lazy" decoding="async"><div><small>În program de</small><b data-count="${day}">${day}</b><span>${day === 1 ? 'zi' : 'zile'}</span></div></section>`
     + cloudCard()
     + plate(3, `<h3 class="ct">Unelte</h3><p class="mut">Cronometru, temporizator, intervale, maximul de lucru (1RM) și discurile pe bară.</p><button class="btn gold wide mt12" data-a="tools">Deschide uneltele</button>`)
     + plate(7, `<h3 class="ct">Sunet și vibrații</h3>${tog('sound', 'Sunete la cronometre')}${tog('vibrate', 'Vibrații (pe iPhone, doar iOS 18 sau mai nou)')}
