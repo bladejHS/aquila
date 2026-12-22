@@ -222,7 +222,7 @@ function doneScreen(x, review = null) {
 }
 function cineTab(kind, eyebrow, title, stats, extra = '') {
   const nums = stats.map(([label, v, unit, dec = 0]) => `<div><b data-count="${v}" data-dec="${dec}">${Number(v).toFixed(dec)}</b><em>${unit}</em><small>${label}</small></div>`).join('');
-  return `<header class="ph${kind === 'operator' ? ' ph-tall' : ''}"><p class="ph-k">${eyebrow}</p><h1>${title}</h1></header>${stats.length ? `<section class="km">${nums}</section>` : ''}${extra}`;
+  return `${kind === 'operator' ? '<div class="hero-ph" aria-hidden="true"><img src="assets/img/op-aurora.jpg" alt="" decoding="async"></div>' : ''}<header class="ph${kind === 'operator' ? ' ph-tall' : ''}"><p class="ph-k">${eyebrow}</p><h1>${title}</h1></header>${stats.length ? `<section class="km">${nums}</section>` : ''}${extra}`;
 }
 function countUp(root) {
   root.querySelectorAll('[data-count]').forEach((el, i) => {
@@ -1103,7 +1103,7 @@ function viewProfile() {
   return cineTab('operator', `Operator, ciclul ${ph.cycle}, săptămâna ${ph.week}`, esc(p.name || 'Sportiv'), [['ani', p.age, ''], ['înălțime', p.height || 0, 'cm'], ['greutate', latestKg(st), 'kg', 1]])
     + plate(2, `<ul class="levels"><li><span>Vârsta</span><b>${p.age} ani</b></li><li><span>Înălțimea</span><b>${p.height ? `${p.height} cm` : '—'}</b></li><li><span>Greutatea</span><b>${latestKg(st)} kg</b></li><li><span>Programul</span><b>ciclul ${ph.cycle}, săpt. ${ph.week}</b><small>început pe ${fmtDate(p.start)}</small></li></ul>
       <button class="btn gold wide mt12" data-a="myData">Datele mele: maxime, 5RM, praguri</button>`, 'prof')
-    + `<section class="band"><img src="assets/img/summit.jpg" alt="" loading="lazy" decoding="async"><div><small>În program de</small><b data-count="${day}">${day}</b><span>${day === 1 ? 'zi' : 'zile'}</span></div></section>`
+    + `<section class="band"><img src="assets/img/op-ridge.jpg" alt="" loading="lazy" decoding="async"><div><small>În program de</small><b data-count="${day}">${day}</b><span>${day === 1 ? 'zi' : 'zile'}</span></div></section>`
     + cloudCard()
     + plate(3, `<h3 class="ct">Unelte</h3><p class="mut">Cronometru, temporizator, intervale, maximul de lucru (1RM) și discurile pe bară.</p><button class="btn gold wide mt12" data-a="tools">Deschide uneltele</button>`)
     + plate(7, `<h3 class="ct">Sunet și vibrații</h3>${tog('sound', 'Sunete la cronometre')}${tog('vibrate', 'Vibrații (pe iPhone, doar iOS 18 sau mai nou)')}
